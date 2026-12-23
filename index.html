@@ -307,7 +307,7 @@ const GAPS=[['Google Analytics sees fewer orders than Shopify','684,664 vs 815,0
 
 // ---------- catalog ----------
 const ANALYTICS = [
-  ['ga','Google Analytics','📊','#f08a24','Visits, funnels and drop-off','Property ID','G-XXXXXXXXXX'],
+  ['ga','Google Analytics','📊','#f08a24','Visits, funnels and drop-off','Property ID','123456789'],
   ['shopify','Shopify','🛍️','#10a85c','Orders, revenue and returns','Store address','yourstore.myshopify.com'],
   ['amp','Amplitude','📈','#2f6bff','Product events','Project key (read-only)','Paste key'],
   ['mix','Mixpanel','🧪','#8b5cf6','Events and cohorts','Project token (read-only)','Paste token'],
@@ -1074,12 +1074,12 @@ const api=async(path,opts)=>{const r=await fetch(SERVER+path,opts),j=await r.jso
 async function analyseReal(){
   if(JOB?.running) return;
   if(location.protocol==='file:') return toast('Open kae.do with “Start kae.do” so it can reach Claude.');
-  if(!FILES.length){go('connect');return toast('Add your files first')}
+  if(!FILES.length&&!gaReady()){go('connect');return toast('Add your files or connect Google Analytics first')}
   JOB={running:true,note:'Preparing your files…'};render();
   try{
     const files=[];
     for(const f of FILES) if(video.test(f.name)) files.push(...await frames(f)); else files.push({name:f.name,data:await b64(f)});
-    if(!files.length) throw new Error('Those recordings could not be opened in this browser. Try MP4 (H.264) or add screenshots.');
+    if(!files.length&&!gaReady()) throw new Error('Those recordings could not be opened in this browser. Try MP4 (H.264) or add screenshots.');
     const start=await api('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Session':SESSION?.token||''},body:JSON.stringify({files,company:S.company||'',website:S.website||'',goal:S.goalText||''})});
     const began=Date.now(), mine=S;
     let job;
@@ -1095,19 +1095,48 @@ async function analyseReal(){
   }catch(e){JOB={error:e.message};render()}
 }
 const jobBox=()=>JOB?.running?`<p class="mid" role="status">${esc(JOB.note)}</p>`:JOB?.error?`<p class="joberr" role="alert">${esc(JOB.error)}</p>`:'';
+// real Google Analytics connection (read-only), kept by the server
+let GA=null, gaAsked=0;
+const gaReady=()=>!!(GA&&GA.connected&&GA.property);
+async function gaCall(path,body={}){
+  try{
+    const r=await call(path,body);
+    if(r.url) return r;
+    const changed=JSON.stringify(r)!==JSON.stringify(GA);GA=r;if(changed)render();
+  }catch(e){toast(e.message)}
+}
+function gaLoad(){if(SESSION&&Date.now()-gaAsked>4000){gaAsked=Date.now();gaCall('/api/ga/status')}}
+async function gaConnect(){
+  const tab=window.open('','_blank');  // opened on the click itself, so the browser allows it
+  const r=await gaCall('/api/ga/start');
+  if(!r){tab?.close();return}
+  if(tab){tab.opener=null;tab.location=r.url}else location.href=r.url;
+}
+window.addEventListener('focus',()=>{if(GA&&ACCOUNTS&&S.mode==='real'){gaAsked=0;gaLoad()}});
+function gaCard(){
+  gaLoad();
+  const admin=SESSION?.user.role==='Admin';
+  const on=GA?.connected;
+  const note=!GA?'Checking…':!GA.configured?'Not set up on the kae.do computer yet. See the README.':!on?'Read-only. kae.do can read your reports and cannot change anything.':
+    !GA.properties.length?'That Google account has no Analytics properties.':!GA.property?'Choose which property to read.':'The last 90 days are read each time you press Find my problems.';
+  const pick=on&&GA.properties.length?`<label class="row wrap"><span>Property</span><select data-change="gaprop" ${admin?'':'disabled'}><option value="">Choose…</option>${GA.properties.map(p=>`<option value="${esc(p.id)}" ${p.id===GA.property?'selected':''}>${esc(p.name)} · ${esc(p.account)} (${esc(p.id)})</option>`).join('')}</select></label>`:'';
+  const action=!admin?'<span class="small soft">Only the admin can change this.</span>':on?btn('Disconnect','gaOff','','alt sm'):GA?.configured?btn('Connect','gaOn','','sm'):'';
+  return `<section class="card panel col"><div class="row between wrap"><h2>Google Analytics</h2>${gaReady()?pill('✓ Connected','#10a85c'):''}</div><p class="small soft">${note}</p>${pick}<div>${action}</div></section>`;
+}
 function ownSources(){
   const size=f=>f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB';
   const last=S.findings?.files||[];
   return head('Settings','Add your own files. Claude reads them and finds the top problems.')+sTabs('sources')+
-  `<section class="card panel"><h2>Your files</h2>
+  gaCard()+`<section class="card panel"><h2>Your files</h2>
     <p class="small mid">Analytics exports (CSV or PDF), business documents, customer comments or reviews, screenshots and session recordings.</p>
     <div class="drop srcdrop" data-drop><span class="grow"><b>Drop files here</b><br><span class="small soft">CSV, PDF, Word, text, images, MP4 or WebM. Save Excel files as CSV.</span></span><label class="btn sm">Choose files<input type="file" multiple hidden data-change="own"></label></div>
     ${FILES.map((f,i)=>`<div class="line"><span class="grow">${esc(f.name)}</span><span class="small soft">${size(f)}${video.test(f.name)?' · still frames are sent':''}</span>${btn('✕','rmOwn',i,'alt sm')}</div>`).join('')}
     <label class="f">What are you trying to improve? <span class="soft">(optional)</span><textarea rows="2" data-goal placeholder="Example: more people finishing checkout on phones">${esc(S.goalText||'')}</textarea></label>
-    <p class="small soft">Your files are sent to Claude to be analyzed, then deleted once the analysis finishes. Remove anything private about your customers first.</p>
-    ${jobBox()}<div>${S.role!=='admin'?'<span class="small soft">Only your admin can run an analysis.</span>':JOB?.running?'':`<button class="btn" data-act="analyze" ${FILES.length?'':'disabled'}>Find my problems</button>`}</div></section>
+    <p class="small soft">Your files and Google Analytics reports are sent to Claude to be analyzed, then deleted once the analysis finishes. Remove anything private about your customers first.</p>
+    ${jobBox()}<div>${S.role!=='admin'?'<span class="small soft">Only your admin can run an analysis.</span>':JOB?.running?'':`<button class="btn" data-act="analyze" ${FILES.length||gaReady()?'':'disabled'}>Find my problems</button>`}</div></section>
   ${last.length?`<section class="card panel"><h2>Read in the last analysis</h2><div>${last.map(f=>`<div class="line"><span class="grow"><b>${f.name.replace(/^files\/\d+-/,'')}</b><br><span class="small soft">${f.note}</span></span>${pill(f.status,f.status==='Read'?'#10a85c':'#e5484d')}</div>`).join('')}</div></section>`:''}`;
 }
+root.addEventListener('change',e=>{if(e.target.dataset.change==='gaprop')gaCall('/api/ga/property',{id:e.target.value})});
 const ownNumbers=()=>{const f=S.findings;return f?`<section class="card panel"><h2>What your files show</h2><p class="mid">${f.summary}</p>${f.metrics.length?`<div style="overflow-x:auto"><table><tr><th>Number</th><th>Value</th><th>Period</th><th>From</th></tr>${f.metrics.slice(0,12).map(m=>`<tr><td>${m.name}</td><td><b>${m.value}</b></td><td>${m.period}</td><td class="small soft">${m.source.replace(/files\/\d+-/g,'')}</td></tr>`).join('')}</table></div>`:''}</section>`:''};
 const ownQuotes=()=>`<div class="card col"><h2>What customers say</h2>${(S.findings?.quotes||[]).slice(0,6).map(q=>`<div class="line">${tile('💬','#2f6bff')}<div class="grow">“${q.text}”<div class="small soft">${q.source.replace(/files\/\d+-/g,'')}</div></div>${pill(q.mood)}</div>`).join('')||'<p class="mid">No customer comments in your files yet.</p>'}</div>`;
 const ownEng=(id,n)=>{const t=TECH[id][n]||TECH[id][0],list=(a,c)=>a.map(x=>`<div class="row"><span class="up">${c}</span><span>${x}</span></div>`).join('');
@@ -1276,7 +1305,7 @@ async function call(path,body){
   if(!r.ok){const e=new Error(j.error||'The kae.do server did not answer (code '+r.status+').');e.status=r.status;throw e}
   return j;
 }
-function forget(){SESSION=null;VER=null;FILES=[];JOB=null;localStorage.removeItem(SKEY);S={...blank(),mode:'real',out:true,kept:S.kept};S.ob=obNew();location.hash='';render()}
+function forget(){SESSION=null;VER=null;FILES=[];JOB=null;GA=null;gaAsked=0;localStorage.removeItem(SKEY);S={...blank(),mode:'real',out:true,kept:S.kept};S.ob=obNew();location.hash='';render()}
 // copy the shared workspace from the server into this browser
 function apply(v,force){
   if(!SESSION||S.mode!=='real'||S.ob||(v.version===VER&&!force)) return;
@@ -1319,6 +1348,10 @@ obFinish=function(){
   oldFinish();send({op:'company',text:S.company||''});
 };
 ACT.obFinish=obFinish;
+ACT.gaOn=gaConnect;
+ACT.gaOff=()=>{if(confirm('Disconnect Google Analytics for the whole team?'))gaCall('/api/ga/disconnect')};
+const demoConnect=ACT.obConnect;
+ACT.obConnect=a=>{if(a==='ga'&&ACCOUNTS&&SESSION){S.ob.linked[a]=1;render();return gaConnect()}demoConnect(a)};
 const demoGoogle=ACT.obGoogle, demoSignOut=ACT.signOut, demoMove=ACT.move, demoChoose=ACT.choose, demoAdd=ACT.addPerson, demoRm=ACT.rmPerson;
 const shared=()=>ACCOUNTS&&S.mode==='real';
 ACT.obGoogle=()=>ACCOUNTS?toast('Google sign-in is not set up yet. Use your email and a password.'):demoGoogle();
