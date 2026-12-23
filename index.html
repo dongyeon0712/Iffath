@@ -1021,8 +1021,10 @@ const obSubmit={
 // ---------- real analysis (your own workspace) ----------
 const DEMO={PROBLEMS,TEAM,TECH,DESIGN,OPT,ALT,IMPACT};
 const real=()=>S.mode==='real';
+// the copy on Render has no program behind it, so it talks to the one on gaji
+const SERVER=location.hostname==='iffath-new.onrender.com'?'https://gaji.tail1694be.ts.net:8443':'';
 let FILES=[], JOB=null, PW='', NEEDS_PW=false;  // chosen files and the password stay in this window only
-if(location.protocol.startsWith('http')) fetch('/api/status').then(r=>r.json()).then(s=>{NEEDS_PW=!!s.password;if(NEEDS_PW)render()}).catch(()=>{});
+if(location.protocol.startsWith('http')) fetch(SERVER+'/api/status').then(r=>r.json()).then(s=>{NEEDS_PW=!!s.password;if(NEEDS_PW)render()}).catch(()=>{});
 const clean=v=>typeof v==='string'?v.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”'):Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,clean(x)])):v;
 const rows=list=>list.map(r=>[r.label,r.text||'—',r.kind==='button'?'cta':r.kind==='new'?'new':r.kind==='missing'?'miss':'',r.kind==='new'?'New':r.kind==='missing'?'Missing':undefined]);
 // swap the sample data for your findings (or put it back for the demo)
@@ -1068,7 +1070,7 @@ function frames(file){
     v.src=url;
   });
 }
-const api=async(path,opts)=>{const r=await fetch(path,opts),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'The kae.do server did not answer.');return j};
+const api=async(path,opts)=>{const r=await fetch(SERVER+path,opts),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'The kae.do server did not answer.');return j};
 async function analyseReal(){
   if(JOB?.running) return;
   if(location.protocol==='file:') return toast('Open kae.do with “Start kae.do” so it can reach Claude.');
