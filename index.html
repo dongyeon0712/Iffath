@@ -265,6 +265,7 @@ aside .demo{margin-top:0}
 .ob-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .ob-demo{padding:11px 22px;border-radius:999px;border:1.5px solid var(--blue);background:#eff6ff;color:var(--blue);font:600 15px "Instrument Sans",system-ui,sans-serif;cursor:pointer}
 .ob-demo:hover{background:var(--blue);color:#fff}
+.joberr{color:#c10007;background:#fef2f2;border-radius:8px;padding:10px 12px}
 </style>
 </head>
 <body>
@@ -330,11 +331,11 @@ const MENTIONS = [
   ['rd','Quality is great. Buttons are hard to read on my phone though.','Readability','neu'],
   ['as','Beautiful app, ordering was easy.','Style','pos'],
 ];
-const TEAM = {
+let TEAM = {
   maya:{n:'Hannah Lindqvist',r:'Designer',c:'#ec4899'},
   raj:{n:'Victor Chen',r:'Engineer',c:'#2f6bff'},
 };
-const PROBLEMS = [
+let PROBLEMS = [
  {id:'size',t:'Product pages do not show dimensions',e:'📏',c:'#2a2925',sev:'High',kpi:'Return rate',now:'6.3%',goal:'5.5%',impact:'43% of returned value: “different from expected”',users:'',
   sum:'Shoppers cannot tell if a shower curtain or caddy will fit.',
   funnel:[],
@@ -367,7 +368,7 @@ const RECS = [
 ];
 
 // ---------- proposed change detail (Option A of each problem) ----------
-const TECH={
+let TECH={
  size:{page:'Product page (all categories)',el:'Product title block, under the product name',found:'43% of returned value says “different from expected”; size is a common question',how:'Shopify returns, customer comments and sample recordings. Your repository is not connected.',
   diff:[['−','<h1 class="product-title">{{ product.title }}</h1>'],['+','<h1 class="product-title">{{ product.title }}</h1>'],['+','<p class="size-line">W {{ width }} × H {{ height }} × D {{ depth }} in</p>']],
   checks:['Open a shower curtain page. The size line shows under the name without scrolling.','A product with no size data shows no empty line.','Phone layout keeps add to cart on the first screen.',"A 'size_line_viewed' event fires, so kae.do can measure the result."],
@@ -395,7 +396,7 @@ function reply(id,text){
   return ['Tell me what bothers you most: cost or time, brand look, risk, or wanting a bigger impact. I will revise the proposal.',null];
 }
 // ---------- recommended design: [label, value, style, tag] ('miss' rows are not numbered) ----------
-const DESIGN={
+let DESIGN={
  size:{title:'Make size visible before add to cart',screen:'Product page',effort:'About half a day',clip:0,
   before:[['Product name','Striped shower curtain'],['Price','$38'],['Size','Not shown','miss','Missing'],['Button','Add to cart','cta']],
   after:[['Product name','Striped shower curtain'],['Size','W 72 × H 72 in','new','Visible before adding'],['Price','$38'],['Button','Add to cart','cta']],
@@ -413,7 +414,7 @@ const DESIGN={
   why:['Phone conversion is 1.62% against a 2.1% target','Meets WCAG 1.4.3 Contrast (Minimum)']},
 };
 // sample alternatives; a real build would request these from the Claude API through a server
-const ALT={
+let ALT={
  size:[{title:'Show size beside the price',after:[['Product name','Striped shower curtain'],['Price and size','$38 · 72 × 72 in','new','Seen with the price'],['Button','Add to cart','cta']],note:'One line carries price and size, so nothing moves down.'},
        {title:'Show size as a simple diagram',after:[['Product name','Striped shower curtain'],['Price','$38'],['Size diagram','↔ 72 in wide<br>↕ 72 in tall','new','Shows scale'],['Button','Add to cart','cta']],note:'A drawing of the measurements helps shoppers picture the fit.'}],
  gift:[{title:'One delivery bar above the total',after:[['Delivery bar','Arrives Jan 8 · Gift wrap available','new','First thing in the cart'],['Subtotal','$48'],['Button','Check out','cta']],note:'A single bar replaces two separate fields.'},
@@ -434,7 +435,7 @@ const designCard=id=>{const base=DESIGN[id],n=S.design[id]||0,d=picked(id),all=d
   ${all.length>1?`<div class="seg" role="group" aria-label="Design versions">${all.map((x,i)=>`<button class="${i===n?'on':''}" aria-pressed="${i===n}" data-act="version" data-arg="${id}|${i}">${i?'Version '+(i+1):'Original'}</button>`).join('')}</div>`:''}
   <div class="ba">${[['Before',base.before,'#e5484d',base.notes[0]],['After',d.after,'#10a85c',n?d.note:base.notes[1]]].map((x,i)=>`<div class="pane"><div class="row">${pill(x[0],x[2])}<h3>${base.screen}</h3></div>${mock(x[1],i===1)}<p class="small soft">${x[3]}</p></div>`).join('')}</div></div>`};
 // ready-made sample designs for Options B and C
-const OPT={
+let OPT={
  size:{1:{after:[['Product name','Striped shower curtain'],['Price','$38'],['Size guide','View size guide ›','new','Opens scale photos'],['Scale photo','Curtain shown on a 72 in rod','new','Shows real size'],['Button','Add to cart','cta']],note:'A size guide and a scale photo sit above the button.'},
        2:{after:[['Product name','Striped shower curtain'],['Your space','Rod width: 72 in','new','Shopper enters it'],['Will it fit?','Yes, fits a 72 in rod','new','Instant answer'],['Price','$38'],['Button','Add to cart','cta']],note:'Shoppers type their measurement and get a yes or no.'}},
  gift:{1:{after:[['Step','Delivery, gift wrap and payment on one page','new','One page'],['Delivery date','Arrives Jan 8 (estimated)','new','Seen from the start'],['Gift wrap','☐ Add gift wrap','new','Seen from the start'],['Button','Place order','cta']],note:'Everything is on a single checkout page.'},
@@ -443,10 +444,10 @@ const OPT={
       2:{after:[['Color A','Add to cart','cta:#9c4a2f','Test group 1'],['Color B','Add to cart','cta:#101828','Test group 2'],['Color C','Add to cart','cta:#155dfc','Test group 3']],note:'Three colors are shown to different shoppers and compared.'}},
 };
 const optCard=(id,n,sol)=>{const base=DESIGN[id],d=OPT[id][n]||{after:[...base.before.filter(r=>r[2]!=='miss'),['Change',esc(sol.t),'new','From the AI revision']],note:'A first sketch of the revised proposal.'};
-  return `<div class="card col"><div class="row wrap between"><h2>Design for ${n<3?'Option '+'ABC'[n]:'the AI revision'}: ${esc(sol.t)}</h2>${pill('Sample design','brand')}</div>
+  return `<div class="card col"><div class="row wrap between"><h2>Design for ${n<3?'Option '+'ABC'[n]:'the AI revision'}: ${esc(sol.t)}</h2>${pill(real()?'Drafted by Claude':'Sample design','brand')}</div>
   <div class="ba">${[['Before',base.before,'#e5484d',base.notes[0]],['After',d.after,'#10a85c',d.note]].map((x,i)=>`<div class="pane"><div class="row">${pill(x[0],x[2])}<h3>${base.screen}</h3></div>${mock(x[1],i===1)}<p class="small soft">${x[3]}</p></div>`).join('')}</div></div>`};
 // ---------- AI agent (scripted answers) ----------
-const context=()=>{const [page,id]=location.hash.replace(/^#\/?/,'').split('/');const pid=page==='studio'?id||S.studio||PROBLEMS[0].id:page==='problem'?id:null;return pid&&P(pid)&&S.analyzed?pid:null};
+const context=()=>{const [page,id]=location.hash.replace(/^#\/?/,'').split('/');const pid=page==='studio'?id||S.studio||PROBLEMS[0]?.id:page==='problem'?id:null;return pid&&P(pid)&&S.analyzed?pid:null};
 const about=t=>/size|dimension|curtain/.test(t)?'size':/gift|delivery|checkout|cart/.test(t)?'gift':/button|contrast|terracotta|readab/.test(t)?'btn':null;
 const list=a=>a.map(x=>'• '+x).join('\n');
 function answer(text){
@@ -518,7 +519,7 @@ const toast=m=>{const t=document.getElementById('toasts');t.innerHTML=`<div clas
 const go=h=>{if(location.hash==='#/'+h)render();else location.hash='#/'+h};
 const P=id=>PROBLEMS.find(p=>p.id===id);
 const taskTitle=t=>t.pid?solsOf(t.pid)[t.sol].t:t.title;
-const hasData=()=>Object.keys(S.conn).length||Object.keys(S.social).length||S.recs.length;
+const hasData=()=>S.mode==='real'?FILES.length||S.findings:Object.keys(S.conn).length||Object.keys(S.social).length||S.recs.length;
 const sevC=s=>s==='High'?'#e5484d':'#f08a24';
 
 function chart(vals,color,h=150){
@@ -551,7 +552,7 @@ const probRow=(p,i)=>`<button class="prow" data-act="nav" data-arg="problem/${p.
   <span class="small"><span class="soft">${p.kpi}</span><br>${p.now} → <span class="mark">${p.goal}</span></span>
   <span class="row wrap">${pill(p.sev,sevC(p.sev))}<span class="small mid">${p.impact}</span></span></button>`;
 
-const needData=()=>`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>${hasData()?'Ready when you are':'Nothing to look at yet'}</h2>
+const needData=()=>real()?`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>Add your files</h2><p class="mid">Claude reads them and finds the top problems.</p>${jobBox()}${btn('Add files','nav','connect')}</div>`:`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>${hasData()?'Ready when you are':'Nothing to look at yet'}</h2>
   <p class="mid">${hasData()?'Run an analysis to find your top 3 problems.':'Connect analytics, add a social page or upload a recording first.'}</p>
   ${busy?`<div style="width:240px" class="bar"><i style="width:${busy}%"></i></div><span class="small soft">Looking for friction…</span>`:hasData()?btn('Find my problems','analyze'):btn('Connect analytics','nav','connect')}</div>`;
 
@@ -599,15 +600,15 @@ const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
     <div class="kpibar"><button class="row between wrap" style="width:100%" aria-expanded="${!!S.kpiOpen}" data-act="kpi"><span class="row wrap"><b>KPI scorecard</b>${pill(flagged+' of '+KPIS.length+' need attention','#e5484d')}</span><span class="small brand">${S.kpiOpen?'Hide ▴':'Show all ▾'}</span></button>
       ${S.kpiOpen?`<div style="overflow-x:auto;margin-top:12px"><table><tr><th>KPI</th><th>2024</th><th>2025</th><th>2026</th><th>Target 2027</th><th>Status</th></tr>${KPIS.map(k=>`<tr><td>${k[0]}<div class="small soft">${k[1]}</div></td><td>${k[2]}</td><td>${k[3]}</td><td><b>${k[4]}</b></td><td>${k[5]}</td><td>${attention(k)?pill(attention(k),'#e5484d'):''}</td></tr>`).join('')}</table></div><p class="small soft" style="margin-top:8px">Needs attention: a top problem affects it, or it is 15% or more from its 2027 target.</p>`:''}</div>`:'';
   const cards={
-    perf:['Performance',stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
-    problems:['Top 3 problems',`<section class="card panel"><div class="row between wrap"><h2>Top 3 problems holding back your KPIs</h2>${btn('See all details','nav','problems','alt sm')}</div>
+    perf:['Performance',real()?ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
+    problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="card panel"><div class="row between wrap"><h2>Top 3 problems holding back your KPIs</h2>${btn('See all details','nav','problems','alt sm')}</div>
       <div class="plist">${PROBLEMS.map(probRow).join('')}</div></section>`],
-    say:['What customers say',mentionsCard(3)],
+    say:['What customers say',real()?ownQuotes():mentionsCard(3)],
     todo:['Action items',todoCard()]};
   const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='say'||k==='todo';
   // the two small cards share a row only when they sit next to each other
   const span=(k,i)=>half(k)&&(half(shown[i-1]||'')||half(shown[i+1]||''))?(k==='say'?'s3':'s2'):'s5';
-  return head(S.mode==='demo'?'Good afternoon, Jonah':'Your problems are in',S.mode==='demo'?'Hearth and Co. · invented data pack · through Dec 21, 2026':'Sample findings, to show how results will look with your data.',
+  return head(S.mode==='demo'?'Good afternoon, Jonah':'Your problems are in',S.mode==='demo'?'Hearth and Co. · invented data pack · through Dec 21, 2026':'Found by Claude in your files. Check them against what you know.',
     `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+
     `${edit?'<p class="small mid">Drag a card to a new spot, or use the arrows.</p>':''}
     <div class="homegrid ${edit?'editing':''}">${shown.map((k,i)=>`<div class="slot ${span(k,i)}" ${edit?`draggable="true" data-card="${k}"`:''}>
@@ -648,6 +649,7 @@ const clips=id=>{const list=S.recs.filter(r=>r.problem===id&&r.marks);
 const srcSection=(id,title,note,body)=>`<section class="card panel" id="src-${id}"><div class="row between wrap"><h2>${title}</h2><span class="small soft">${note}</span></div>${body}</section>`;
 const srcText=(name,sub,extra)=>`<span class="grow srcname"><b>${name}</b><br><span class="small soft">${sub}</span>${extra?`<br><span class="small mid">${extra}</span>`:''}</span>`;
 V.connect=V.social=V.recordings=()=>{
+  if(real()) return ownSources();
   const covered=k=>S.mode==='demo'&&COVERAGE[k]?COVERAGE[k]:'';
   const tools=ANALYTICS.map(a=>{const on=S.conn[a[0]];return `<div class="line src">${tile(a[2],a[3],1)}${srcText(a[1],a[4],on?covered(a[0]):'')}${on?`${pill('✓ Connected','#10a85c')}${btn('Disconnect','unconn',a[0],'alt sm')}`:btn('Connect','openConn',a[0],'sm')}</div>`}).join('');
   const social=SOCIAL.map(x=>{const on=S.social[x[0]];return `<form class="line src" data-form="social" data-id="${x[0]}" novalidate>${tile(x[2],x[3],1)}${on?`${srcText(x[1],esc(on),covered(x[0]))}${pill('✓ Listening','#10a85c')}${btn('Remove','unsocial',x[0],'alt sm').replace('class=','type="button" class=')}`
@@ -665,6 +667,7 @@ V.connect=V.social=V.recordings=()=>{
 
 V.problems=()=>{
   if(!S.analyzed) return head('Top 3 problems','Ranked by how much they hold back your KPIs.')+needData();
+  if(!PROBLEMS.length) return head('Top 3 problems','Ranked by how much they hold back your KPIs.')+`<div class="card col"><p class="mid">The last analysis did not find a clear problem. Add more analytics, comments or screenshots and run it again.</p><div>${btn('Add files','nav','connect')}</div></div>`;
   const n=PROBLEMS.length-openProblems().length;
   return head(n?'Problems to work on':'Top 3 problems','Ranked by how much they hold back your KPIs.')+
    (openProblems().length?`<div class="plist">${PROBLEMS.map((p,i)=>started(p)?'':probRow(p,i)).join('')}</div>`:'<p class="mid">Work has started on all of your top problems.</p>')+
@@ -672,7 +675,7 @@ V.problems=()=>{
 };
 
 const bars=(rows,color)=>rows.map(r=>`<div><div class="row between"><span>${r[0]}</span><b>${r[1]}%</b></div><div class="bar" style="margin-top:5px"><i style="width:${r[1]}%"></i></div></div>`).join('');
-const IMPACT={
+let IMPACT={
  size:['Fewer returns, because shoppers see the size before they buy.','Fewer returns, because shoppers can picture the item at real scale.','Fewer returns, because shoppers check the fit in their own space.'],
  gift:['More finished checkouts, with no surprises at the last step.','More finished checkouts, with everything on one page.','A few more finished checkouts, as shoppers learn gift wrap exists.'],
  btn:['More phone sales from a button people can actually read.','More phone sales from a button that is easier to see and tap.','A proven button color before changing the whole site.'],
@@ -682,8 +685,8 @@ V.problem=id=>{
   const sols=solsOf(id), task=S.tasks.find(t=>t.pid===id), n=task?task.sol:(S.chosen[id]??0), sol=sols[n], T=TECH[id], isA=n===0;
   const name=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i];
   const sel=task?task.sol:S.chosen[id];
-  const overview=`<div class="card"><h2>Why this is a problem</h2>${p.evidence.map(e=>`<div class="line">${tile(e[0])}<div class="grow">${e[2]}<div class="small soft">${e[1]} · ${e[3]}</div></div></div>`).join('')}${clips(id)}</div>
-    <div class="card col"><h2>Likely causes</h2><p class="small soft">Estimates for the prototype, not from your file.</p>${bars(p.causes)}</div>
+  const overview=`<div class="card"><h2>Why this is a problem</h2>${p.evidence.map(e=>`<div class="line">${tile(e[0])}<div class="grow">${e[2]}<div class="small soft">${[e[1],e[3]].filter(Boolean).join(' · ').replace(/files\/\d+-/g,'')}</div></div></div>`).join('')}${clips(id)}</div>
+    <div class="card col"><h2>Likely causes</h2>${real()?p.causes.map(c=>`<div class="line">${c}</div>`).join(''):`<p class="small soft">Estimates for the prototype, not from your file.</p>${bars(p.causes)}`}</div>
     <div class="card col"><h2>Where people drop</h2>${p.funnel.length?bars(p.funnel):'<p class="mid">Your file has no step-by-step data for this problem.</p>'}</div>
     <div class="card col"><div><h2>Suggested solutions</h2><p class="small soft">${task?'This solution is assigned, so the choice is locked.':'Pick the one you want to go with. Then generate its design.'}</p></div>
       <div class="opts">${sols.map((x,i)=>`<label class="opt ${i===0?'best':''} ${i===sel?'on':''}"><input type="radio" name="sol-${id}" value="${i}" data-change="pick" data-id="${id}" ${i===sel?'checked':''} ${task?'disabled':''}>
@@ -692,7 +695,7 @@ V.problem=id=>{
         <span class="col" style="gap:6px;margin-top:auto;width:100%;border-top:1px solid var(--line);padding-top:10px">
           <span class="row between"><span class="small mid">Est. business impact</span><b>${esc(x.lift)}</b></span>
           <span class="row between"><span class="small mid">Confidence</span>${pill(x.conf,x.conf==='High'?'#10a85c':x.conf==='Low'?'#e5484d':'wait')}</span></span></span></label>`).join('')}</div>
-      ${task?'':`<div>${btn('+ Suggest another solution','chat',id,'alt sm')}</div>`}
+      ${task||real()?'':`<div>${btn('+ Suggest another solution','chat',id,'alt sm')}</div>`}
       <div class="row wrap" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px">${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel===undefined?'disabled':''}>${task?'Open in Studio →':'Generate + open in Studio →'}</button>`:'<span class="small soft">Your role cannot open Studio.</span>'}</div></div>`;
 
   return head(p.t,p.sum,btn('← All problems','nav','problems','alt'))+
@@ -702,20 +705,21 @@ V.problem=id=>{
 
 V.studio=id=>{
   if(!S.analyzed) return head('Studio','Design and engineering work for your chosen solutions.')+needData();
+  if(!PROBLEMS.length) return V.problems();
   const p=P(id)||P(S.studio)||PROBLEMS[0]; id=p.id; S.studio=id;
   if(S.chosen[id]===undefined&&!S.tasks.some(t=>t.pid===id)) return head('Studio','Design and engineering work for your chosen solutions.',btn('← Back to problems','nav','problems','alt'))+
     `<div class="seg" role="group" aria-label="Problem">${PROBLEMS.map(x=>`<button class="${x.id===id?'on':''}" data-act="studio" data-arg="${x.id}">${x.t}</button>`).join('')}</div>
     <div class="card col" style="align-items:center;text-align:center;padding:48px"><h2>Pick a solution first</h2><p class="mid">${p.t}</p>${btn('See suggested solutions','nav','problem/'+id)}</div>`;
-  const sols=solsOf(id), task=S.tasks.find(t=>t.pid===id), n=task?task.sol:(S.chosen[id]??0), sol=sols[n], T=TECH[id], isA=n===0;
+  const sols=solsOf(id), task=S.tasks.find(t=>t.pid===id), n=task?task.sol:(S.chosen[id]??0), sol=sols[n], T=real()?TECH[id][n]:TECH[id], isA=n===0&&!real();
   const name=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i];
-  const prompt=`${sol.t}. Problem: ${p.sum} ${isA?'Change: '+T.el+' on '+T.page+'. ':''}Keep checkout logic unchanged. Add a tracking event so the result can be measured.`;
+  const prompt=`${sol.t}. Problem: ${p.sum} ${real()?'Where: '+T.where+'. Changes: '+T.changes.join('; ')+'. ':''}${isA?'Change: '+T.el+' on '+T.page+'. ':''}Keep checkout logic unchanged. Add a tracking event so the result can be measured.`;
   const other=`<div class="card col"><h2>What to build</h2><p>${esc(sol.t)}</p><p class="mid">${sol.pro}. Trade-off: ${sol.con.toLowerCase()}.</p><p class="small soft">Detailed change notes are written for Option A only in this prototype.</p></div>`;
-  const eng=!isA?other:`<div class="card col"><h2>Where to change</h2><dl class="kv"><dt>Page</dt><dd>${T.page}</dd><dt>Element</dt><dd>${T.el}</dd><dt>What we found</dt><dd>${T.found}</dd><dt>How we know</dt><dd>${T.how}</dd></dl></div>
+  const eng=real()?ownEng(id,n):!isA?other:`<div class="card col"><h2>Where to change</h2><dl class="kv"><dt>Page</dt><dd>${T.page}</dd><dt>Element</dt><dd>${T.el}</dd><dt>What we found</dt><dd>${T.found}</dd><dt>How we know</dt><dd>${T.how}</dd></dl></div>
     <div class="card col"><div class="row wrap between"><h2>Suggested change (a starting point, review before using)</h2>${pill('Not applied to your site','#e5484d')}</div>
       <div class="diff">${T.diff.map(d=>`<div>${pill(d[0],d[0]==='+'?'#10a85c':'#e5484d')}<code>${esc(d[1])}</code></div>`).join('')}</div><p class="small soft">kae.do never edits or deploys your site.</p></div>
     <div class="card col"><h2>How to check it works</h2><ol class="steps">${T.checks.map(c=>`<li>${c}</li>`).join('')}</ol></div>`;
   const D=DESIGN[id];
-  const design=!isA?optCard(id,n,sol)+other:`${designCard(id)}<div class="card col"><h2>Specs for the designer, or for whoever builds it</h2>${S.design[id]?'<p class="small soft">These specs were written for the original design.</p>':''}<dl class="kv">${T.specs.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl></div>`;
+  const design=real()?optCard(id,n,sol):!isA?optCard(id,n,sol)+other:`${designCard(id)}<div class="card col"><h2>Specs for the designer, or for whoever builds it</h2>${S.design[id]?'<p class="small soft">These specs were written for the original design.</p>':''}<dl class="kv">${T.specs.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl></div>`;
   const tab=S.tab==='For engineering'||(S.tab!=='For design'&&S.role==='raj')?'For engineering':'For design';
   const role=tab==='For design'?'Designer':'Engineer';
   const best=Object.keys(TEAM).find(k=>TEAM[k].r===role);
@@ -724,10 +728,10 @@ V.studio=id=>{
    :`<form class="card col" data-form="assign" data-id="${id}">${pill('Waiting for your approval','wait')}<h2>Review before sending</h2>
       <div><div class="small soft">Will create</div>1 task in kae.do with ${tab==='For design'?'the before and after and specs':'the proposal, change notes and prompt'} attached</div>
       <label class="f">Assignee<select name="who">${Object.entries(TEAM).map(([k,w])=>`<option value="${k}" ${k===best?'selected':''}>${w.n} · ${w.r}</option>`).join('')}</select></label>
-      <label class="f">Due date<input type="date" name="due" required value="2027-01-08"></label>
-      <div class="row wrap"><button class="btn">Approve and send</button>${btn('Edit with AI','chat',id,'alt').replace('class=','type="button" class=')}</div>
+      <label class="f">Due date<input type="date" name="due" required value="${new Date(Date.now()+14*864e5).toISOString().slice(0,10)}"></label>
+      <div class="row wrap"><button class="btn">Approve and send</button>${real()?'':btn('Edit with AI','chat',id,'alt').replace('class=','type="button" class=')}</div>
       <div><div class="small soft">Status sync</div>On. The status updates here when the task moves.</div>
-      <div><div class="small soft">Sent by</div>kae.do on behalf of Jonah</div>
+      <div><div class="small soft">Sent by</div>kae.do on behalf of ${esc(real()?S.people[0].name:'Jonah')}</div>
       <p class="small soft">Direct deployment to your live site is not offered.</p></form>`;
 
   return head('Studio','Design and engineering work for your chosen solutions.',btn('← Back to problems','nav','problems','alt'))+
@@ -738,7 +742,7 @@ V.studio=id=>{
   <div class="col">
     ${tab==='For design'&&isA?`<div class="card col"><h2>Why this design</h2>${D.why.map(w=>`<div class="row" style="align-items:flex-start"><span class="up">✓</span><span>${w}</span></div>`).join('')}
       <div class="row wrap">${btn('▶ Watch clip','clip',D.clip,'alt sm')}${btn('All evidence','nav','problem/'+id,'alt sm')}</div></div>
-    <div class="card col"><span class="small soft">Design effort</span><div class="row">${pill(sol.eff,'#10a85c')}<span>${D.effort}</span></div><p class="small soft">No designer on the team? Skip to “For engineering”.</p></div>`:`    <div class="card col"><h2>Estimate</h2>${[['Effort',sol.eff+' · '+sol.days+(sol.days>1?' days':' day')],['Risk',isA?T.risk:sol.eff==='High'?'Higher · larger change':'Not assessed'],['Confidence',sol.conf]].map(x=>`<div class="row between"><span class="mid">${x[0]}</span>${pill(x[1])}</div>`).join('')}</div>
+    <div class="card col"><span class="small soft">Design effort</span><div class="row">${pill(sol.eff,'#10a85c')}<span>${D.effort}</span></div><p class="small soft">No designer on the team? Skip to “For engineering”.</p></div>`:`    <div class="card col"><h2>Estimate</h2>${[['Effort',sol.days?sol.eff+' · '+sol.days+(sol.days>1?' days':' day'):sol.eff],['Risk',isA?T.risk:real()?'Not assessed':sol.eff==='High'?'Higher · larger change':'Not assessed'],['Confidence',sol.conf]].map(x=>`<div class="row between"><span class="mid">${x[0]}</span>${pill(x[1])}</div>`).join('')}</div>
     <div class="card col"><h2>Guardrails</h2>${T.guard.map(g=>`<div class="row"><span class="up">✓</span><span class="mid">${g}</span></div>`).join('')}</div>`}
     <div class="card col"><h2>Notes</h2><textarea data-note="${id}" rows="4" aria-label="Notes on this problem" placeholder="Add context or what done looks like…">${esc(task?task.note:S.notes[id]||'')}</textarea><p class="small soft">Saved as you type and sent with the task.</p></div>
     ${approval}
@@ -758,7 +762,7 @@ V.results=()=>{
   const log=S.mode==='demo'?`<div class="card" style="overflow-x:auto"><h2>What changed in 2026</h2><table><tr><th>Date</th><th>Change</th><th>Where it shows</th></tr>${CHANGES.map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('')}</table></div>`:'';
   return head('Results','What changed after each fix shipped.')+(done.length?done.map(t=>{
     const r=t.result;
-    if(!r) return `<div class="card row wrap">${tile('⏳','#f08a24',1)}<div class="grow"><h2>${esc(taskTitle(t))}</h2><span class="soft">Measuring. Results usually take two weeks.</span></div>${btn('Simulate 2 weeks','measure',t.id,'alt')}</div>`;
+    if(!r) return `<div class="card row wrap">${tile('⏳','#f08a24',1)}<div class="grow"><h2>${esc(taskTitle(t))}</h2><span class="soft">Measuring. Results usually take two weeks.</span></div>${real()?'<span class="small soft">Add newer analytics files and analyze again to compare.</span>':btn('Simulate 2 weeks','measure',t.id,'alt')}</div>`;
     const a=r.before,b=r.after,series=[0,.04,-.03,.02,0,.2,.48,.67,.84,.95,1].map(f=>+(a+(b-a)*f).toFixed(2));
     return `<div class="card col"><div class="row wrap between"><h2>${esc(taskTitle(t))}</h2>${pill('Measured','#10a85c')}</div>
      <div class="three">${[['Before',r.before+r.unit],['After',r.after+r.unit],['Predicted → actual',r.pred+' → '+r.actual]].map((x,i)=>`<div><div class="small soft">${x[0]}</div><div class="big ${i===1?'up':''}" style="font-size:24px">${x[1]}</div></div>`).join('')}</div>
@@ -877,13 +881,14 @@ function updatedBar(sec){
   if(!['home','connect','problems','results'].includes(sec)||!hasData()) return bar('');
   if(!S.updated) touch();
   const when=new Date(S.updated).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-  return bar(`<span class="up" aria-hidden="true">●</span><span>Data last updated <b>${when}</b></span>${btn('Refresh','refresh','','alt sm')}`);
+  return bar(`<span class="up" aria-hidden="true">●</span><span>Data last updated <b>${when}</b></span>${real()?'':btn('Refresh','refresh','','alt sm')}`);
 }
 
 // ---------- notifications ----------
 function notes(){
   const list=[];
-  if(can('connect')) [['Connect analytics',Object.keys(S.conn).length,'connect'],['Add social pages',Object.keys(S.social).length,'social'],['Upload recordings',S.recs.length,'recordings'],['Assign a fix',S.tasks.length,S.analyzed?'problems':'home']].filter(x=>!x[1]).forEach(x=>list.push(['Finish setup',x[0],x[2]]));
+  if(real()&&!S.findings) list.push(['Finish setup','Add your files','connect']);
+  if(can('connect')&&!real()) [['Connect analytics',Object.keys(S.conn).length,'connect'],['Add social pages',Object.keys(S.social).length,'social'],['Upload recordings',S.recs.length,'recordings'],['Assign a fix',S.tasks.length,S.analyzed?'problems':'home']].filter(x=>!x[1]).forEach(x=>list.push(['Finish setup',x[0],x[2]]));
   if(can('tasks')) S.tasks.forEach(t=>list.push(t.status==='done'?['Shipped',taskTitle(t),'results']:[STAT[t.status][0],taskTitle(t),'tasks']));
   return list;
 }
@@ -988,7 +993,7 @@ function obFinish(){
   Object.keys(o.linked).filter(k=>o.tools.includes(k)).forEach(k=>s.conn[k]=1);
   if(o.store==='Shopify'&&o.storeOn) s.conn.shopify=1;
   o.src.filter(k=>obIsLink(o.links[k])).forEach(k=>s.social[k]=o.links[k].trim());
-  if(Object.keys(s.conn).length||Object.keys(s.social).length) s.updated=Date.now();
+  s.conn={};s.social={};
   const mine=obMyTeam(), names=[...new Set([mine,...o.teams,...o.dataTeams])];
   s.teams=names.map(n=>({name:n,seats:o.teams.includes(n)?o.seats[n]||1:1,about:'',docs:o.files[n]||[],goals:{}}));
   s.people=[{name:obName(),title:o.role,role:'Admin',team:0,status:'Active'}];
@@ -1013,20 +1018,124 @@ const obSubmit={
   teams:()=>{if(S.ob.teams.length)obTo('seats')}, seats:()=>obTo('ready'),
 };
 
+// ---------- real analysis (your own workspace) ----------
+const DEMO={PROBLEMS,TEAM,TECH,DESIGN,OPT,ALT,IMPACT};
+const real=()=>S.mode==='real';
+let FILES=[], JOB=null, PW='', NEEDS_PW=false;  // chosen files and the password stay in this window only
+if(location.protocol.startsWith('http')) fetch('/api/status').then(r=>r.json()).then(s=>{NEEDS_PW=!!s.password;if(NEEDS_PW)render()}).catch(()=>{});
+const clean=v=>typeof v==='string'?v.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”'):Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,clean(x)])):v;
+const rows=list=>list.map(r=>[r.label,r.text||'—',r.kind==='button'?'cta':r.kind==='new'?'new':r.kind==='missing'?'miss':'',r.kind==='new'?'New':r.kind==='missing'?'Missing':undefined]);
+// swap the sample data for your findings (or put it back for the demo)
+function useData(){
+  if(!real()){({PROBLEMS,TEAM,TECH,DESIGN,OPT,ALT,IMPACT}=DEMO);return}
+  if(!S.findings) S.analyzed=false;
+  TEAM=Object.fromEntries(S.people.map((p,i)=>['p'+i,{n:clean(p.name),r:p.role,c:'#2f6bff'}]));
+  PROBLEMS=[];TECH={};DESIGN={};OPT={};ALT={};IMPACT={};
+  const icon={data:'📊',comment:'💬',recording:'🎥',check:'🔍'};
+  (S.findings?.problems||[]).slice(0,3).forEach((p,n)=>{
+    const id='p'+(n+1), sols=p.solutions.filter(x=>x.title).slice(0,3), first=sols[0];
+    if(!first) return;
+    PROBLEMS.push({id,t:p.title,e:'🧩',c:'#2a2925',sev:p.severity,kpi:p.kpi,now:p.now,goal:p.goal,impact:p.impact,users:'',sum:p.summary,
+      funnel:p.funnel.map(f=>[f.step,Math.max(0,Math.min(100,Math.round(f.percent*10)/10))]),
+      evidence:p.evidence.map(e=>[icon[e.type]||'🔍',e.source,e.text,'']),causes:p.causes,
+      sols:sols.map(x=>({t:x.title,lift:x.expected||'—',eff:x.effort,conf:x.confidence,pro:x.upside,con:x.tradeoff,who:x.owner}))});
+    IMPACT[id]=sols.map(x=>x.impact_sentence);
+    TECH[id]=sols.map(x=>({where:x.where,changes:x.changes,checks:x.checks,guard:x.guardrails}));
+    DESIGN[id]={title:first.title,screen:p.screen,before:rows(p.before),after:rows(first.after),notes:[p.before_note,first.after_note],why:p.evidence.slice(0,3).map(e=>e.text)};
+    OPT[id]=Object.fromEntries(sols.map((x,i)=>[i,{after:rows(x.after),note:x.after_note}]));
+    ALT[id]=[];
+  });
+}
+const readable=/\.(csv|tsv|txt|md|json|docx?|rtf|odt|html?|pdf|png|jpe?g|webp|gif)$/i, video=/\.(mp4|webm|mov|m4v)$/i;
+function addOwn(list){
+  const ok=[...list].filter(f=>readable.test(f.name)||video.test(f.name)), no=list.length-ok.length;
+  ok.forEach(f=>{if(!FILES.some(x=>x.name===f.name&&x.size===f.size))FILES.push(f)});
+  if(no) toast(no+' file(s) skipped. Use CSV, PDF, Word, text, images or video. Save Excel files as CSV.');
+  render();
+}
+const b64=blob=>new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=bad;r.readAsDataURL(blob)});
+// Claude cannot watch video, so send up to 10 still frames from each recording
+function frames(file){
+  return new Promise(done=>{
+    const v=document.createElement('video'), out=[], url=URL.createObjectURL(file), end=()=>{URL.revokeObjectURL(url);done(out)};
+    let i=0,n=0; const guard=setTimeout(end,45000), stop=()=>{clearTimeout(guard);end()};
+    v.muted=true;v.preload='auto';v.onerror=stop;
+    v.onloadedmetadata=()=>{if(!isFinite(v.duration)||!v.videoWidth)return stop();n=Math.min(10,Math.max(1,Math.ceil(v.duration/3)));v.currentTime=.1};
+    v.onseeked=()=>{const c=document.createElement('canvas'),w=Math.min(720,v.videoWidth);c.width=w;c.height=Math.round(v.videoHeight*w/v.videoWidth);
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);const t=Math.round(v.currentTime);
+      out.push({name:`recording ${file.name} at ${Math.floor(t/60)}m${t%60}s.jpg`,data:c.toDataURL('image/jpeg',.7).split(',')[1]});
+      if(++i>=n)return stop(); v.currentTime=Math.min(v.duration-.1,v.duration*i/n)};
+    v.src=url;
+  });
+}
+const api=async(path,opts)=>{const r=await fetch(path,opts),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'The kae.do server did not answer.');return j};
+async function analyseReal(){
+  if(JOB?.running) return;
+  if(location.protocol==='file:') return toast('Open kae.do with “Start kae.do” so it can reach Claude.');
+  if(!FILES.length){go('connect');return toast('Add your files first')}
+  if(NEEDS_PW&&!PW){go('connect');return toast('Enter the password first')}
+  JOB={running:true,note:'Preparing your files…'};render();
+  try{
+    const files=[];
+    for(const f of FILES) if(video.test(f.name)) files.push(...await frames(f)); else files.push({name:f.name,data:await b64(f)});
+    if(!files.length) throw new Error('Those recordings could not be opened in this browser. Try MP4 (H.264) or add screenshots.');
+    const start=await api('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Password':PW.replace(/[^\x20-\x7e]/g,'?')},body:JSON.stringify({files,company:S.company||'',website:S.website||'',goal:S.goalText||''})});
+    const began=Date.now(), mine=S;
+    let job;
+    do{JOB.note='Claude is reading your files… '+Math.round((Date.now()-began)/1000)+'s. This usually takes a few minutes.';
+      if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))render();
+      await new Promise(r=>setTimeout(r,3000)); job=await api('/api/job/'+start.job);
+    }while(job.status==='running');
+    if(job.status!=='done') throw new Error(job.error);
+    if(S!==mine){JOB=null;return}  // signed out or switched workspace meanwhile
+    Object.assign(S,{findings:clean(job.result),analyzed:true,chosen:{},notes:{},design:{},made:{},custom:{},tasks:[],studio:null,updated:Date.now()});
+    JOB=null;useData();
+    toast(PROBLEMS.length?'Found '+PROBLEMS.length+' problem'+(PROBLEMS.length>1?'s':''):'Nothing clear enough in these files yet');
+    go('home');
+  }catch(e){JOB={error:e.message};render()}
+}
+const jobBox=()=>JOB?.running?`<p class="mid" role="status">${esc(JOB.note)}</p>`:JOB?.error?`<p class="joberr" role="alert">${esc(JOB.error)}</p>`:'';
+function ownSources(){
+  const size=f=>f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB';
+  const last=S.findings?.files||[];
+  return head('Settings','Add your own files. Claude reads them and finds the top problems.')+sTabs('sources')+
+  `<section class="card panel"><h2>Your files</h2>
+    <p class="small mid">Analytics exports (CSV or PDF), business documents, customer comments or reviews, screenshots and session recordings.</p>
+    <div class="drop srcdrop" data-drop><span class="grow"><b>Drop files here</b><br><span class="small soft">CSV, PDF, Word, text, images, MP4 or WebM. Save Excel files as CSV.</span></span><label class="btn sm">Choose files<input type="file" multiple hidden data-change="own"></label></div>
+    ${FILES.map((f,i)=>`<div class="line"><span class="grow">${esc(f.name)}</span><span class="small soft">${size(f)}${video.test(f.name)?' · still frames are sent':''}</span>${btn('✕','rmOwn',i,'alt sm')}</div>`).join('')}
+    <label class="f">What are you trying to improve? <span class="soft">(optional)</span><textarea rows="2" data-goal placeholder="Example: more people finishing checkout on phones">${esc(S.goalText||'')}</textarea></label>
+    <p class="small soft">Your files are sent to Claude to be analyzed, then deleted once the analysis finishes. Remove anything private about your customers first.</p>
+    ${NEEDS_PW?`<label class="f">Password<input type="password" data-pw value="${esc(PW).replace(/"/g,'&quot;')}" autocomplete="off"></label>`:''}
+    ${jobBox()}<div>${JOB?.running?'':`<button class="btn" data-act="analyze" ${FILES.length?'':'disabled'}>Find my problems</button>`}</div></section>
+  ${last.length?`<section class="card panel"><h2>Read in the last analysis</h2><div>${last.map(f=>`<div class="line"><span class="grow"><b>${f.name.replace(/^files\/\d+-/,'')}</b><br><span class="small soft">${f.note}</span></span>${pill(f.status,f.status==='Read'?'#10a85c':'#e5484d')}</div>`).join('')}</div></section>`:''}`;
+}
+const ownNumbers=()=>{const f=S.findings;return f?`<section class="card panel"><h2>What your files show</h2><p class="mid">${f.summary}</p>${f.metrics.length?`<div style="overflow-x:auto"><table><tr><th>Number</th><th>Value</th><th>Period</th><th>From</th></tr>${f.metrics.slice(0,12).map(m=>`<tr><td>${m.name}</td><td><b>${m.value}</b></td><td>${m.period}</td><td class="small soft">${m.source.replace(/files\/\d+-/g,'')}</td></tr>`).join('')}</table></div>`:''}</section>`:''};
+const ownQuotes=()=>`<div class="card col"><h2>What customers say</h2>${(S.findings?.quotes||[]).slice(0,6).map(q=>`<div class="line">${tile('💬','#2f6bff')}<div class="grow">“${q.text}”<div class="small soft">${q.source.replace(/files\/\d+-/g,'')}</div></div>${pill(q.mood)}</div>`).join('')||'<p class="mid">No customer comments in your files yet.</p>'}</div>`;
+const ownEng=(id,n)=>{const t=TECH[id][n]||TECH[id][0],list=(a,c)=>a.map(x=>`<div class="row"><span class="up">${c}</span><span>${x}</span></div>`).join('');
+  return `<div class="card col"><h2>Where to change</h2><p>${t.where}</p></div><div class="card col"><h2>What to change</h2>${list(t.changes,'•')}<p class="small soft">A starting point to review. kae.do never edits or deploys your site.</p></div><div class="card col"><h2>How to check it works</h2><ol class="steps">${t.checks.map(c=>`<li>${c}</li>`).join('')}</ol></div>`};
+root.addEventListener('input',e=>{if(e.target.dataset.pw!==undefined)PW=e.target.value});
+root.addEventListener('change',e=>{if(e.target.dataset.change==='own')addOwn(e.target.files)});
+root.addEventListener('input',e=>{if(e.target.dataset.goal!==undefined){S.goalText=e.target.value;save()}});
+root.addEventListener('dragover',e=>{if(real()&&e.target.closest?.('[data-drop]'))e.preventDefault()});
+root.addEventListener('drop',e=>{if(real()&&e.target.closest?.('[data-drop]')){e.preventDefault();e.stopImmediatePropagation();addOwn(e.dataTransfer.files)}},true);
+
 // ---------- render ----------
 function render(){
   seedDocs();
   if(S.mode==='real') S.role='admin';
+  useData();
   if((!S.mode||S.out)&&!S.ob) S.ob=obNew();
   if(S.ob){root.innerHTML=obView()+modalHTML();save();return}
   const [page,id]=location.hash.replace(/^#\/?/,'').split('/');
   const view=V[page]?page:'home';
   const sec=view==='problem'?'problems':view==='social'||view==='recordings'?'connect':view;
   const setup=sec==='connect'||(view==='settings'&&(id==='sources'||(!id&&!can('people'))));
-  root.innerHTML=shell(sec==='connect'?'settings':sec,can(sec)?updatedBar(setup?'connect':sec)+V[view](id):head('No access','Your role cannot open this page. Ask an admin.'))+modalHTML()+agentHTML();
+  document.body.classList.toggle('own',real());
+  root.innerHTML=shell(sec==='connect'?'settings':sec,can(sec)?updatedBar(setup?'connect':sec)+V[view](id):head('No access','Your role cannot open this page. Ask an admin.'))+modalHTML()+(real()?'':agentHTML());
   save();
 }
 function analyze(){
+  if(real()) return analyseReal();
   if(busy) return; busy=10; render();
   const h=setInterval(()=>{busy+=18;if(busy>=100){clearInterval(h);busy=null;S.analyzed=true;touch();toast('Found your top 3 problems');go('home')}else render()},300);
 }
@@ -1054,7 +1163,7 @@ const ACT={
   openConn:a=>{modal={type:'conn',id:a};render();root.querySelector('.modal input').focus()},
   unconn:a=>{delete S.conn[a];render()}, unsocial:a=>{delete S.social[a];S.filter='All';render()},
   close:()=>{modal=null;render()}, analyze,
-  rec:a=>{S.rec=+a;render()}, delrec:a=>{S.recs.splice(+a,1);S.rec=0;render()},
+  rec:a=>{S.rec=+a;render()}, rmOwn:i=>{FILES.splice(+i,1);render()}, delrec:a=>{S.recs.splice(+a,1);S.rec=0;render()},
   mark:a=>{const [pc,label]=a.split('|');const v=root.querySelector('video');if(v&&v.duration)v.currentTime=v.duration*pc/100;toast(label)},
   show:a=>{const [id,i]=a.split('|');if(!S.tasks.some(t=>t.pid===id))S.chosen[id]=+i;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
   openStudio:id=>{if(S.chosen[id]===undefined&&!S.tasks.some(t=>t.pid===id))return;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
