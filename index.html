@@ -186,7 +186,9 @@ td select{width:auto}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .opts .opt{flex-direction:column;gap:10px}
 @media(max-width:900px){.opts{grid-template-columns:1fr}}
-.badge{background:#e5484d;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700}
+button.btn[data-act="bell"][data-act]{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;background:none}
+[data-act="bell"] svg{width:16px;height:16px;color:var(--soft)}
+.badge{position:absolute;top:0;right:0;min-width:13px;height:13px;padding:0 3px;border-radius:999px;background:#e5484d;color:#fff;font-size:8.5px;font-weight:700;line-height:13px;text-align:center}
 .notes{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,100%);max-height:420px;overflow:auto;z-index:20;box-shadow:0 12px 32px rgba(16,24,40,.16);text-align:left}
 .kpibar{padding:0 0 18px;border-bottom:1px solid var(--line);margin-top:-6px}
 .stats{border-bottom:0;padding-bottom:0}
@@ -200,6 +202,69 @@ td select{width:auto}
 .editing>.slot{border:2px dashed #bfd4fe;border-radius:12px;padding:10px;cursor:grab}.editing>.slot.over{border-color:var(--blue);background:#eff6ff}
 .editing>.slot>:not(.movebar){pointer-events:none}.movebar{font-weight:600}
 @media(max-width:900px){.homegrid>.slot{grid-column:span 5}}
+.roles{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
+.rolelist{display:flex;flex-direction:column;gap:4px;padding:12px}.rolelist>.small{padding:2px 8px 6px}
+.rolelist button{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:9px 10px;cursor:pointer;font:inherit;color:inherit}
+.rolelist button .grow{display:flex;flex-direction:column}.rolelist button>.small:last-child{white-space:nowrap}
+.rolelist button.on{background:#eff6ff;border-color:var(--blue)}.rolelist button.on b{color:var(--blue)}
+@media(max-width:900px){.roles{grid-template-columns:minmax(0,1fr)}}
+.logo{display:flex;align-items:center;gap:9px}
+.klogo{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:6px;background:var(--ink);color:#fff;font-size:17px;line-height:1}
+.src{flex-wrap:wrap}.src .srcname{min-width:160px}.src input{width:260px;max-width:100%}
+.panel .src:first-child{border-top:0}
+.srcdrop{display:flex;flex-wrap:wrap;align-items:center;gap:12px;text-align:left;padding:16px}
+.task{cursor:grab}.lane{min-height:220px;align-self:stretch;border-radius:12px}.lane.over{outline:2px dashed var(--blue);outline-offset:4px;background:#eff6ff}
+.logo [data-act="bell"]{margin-left:auto}
+.logo .notes{position:fixed;left:200px;top:14px;right:auto;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 28px);color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;font-size:14px;font-weight:400;letter-spacing:0}
+@media(max-width:780px){.logo .notes{left:12px;top:64px;max-height:70vh}}
+.ob-split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:100vh;background:#fff}
+.ob-side{background:var(--blue);color:#fff;padding:40px 56px;display:flex;flex-direction:column;gap:44px}
+.ob-side h2{font-size:36px;line-height:1.1;color:#fff;margin-bottom:12px}.ob-side p{color:#f3f4f6;font-size:16px}
+.ob-side ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.ob-side li{display:flex;align-items:center;gap:14px;font-size:16px;color:rgba(255,255,255,.72)}
+.ob-side li i{width:30px;height:30px;flex:none;border-radius:50%;border:1.5px solid #fff;display:grid;place-items:center;font-style:normal;font-weight:600;color:#fff}
+.ob-side li.on{color:#fff;font-weight:600}.ob-side li.on i{background:#fff;color:var(--blue)}.ob-side li.done i{background:#1447e6;border-color:#1447e6}
+.ob-logo{display:flex;align-items:center;gap:9px;font:700 26px "Bricolage Grotesque",system-ui,sans-serif}
+.ob-side .klogo,.ob-hello .klogo{background:#fff;color:var(--blue)}
+.ob-right{padding:40px 24px 64px;display:flex;flex-direction:column;align-items:center}.ob-back{width:100%;max-width:460px;margin-bottom:8px}.ob-back{display:flex;justify-content:space-between}.ob-back .ob-link{padding:0}.ob-link.inverse{color:#fff}
+.ob-plain{min-height:100vh;background:#fff;padding:28px 48px 64px;display:flex;flex-direction:column}.ob-plain .ob-content{margin:64px auto 0;max-width:380px;text-align:center}.ob-plain .ob-field{text-align:left}
+.ob-content{width:100%;max-width:460px;display:flex;flex-direction:column;gap:22px;font-size:16px}
+.ob-content h1{font-size:36px;line-height:1.1}.ob-sub{color:var(--mid,#6a7282)}
+.ob-field{display:flex;flex-direction:column;gap:9px}.ob-field small{float:right;font-weight:400;color:#6a7282}.ob-help{font-size:14px;color:#6a7282}
+.ob-field input,.ob-field select{width:100%;padding:16px 20px;border:1px solid #8b95a5;border-radius:16px;font:inherit;background:#fff;color:inherit}
+.ob-field input:focus,.ob-field select:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+.ob-btn{display:block;width:100%;text-align:center;padding:16px 36px;border-radius:999px;border:1px solid var(--blue);background:var(--blue);color:#fff;font:600 16px "Instrument Sans",system-ui,sans-serif;cursor:pointer}
+.ob-btn.alt{background:#fff;color:var(--blue)}.ob-btn:disabled{background:#f3f4f6;border-color:#f3f4f6;color:#99a1af;cursor:default}
+.ob-link{background:none;border:0;padding:2px;color:var(--blue);font:600 15px "Instrument Sans",system-ui,sans-serif;cursor:pointer;align-self:center}
+.ob-email{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f3f4f6;border-radius:999px;padding:12px 16px;overflow-wrap:anywhere}
+.ob-agree{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.ob-agree input{width:20px;height:20px;accent-color:var(--blue);margin-right:6px}.ob-agree .ob-link{font-size:16px;font-weight:400;padding:0}
+.ob-multi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid #8b95a5;border-radius:16px;padding:10px 14px}.ob-multi.open{border-color:var(--blue)}
+.ob-chip{background:#eff6ff;color:var(--blue);border:0;border-radius:999px;padding:6px 12px;font:600 14px "Instrument Sans",sans-serif;cursor:pointer}
+.ob-toggle{flex:1;min-width:60px;display:flex;justify-content:space-between;background:none;border:0;padding:6px 4px;font:inherit;color:#6a7282;cursor:pointer}.ob-toggle span:last-child{margin-left:auto}
+.ob-list{border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(16,24,40,.12);padding:8px;max-height:300px;overflow:auto;background:#fff}
+.ob-list>input,.ob-add input{width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.ob-content input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-color:var(--blue)}.ob-agree input[type=checkbox]{margin-right:6px}
+.ob-list label .x{display:none}
+.ob-list label{display:flex;gap:10px;align-items:center;padding:9px 8px;cursor:pointer;border-radius:8px}.ob-list label[hidden]{display:none}.ob-list label:has(:checked){background:#eff6ff;color:var(--blue);font-weight:600}
+.ob-add{display:flex;gap:8px;padding-top:6px}.ob-add button{white-space:nowrap;background:none;border:0;color:var(--blue);font:600 14px "Instrument Sans",sans-serif;cursor:pointer}
+.ob-box{background:#f3f4f6;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;text-align:left}.ob-box p{color:#6a7282;margin:0}
+.ob-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ob-card{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 18px;border:1px solid #8b95a5;border-radius:14px;background:#fff;font:inherit;color:inherit;cursor:pointer}
+.ob-card span{color:#6a7282;font-size:14px}.ob-card.on{border-color:var(--blue);background:#eff6ff}.ob-grid .ob-card.on{color:var(--blue)}
+.ob-drop{border:1.5px dashed #8b95a5;border-radius:16px;padding:22px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}.ob-drop span{color:#6a7282;font-size:14px}.ob-drop .ob-btn{width:auto;padding:10px 26px}
+.ob-rows{border:1px solid var(--line);border-radius:16px;padding:6px 18px}.ob-rows>div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}.ob-rows>div:first-child{border-top:0}.ob-rows span{color:#6a7282}
+.ob-step{display:flex;justify-content:space-between;align-items:center}.ob-step>span:last-child{display:flex;align-items:center;gap:14px;border:1px solid #8b95a5;border-radius:999px;padding:4px 10px;background:#fff}
+.ob-step button{border:0;background:none;font-size:18px;cursor:pointer;width:24px}.ob-step button:disabled{opacity:.3}
+.ob-hello{min-height:100vh;background:var(--blue);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px}
+.ob-hello h1{color:#fff;font-size:48px;line-height:1.15}.ob-hello .ob-btn{width:auto}.ob-btn.inverse{background:#fff;border-color:#fff;color:#101828}
+@media(max-width:860px){.ob-split{grid-template-columns:1fr}.ob-side{padding:24px;gap:20px}.ob-side ol,.ob-side p:last-child{display:none}.ob-plain{padding:20px}.ob-plain .ob-content{margin-top:32px}.ob-hello h1{font-size:34px}}
+.me{display:flex;align-items:center;gap:10px;margin:auto -10px -8px;padding:14px 16px 8px;border-top:1px solid var(--line);line-height:1.35}
+.me button{background:none;border:0;padding:6px;color:var(--soft);cursor:pointer;display:grid}.me button:hover{color:var(--ink)}
+@media(max-width:780px){.me{width:100%;margin:6px 0 0;padding:10px 6px 0}}
+aside .demo{margin-top:0}
+.ob-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ob-demo{padding:11px 22px;border-radius:999px;border:1.5px solid var(--blue);background:#eff6ff;color:var(--blue);font:600 15px "Instrument Sans",system-ui,sans-serif;cursor:pointer}
+.ob-demo:hover{background:var(--blue);color:#fff}
 </style>
 </head>
 <body>
@@ -466,21 +531,17 @@ function chart(vals,color,h=150){
 const SERIES={'1W':[45,44,45,46,45,46,46],'1M':[41,42,41,43,43,44,43,45,44,46,46],'3M':[36,37,39,38,40,41,40,43,44,46],'1Y':[31,33,32,35,37,36,39,42,41,46]};
 
 // ---------- screens ----------
-const welcome=()=>`<div class="welcome">
-  <div class="logo"><span class="mark">kae.do</span></div><h1 style="font-size:36px">Find the friction. Fix what <span class="mark">moves your number</span>.</h1>
-  <p class="mid">Connect analytics, listen to customers, watch recordings, then hand the fix to your team.</p>
-  <div class="three" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
-    <div class="card lift">${tile('🎈','#2f6bff',1)}<h2>Try the demo</h2><p class="mid">A sample store, Hearth and Co., with everything filled in. Nothing to set up.</p>${btn('Explore demo','startDemo')}</div>
-    <div class="card lift">${tile('🚀','#10a85c',1)}<h2>Set up my workspace</h2><p class="mid">Start empty and connect your own tools, pages and recordings.</p>${btn('Get started','startReal','','alt')}</div>
-  </div><p class="small soft">Prototype: connections and analysis are simulated. Nothing leaves your browser.</p></div>`;
 
 const NAV=[['home','Home','🏠','#2f6bff'],['problems','Problems','🧩','#8b5cf6'],['studio','Studio','🎨','#ec4899'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4'],['settings','Settings','⚙️','#6a7282']];
+const started=p=>S.tasks.some(t=>t.pid===p.id&&t.status!=='todo');
+const openProblems=()=>PROBLEMS.filter(p=>!started(p));
 const shell=(on,body)=>{
-  const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?3:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
-  return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="mark">kae.do</span></div>
+  const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?openProblems().length:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
+  return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="klogo" aria-hidden="true">k</span><span class="mark">kae.do</span>${bell()}</div>
   ${NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="nav" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''}>${tile(n[2],n[3])}${n[1]}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>`).join('')}
-  <div style="padding:14px 6px 8px"><label class="f">Viewing as<select data-change="role">${[['admin','Jonah · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>
-  ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<button class="nav" data-act="reset">↺ Reset workspace</button>`}
+  ${S.mode==='demo'?`<div style="margin-top:auto;padding:0 0 10px"><label class="f">Viewing as<select data-change="role">${[['admin',(S.mode==='demo'?'Jonah':esc(S.people[0]?.name||'You'))+' · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`:''}
+  ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(S.people[0]?.name||'You')}</span><span class="grow"><b>${esc(S.people[0]?.name||'You')}</b><br><span class="small soft">Admin</span></span>
+    <button data-act="signOut" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div>`}
   </aside><main>${body}</main></div>`;
 };
 const head=(t,sub,right='')=>`<header><div class="grow"><h1>${t}</h1><p class="soft">${sub}</p></div>${right}</header>`;
@@ -495,8 +556,6 @@ const needData=()=>`<div class="card col" style="align-items:center;text-align:c
   ${busy?`<div style="width:240px" class="bar"><i style="width:${busy}%"></i></div><span class="small soft">Looking for friction…</span>`:hasData()?btn('Find my problems','analyze'):btn('Connect analytics','nav','connect')}</div>`;
 
 const V={};
-const aHead=on=>head('Settings','Set up where kae.do learns from.')+sTabs('sources')+
-  `<div class="seg" role="group" aria-label="Data sources">${[['connect','Tools',Object.keys(S.conn).length],['social','Social listening',Object.keys(S.social).length],['recordings','Recordings',S.recs.length]].map(t=>`<button class="${on===t[0]?'on':''}" ${on===t[0]?'aria-current="page"':''} data-act="nav" data-arg="${t[0]}">${t[1]}${t[2]?' · '+t[2]:''}</button>`).join('')}</div>`;
 const CARDS=['perf','problems','say','todo'];
 // yearly totals are from the data document; the split into months is made up for this prototype
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -581,29 +640,36 @@ const mentionsCard=n=>{
     <div class="row wrap">${btn(open?'Show less':'See all comments','moreSay','','alt sm')}${manage('Open social listening')}</div></div>`;
 };
 
-V.connect=()=>aHead('connect')+
- `<div class="three">${ANALYTICS.map(a=>{const on=S.conn[a[0]];return `<div class="card lift col" style="align-items:flex-start">${tile(a[2],a[3],1)}<div><h2>${a[1]}</h2><p class="small soft">${a[4]}</p>${on&&S.mode==='demo'&&COVERAGE[a[0]]?`<p class="small mid">${COVERAGE[a[0]]}</p>`:''}</div>${on?`<div class="row">${pill('✓ Connected','#10a85c')}${btn('Disconnect','unconn',a[0],'alt sm')}</div>`:btn('Connect','openConn',a[0],'sm')}</div>`}).join('')}</div>
- ${S.mode==='demo'?`<div class="card"><h2>Known data problems (2025)</h2>${GAPS.map(g=>`<div class="line"><span class="grow">${g[0]}</span><span class="small mid">${g[1]}</span></div>`).join('')}</div>`:''}${Object.keys(S.conn).length&&!S.analyzed?needData():''}`;
-
-V.social=()=>aHead('social')+
-  `<div class="three">${SOCIAL.map(s=>{const on=S.social[s[0]];return `<form class="card col" data-form="social" data-id="${s[0]}" novalidate><div class="row">${tile(s[2],s[3])}<h3 class="grow">${s[1]}</h3>${on?pill('✓ Listening','#10a85c'):''}</div>${on?`<span class="small soft" style="overflow-wrap:anywhere">${esc(on)}</span>${S.mode==='demo'&&COVERAGE[s[0]]?`<b class="small">${COVERAGE[s[0]]}</b>`:''}<div>${btn('Remove','unsocial',s[0],'alt sm').replace('class=','type="button" class=')}</div>`:`<input name="url" aria-label="${s[1]} page link" placeholder="${s[4]}"><div><button class="btn sm">Add page</button></div>`}</form>`}).join('')}</div>
-  <p class="small mid">What customers say shows on ${btn('Home','nav','home','alt sm')}</p>
-  ${mentions().length&&!S.analyzed?needData():''}`;
-
 const screen=r=>`<div class="screen">${r.url?`<video src="${r.url}" controls></video>`:r.sample?`<div class="ghost" style="left:6%;top:8%;width:44%;height:62%"></div><div class="ghost" style="left:56%;top:12%;width:36%;height:9%"></div><div class="ghost" style="left:56%;top:28%;width:28%;height:6%"></div><div class="ghost" style="left:56%;top:64%;width:30%;height:12%;background:#e2a288"></div><div class="ring"></div><div class="cursor">↖</div>`:`<div style="display:grid;place-items:center;height:100%" class="mid">Add this file again to play it</div>`}</div>`;
 const clips=id=>{const list=S.recs.filter(r=>r.problem===id&&r.marks);
   return list.map(r=>`<details id="clip" class="col"><summary class="row" style="cursor:pointer">▶ <b class="grow">Watch the recording</b><span class="small soft">${esc(r.name)} · ${esc(r.len||'')}</span></summary>
    <div class="col" style="margin-top:12px">${screen(r)}<div class="timeline">${r.marks.map(m=>`<button style="left:${m[0]}%" data-act="mark" data-arg="${m[0]}|${m[1]}" aria-label="${m[1]}"></button>`).join('')}</div>${r.marks.map(m=>`<div class="row">${pill(''+m[0]+'%','#e5484d')}<span>${m[1]}</span></div>`).join('')}</div></details>`).join('')};
-V.recordings=()=>{
-  const drop=`<div class="drop" data-drop>${tile('🎬','#2f6bff',1)}<h2>Drop session recordings here</h2><p class="small soft">MP4, WebM or MOV. Videos stay in your browser; re-add them after a reload.</p><label class="btn">Choose files<input type="file" accept="video/*" multiple hidden data-change="files"></label></div>`;
-  if(!S.recs.length) return aHead('recordings')+drop;
-  return aHead('recordings')+drop+`<div class="card"><h2>All recordings (${S.recs.length})</h2>${S.recs.map((r,i)=>{const p=r.problem&&P(r.problem);return `<div class="col" style="padding:12px 0;border-top:1px solid var(--line)"><div class="row wrap"><span class="grow"><b>${esc(r.name)}</b><br><span class="small soft">${r.marks?r.marks.length+' friction points':'Uploaded, not analyzed. This prototype does not read video content.'}</span></span>${btn('✕','delrec',i,'alt sm')}</div>
-    ${p?`<button class="fix" data-act="solution" data-arg="${p.id}"><span class="grow"><span class="small mid">Points to: ${p.t}</span><br><b>Fix: ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</b></span><span class="btn">See solution →</span></button>`:''}${r.sample?'':`<div style="max-width:520px">${screen(r)}</div>`}</div>`}).join('')}
-    ${S.analyzed?'':btn('Find my problems','analyze')}</div>${busy?needData():''}`;
+// one page for every source; #/connect, #/social and #/recordings all show it
+const srcSection=(id,title,note,body)=>`<section class="card panel" id="src-${id}"><div class="row between wrap"><h2>${title}</h2><span class="small soft">${note}</span></div>${body}</section>`;
+const srcText=(name,sub,extra)=>`<span class="grow srcname"><b>${name}</b><br><span class="small soft">${sub}</span>${extra?`<br><span class="small mid">${extra}</span>`:''}</span>`;
+V.connect=V.social=V.recordings=()=>{
+  const covered=k=>S.mode==='demo'&&COVERAGE[k]?COVERAGE[k]:'';
+  const tools=ANALYTICS.map(a=>{const on=S.conn[a[0]];return `<div class="line src">${tile(a[2],a[3],1)}${srcText(a[1],a[4],on?covered(a[0]):'')}${on?`${pill('✓ Connected','#10a85c')}${btn('Disconnect','unconn',a[0],'alt sm')}`:btn('Connect','openConn',a[0],'sm')}</div>`}).join('');
+  const social=SOCIAL.map(x=>{const on=S.social[x[0]];return `<form class="line src" data-form="social" data-id="${x[0]}" novalidate>${tile(x[2],x[3],1)}${on?`${srcText(x[1],esc(on),covered(x[0]))}${pill('✓ Listening','#10a85c')}${btn('Remove','unsocial',x[0],'alt sm').replace('class=','type="button" class=')}`
+    :`<span class="grow srcname"><b>${x[1]}</b></span><input name="url" aria-label="${x[1]} page link" placeholder="${x[4]}"><button class="btn sm">Add page</button>`}</form>`}).join('');
+  const recs=S.recs.map((r,i)=>{const p=r.problem&&P(r.problem);return `<div class="col" style="padding:12px 0;border-top:1px solid var(--line)"><div class="row wrap"><span class="grow"><b>${esc(r.name)}</b><br><span class="small soft">${r.marks?r.marks.length+' friction points':'Uploaded, not analyzed. This prototype does not read video content.'}</span></span>${btn('✕','delrec',i,'alt sm')}</div>
+    ${p?`<button class="fix" data-act="solution" data-arg="${p.id}"><span class="grow"><span class="small mid">Points to: ${p.t}</span><br><b>Fix: ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</b></span><span class="btn">See solution →</span></button>`:''}${r.sample?'':`<div style="max-width:520px">${screen(r)}</div>`}</div>`}).join('');
+  const drop=`<div class="drop srcdrop" data-drop><span class="grow"><b>Drop session recordings here</b><br><span class="small soft">MP4, WebM or MOV. Videos stay in your browser; re-add them after a reload.</span></span><label class="btn sm">Choose files<input type="file" accept="video/*" multiple hidden data-change="files"></label></div>`;
+  const nt=Object.keys(S.conn).length, ns=Object.keys(S.social).length;
+  return head('Settings','Set up where kae.do learns from.')+sTabs('sources')+
+    srcSection('connect','Tools',nt+' of '+ANALYTICS.length+' connected',`<div>${tools}</div>`)+
+    srcSection('social','Social listening',ns+' of '+SOCIAL.length+' listening',`<div>${social}</div>`)+
+    srcSection('recordings','Recordings',S.recs.length+' uploaded',drop+(recs?`<div>${recs}</div>`:''))+
+    (busy||(hasData()&&!S.analyzed)?needData():'');
 };
 
-V.problems=()=>head('Top 3 problems','Ranked by how much they hold back your KPIs.')+
- (S.analyzed?`<div class="plist">${PROBLEMS.map(probRow).join('')}</div>`:needData());
+V.problems=()=>{
+  if(!S.analyzed) return head('Top 3 problems','Ranked by how much they hold back your KPIs.')+needData();
+  const n=PROBLEMS.length-openProblems().length;
+  return head(n?'Problems to work on':'Top 3 problems','Ranked by how much they hold back your KPIs.')+
+   (openProblems().length?`<div class="plist">${PROBLEMS.map((p,i)=>started(p)?'':probRow(p,i)).join('')}</div>`:'<p class="mid">Work has started on all of your top problems.</p>')+
+   (n?`<div class="row wrap"><span class="small mid">${n} ${n===1?'problem is':'problems are'} already being worked on or shipped.</span>${can('tasks')?btn('View tasks','nav','tasks','alt sm'):''}</div>`:'');
+};
 
 const bars=(rows,color)=>rows.map(r=>`<div><div class="row between"><span>${r[0]}</span><b>${r[1]}%</b></div><div class="bar" style="margin-top:5px"><i style="width:${r[1]}%"></i></div></div>`).join('');
 const IMPACT={
@@ -682,8 +748,8 @@ V.studio=id=>{
 const STAT={todo:['To do','doing','Start work'],doing:['In progress','done','Mark shipped'],done:['Shipped',null,'']};
 V.tasks=()=>{
   const mine=S.role==='admin'?S.tasks:S.tasks.filter(t=>t.who===S.role);
-  return head('Tasks',S.role==='admin'?'Everything assigned to design and engineering.':'Tasks assigned to '+TEAM[S.role].n+'.')+
-  (mine.length?`<div class="kanban">${Object.entries(STAT).map(([k,v])=>`<section class="lane"><h3>${v[0]} · ${mine.filter(t=>t.status===k).length}</h3>${mine.filter(t=>t.status===k).map(t=>{const w=TEAM[t.who];return `<article class="card col" style="padding:14px;gap:8px">${pill(w.r==='Designer'?'Design':'Engineering',w.c)}<h3>${esc(taskTitle(t))}</h3>${t.pid&&S.design[t.pid]?pill('Design version '+(S.design[t.pid]+1),'brand'):''}${t.note?`<p class="small mid">${esc(t.note)}</p>`:''}<div class="row">${av(t.who)}<span class="small grow">${w.n}<br><span class="soft">Due ${new Date(t.due+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></span></div>${v[1]?btn(v[2],'move',t.id+'|'+v[1],'sm'):btn('See results','nav','results','alt sm')}</article>`}).join('')}</section>`).join('')}</div>`
+  return head('Tasks',(S.role==='admin'?'Everything assigned to design and engineering.':'Tasks assigned to '+TEAM[S.role].n+'.')+(mine.length?' Drag a card to change its status.':''))+
+  (mine.length?`<div class="kanban">${Object.entries(STAT).map(([k,v])=>`<section class="lane" data-lane="${k}"><h3>${v[0]} · ${mine.filter(t=>t.status===k).length}</h3>${mine.filter(t=>t.status===k).map(t=>{const w=TEAM[t.who];return `<article class="card col task" style="padding:14px;gap:8px" draggable="true" tabindex="0" data-task="${t.id}" aria-label="${esc(taskTitle(t))}, ${v[0]}. Drag to another column, or press left or right arrow.">${pill(w.r==='Designer'?'Design':'Engineering',w.c)}<h3>${esc(taskTitle(t))}</h3>${t.pid&&S.design[t.pid]?pill('Design version '+(S.design[t.pid]+1),'brand'):''}${t.note?`<p class="small mid">${esc(t.note)}</p>`:''}<div class="row">${av(t.who)}<span class="small grow">${w.n}<br><span class="soft">Due ${new Date(t.due+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></span></div>${v[1]?btn(v[2],'move',t.id+'|'+v[1],'sm'):btn('See results','nav','results','alt sm')}</article>`}).join('')}</section>`).join('')}</div>`
   :`<div class="card col" style="align-items:center;padding:40px">${tile('🗒️','#10a85c',1)}<p class="mid">No tasks yet. Choose a solution on a problem, then assign it.</p>${btn('Go to problems','nav','problems')}</div>`);
 };
 
@@ -732,7 +798,7 @@ function wizard(){
   return head('Add a person','Step '+(w.step+1)+' of 5')+`<div class="steps-bar">${names.map((n,i)=>`<span class="${i===w.step?'on':''}">${i<w.step?'✓':i+1} ${n}</span>`).join('')}</div>
     <form class="card col" data-form="wiz" style="max-width:640px" novalidate>${body}${nav(w.step===4?'Send invite':'Continue')}</form>`;
 }
-const sTabs=on=>`<nav class="tabs" aria-label="Settings sections">${[['people','People'],['teams','Teams'],['roles','Roles and access'],['sources','Data sources'],['documents','Documents']].filter(t=>can({sources:'connect',documents:'teams'}[t[0]]||t[0])).map(t=>`<button class="${on===t[0]?'on':''}" data-act="nav" data-arg="settings/${t[0]}">${t[1]}</button>`).join('')}</nav>`;
+const sTabs=on=>`<nav class="tabs" aria-label="Settings sections">${[['people','People'],['roles','Roles and access'],['teams','Teams'],['sources','Data sources'],['documents','Documents']].filter(t=>can({sources:'connect',documents:'teams'}[t[0]]||t[0])).map(t=>`<button class="${on===t[0]?'on':''}" data-act="nav" data-arg="settings/${t[0]}">${t[1]}</button>`).join('')}</nav>`;
 
 function peopleView(){
   if(S.wiz) return wizard();
@@ -764,12 +830,17 @@ function docsView(){
 }
 function rolesView(){
   const r=S.roleSel, a=access(r), locked=r==='Admin';
+  const count=x=>S.people.filter(p=>p.role===x).length;
+  const list=`<div class="card rolelist" role="group" aria-label="Choose a role"><span class="small soft">1. Choose a role</span>${Object.keys(ROLES).map(x=>`<button class="${r===x?'on':''}" aria-pressed="${r===x}" data-act="roleSel" data-arg="${x}"><span class="grow"><b>${x}</b><span class="small soft">${ROLES[x]}</span></span><span class="small soft">${count(x)} ${count(x)===1?'person':'people'}</span></button>`).join('')}</div>`;
+  const open=PAGES.filter(p=>a.pages[p[0]]!=='none').length;
   const tabs=`<nav class="tabs">${['Pages','Features','People'].map(x=>`<button class="${S.roleTab===x?'on':''}" data-act="roleTab" data-arg="${x}">${x}</button>`).join('')}</nav>`;
-  const body=S.roleTab==='Pages'?`<div class="card" style="overflow-x:auto"><table><tr><th>Page</th><th>What it has</th><th>Access</th></tr>${PAGES.map(p=>`<tr><td><b>${p[1]}</b></td><td class="mid">${p[2]}</td><td>${levelSelect(r,p[0],a.pages[p[0]],p[1])}</td></tr>`).join('')}</table></div>`
-   :S.roleTab==='Features'?`<div class="card">${FEATURES.map(f=>`<div class="line"><span class="grow">${f[1]}</span>${f[2]?pill('Sensitive'):''}<button class="sw" role="switch" aria-checked="${a.features[f[0]]}" aria-label="${f[1]}" data-act="toggle" data-arg="${f[0]}" ${locked?'disabled':''}></button></div>`).join('')}</div>`
-   :`<div class="card">${S.people.filter(p=>p.role===r).map(p=>`<div class="line"><span class="grow"><b>${esc(p.name)}</b></span><span class="small soft">${esc(S.teams[p.team].name)}</span></div>`).join('')||'<p class="mid">No one has this role yet.</p>'}</div>`;
-  return head('Settings',locked?'Admin always has full access.':'Changes save as you make them.')+sTabs('roles')+
-   `<div class="seg" role="group" aria-label="Role">${Object.keys(ROLES).map(x=>`<button class="${r===x?'on':''}" data-act="roleSel" data-arg="${x}">${x}</button>`).join('')}</div>${tabs}${body}
+  const body=S.roleTab==='Pages'?`<div style="overflow-x:auto"><table><tr><th>Page</th><th>What it has</th><th>Access</th></tr>${PAGES.map(p=>`<tr><td><b>${p[1]}</b></td><td class="mid">${p[2]}</td><td>${levelSelect(r,p[0],a.pages[p[0]],p[1])}</td></tr>`).join('')}</table></div>`
+   :S.roleTab==='Features'?`<div>${FEATURES.map(f=>`<div class="line"><span class="grow">${f[1]}</span>${f[2]?pill('Sensitive'):''}<button class="sw" role="switch" aria-checked="${a.features[f[0]]}" aria-label="${f[1]}" data-act="toggle" data-arg="${f[0]}" ${locked?'disabled':''}></button></div>`).join('')}</div>`
+   :`<div>${S.people.filter(p=>p.role===r).map(p=>`<div class="line"><span class="grow"><b>${esc(p.name)}</b></span><span class="small soft">${esc(S.teams[p.team].name)}</span></div>`).join('')||'<p class="mid">No one has this role yet.</p>'}</div>`;
+  return head('Settings','Pick a role to see which pages and features it gets.')+sTabs('roles')+
+   `<div class="roles">${list}<section class="card panel" aria-live="polite">
+      <div><span class="small soft">2. Set what they can do</span><h2>What ${r==='Admin'?'an Admin':r==='Engineer'?'an Engineer':'a '+r} can access</h2>
+        <p class="small mid">${open} of ${PAGES.length} pages. ${locked?'Admin always has full access, so these are locked.':'Changes save as you make them.'}</p></div>${tabs}${body}</section></div>
     <p class="small soft">In this prototype, “No access” hides pages and the sales switch hides Home numbers. Try it with “Viewing as” (Designer or Engineer). Other switches are saved but not enforced.</p>`;
 }
 V.settings=id=>{
@@ -783,6 +854,10 @@ V.settings=id=>{
 function modalHTML(){
   if(!modal) return '';
   let body='';
+  if(modal.type==='obGoogle'){const email=S.ob.email||'danielle.okafor@hearthandco.com';
+    return `<div class="overlay"><div class="card modal" role="dialog" aria-modal="true"><span class="small soft">Sign in with Google (simulated)</span><h2>Choose an account</h2><p class="small mid">to continue to kae.do</p>
+    <button class="ob-card on" data-act="obAccount" data-arg="work"><b>${esc(email.split('@')[0])}</b><span>${esc(email)}</span></button><button class="ob-card" data-act="obAccount" data-arg="other"><b>Use another account</b></button>${btn('Cancel','close','','alt sm')}</div></div>`}
+  if(modal.type==='obApproval') return `<div class="overlay"><div class="card modal" role="dialog" aria-modal="true"><h2>Admin approval required</h2><div class="ob-box"><b>kae.do needs your admin to approve it first</b><p>Your company controls which apps can see Google Analytics. We can send your admin a request.</p></div><div class="row">${btn('Cancel','close','','alt')}${btn('Request approval','obRequest')}</div></div></div>`;
   if(modal.type==='conn'){const a=ANALYTICS.find(x=>x[0]===modal.id);
     body=`<div class="row">${tile(a[2],a[3],1)}<h2>Connect ${a[1]}</h2></div><p class="mid">kae.do only reads ${a[4].toLowerCase()}. It never changes anything.</p><form data-form="conn" class="col" novalidate><label class="f">${a[5]}<input name="v" placeholder="${a[6]}" autocomplete="off"></label><span class="small down" id="err" role="alert"></span><p class="small soft">Demo connection. Use a made-up value; it is not stored or sent.</p><div class="row"><button class="btn">Connect</button>${btn('Cancel','close','','alt').replace('class=','type="button" class=')}</div></form>`}
   return `<div class="overlay"><div class="card modal" role="dialog" aria-modal="true">${body}</div></div>`;
@@ -798,7 +873,7 @@ function seedDocs(){
 // ---------- data freshness ----------
 const touch=()=>{S.updated=Date.now()};
 function updatedBar(sec){
-  const bar=inner=>`<div class="row wrap small mid" style="justify-content:flex-end;position:relative">${inner}${bell()}</div>`;
+  const bar=inner=>inner?`<div class="row wrap small mid" style="justify-content:flex-end">${inner}</div>`:'';
   if(!['home','connect','problems','results'].includes(sec)||!hasData()) return bar('');
   if(!S.updated) touch();
   const when=new Date(S.updated).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
@@ -814,14 +889,136 @@ function notes(){
 }
 function bell(){
   const list=notes(), n=list.filter(x=>x[0]!=='Shipped').length;
-  return `<button class="btn alt sm" aria-label="Notifications, ${n} need attention" aria-expanded="${!!S.bell}" data-act="bell">🔔${n?` <span class="badge">${n}</span>`:''}</button>
+  return `<button class="btn alt sm" aria-label="Notifications, ${n} need attention" aria-expanded="${!!S.bell}" data-act="bell"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${n?`<span class="badge">${n}</span>`:''}</button>
   ${S.bell?`<div class="card col notes" role="region" aria-label="Notifications"><h2>Notifications</h2>${list.map(x=>`<button class="line" data-act="nav" data-arg="${x[2]}"><span class="grow"><span class="small soft">${x[0]}</span><br>${esc(x[1])}</span><span class="soft">›</span></button>`).join('')||'<p class="mid">You are all caught up.</p>'}</div>`:''}`;
 }
+
+// ---------- sign in and set up (from the Figma sign-up flow) ----------
+const OB_STEPS=['Your website','Analytics tools','Customer feedback (optional)','Your store (optional)','Your own data (optional)','Admin profile'];
+const OB_AT={website:0,tools:1,feedback:2,store:3,data:4,profile:5,summary:5,teams:5,seats:5,ready:6};
+const OB_PREV={password:'signin',website:'welcome',tools:'website',feedback:'tools',store:'feedback',data:'store',profile:'data',summary:'profile',teams:'summary',seats:'teams'};
+const OB_TOOLS=ANALYTICS.filter(a=>a[0]!=='shopify');
+const OB_TEAMS=['Digital, product and engineering','Marketing','Merchandising and sourcing','Customer care','Stores','Finance, HR and IT','Creative studio'];
+const OB_ROLES={'Product manager':'Product manager','Senior product manager':'Product manager','Head of product':'Product manager','VP or director':'Admin',Designer:'Designer',Engineer:'Engineer','Data analyst':'Data analyst',Marketer:'Marketer',Other:'Viewer'};
+const OB_SEATS=25;
+const obNew=()=>({step:'signin',create:false,email:'',website:'',agree:false,tools:[],tab:null,linked:{},requested:{},src:[],links:{},store:'',storeAddr:'',storeOn:false,custom:'file',dataTeams:[],files:{},role:'Senior product manager',team:OB_TEAMS[0],own:'',teams:[],seats:{},invites:{},open:null});
+const obName=()=>{const n=S.ob.email.split('@')[0].split(/[._-]/)[0];return n?n[0].toUpperCase()+n.slice(1):'there'};
+const obCompany=()=>{const d=(S.ob.email.split('@')[1]||'').split('.')[0];return d==='hearthandco'?'Hearth and Co.':d?d[0].toUpperCase()+d.slice(1):'your company'};
+const obLogo=()=>`<div class="ob-logo"><span class="klogo" aria-hidden="true">k</span>kae.do</div>`;
+const obMain=(label='Continue',off=false,extra='')=>`<button class="ob-btn" ${off?'disabled':''} ${extra}>${label}</button>`;
+const obAlt=(label,act,arg='')=>`<button type="button" class="ob-btn alt" data-act="${act}" data-arg="${arg}">${label}</button>`;
+const obLink=(label,act,arg='')=>`<button type="button" class="ob-link" data-act="${act}" data-arg="${arg}">${label}</button>`;
+const obField=(label,name,value,ph,type='text',help='')=>`<label class="ob-field"><b>${label}</b><input type="${type}" name="${name}" value="${esc(value)}" placeholder="${ph}" data-ob="${name}" autocomplete="off">${help?`<span class="ob-help">${help}</span>`:''}</label>`;
+// chips plus a tick list
+function obMulti(key,label,options,extra=''){
+  const o=S.ob, picked=o[key], name=v=>(options.find(x=>x[0]===v)||[v,v])[1], open=o.open===key;
+  return `<div class="ob-field"><b>${label}</b><div class="ob-multi ${open?'open':''}">${picked.map(v=>`<button type="button" class="ob-chip" data-act="obPick" data-arg="${key}|${esc(v)}" aria-label="Remove ${esc(name(v))}">${esc(name(v))} ✕</button>`).join('')}
+    <button type="button" class="ob-toggle" data-act="obOpen" data-arg="${key}" aria-expanded="${open}" aria-label="${label}">${picked.length?'':'<span>Choose…</span>'}<span>▾</span></button></div>
+    ${open?`<div class="ob-list"><input data-ob-search placeholder="Search" aria-label="Search ${label}">${options.map(x=>`<label><input type="checkbox" data-change="obPick" data-key="${key}" value="${esc(x[0])}" ${picked.includes(x[0])?'checked':''}>${esc(x[1])}</label>`).join('')}${extra}</div>`:''}</div>`;
+}
+const obTabs=(list,name,done)=>{const o=S.ob,on=list.includes(o.tab)?o.tab:list[0];
+  return [on,`<div class="tabs">${list.map(v=>`<button type="button" class="${v===on?'on':''}" data-act="obTab" data-arg="${esc(v)}">${done(v)?'✓ ':''}${esc(name(v))}</button>`).join('')}</div>`]};
+
+const OB={
+  signin:()=>{const o=S.ob;return `<h1>${o.create?'Create your workspace':'Sign in to kae.do'}</h1><p class="ob-sub">Use your work email to continue.</p>
+    ${obField('Work email','email',o.email,'name@company.com','email','We will never share your email.')}${obMain()}<p class="ob-sub">or</p>${obAlt('Continue with Google','obGoogle')}
+    ${obLink(o.create?'Already have a workspace? Sign in':'New to kae.do? Create a workspace','obMode')}`},
+  password:()=>{const o=S.ob;return `<h1>${o.create?'Create your password':'Welcome back, '+esc(obName())}</h1>
+    <div class="ob-email"><span>${esc(o.email)}</span>${obLink('Change','obGo','signin')}</div>
+    <label class="ob-field"><b>Password</b><input type="password" name="password" autocomplete="off"><span class="ob-help">Prototype: do not use a real password. It is not checked or saved.</span></label>
+    ${o.create?'':obLink('Forgot your password?','obSoon','Password reset')}${obMain(o.create?'Create account':'Sign in')}`},
+  website:()=>{const o=S.ob;return `<h1>Add your website</h1><p class="ob-sub">We start with your public pages. Nothing needs to be installed.</p>
+    ${obField('Website address','website',o.website,'https://www.hearthandco.com','url')}
+    <div class="ob-agree"><input type="checkbox" id="agree" data-change="obAgree" ${o.agree?'checked':''}><label for="agree">I agree to the </label>${obLink('Terms','obSoon','The Terms page')}<span>and the</span>${obLink('Privacy Policy','obSoon','The Privacy Policy')}</div>${obMain()}`},
+  tools:()=>{const o=S.ob;const name=v=>OB_TOOLS.find(a=>a[0]===v)[1];let panel='';
+    if(o.tools.length){const [on,tabs]=obTabs(o.tools,name,v=>o.linked[v]);
+      panel=tabs+`<div class="ob-box">${o.linked[on]?`<b>✓ ${name(on)} connected</b><p>Read-only. Simulated in this prototype.</p>`:o.requested[on]?`<b>Access requested</b><p>We asked your ${name(on)} admin. We will email you when they approve.</p>`
+        :`<p>${on==='ga'?'Connect your Google account so we can read your reports.':'Connect '+name(on)+' so we can read your reports.'}</p>${obAlt('Connect '+name(on),'obConnect',on)}`}</div>`}
+    const ready=o.tools.length&&o.tools.every(v=>o.linked[v]||o.requested[v]);
+    return `<h1>Choose your analytics tools</h1><p class="ob-sub">Pick every tool you use. Each one gets its own tab.</p>${obMulti('tools','Analytics tools',OB_TOOLS.map(a=>[a[0],a[1]]))}${panel}${obMain('Continue',!ready)}${obLink('Skip for now','obGo','feedback')}`},
+  feedback:()=>{const o=S.ob;const s=v=>SOCIAL.find(x=>x[0]===v);let panel='';
+    if(o.src.length){const [on,tabs]=obTabs(o.src,v=>s(v)[1],v=>obIsLink(o.links[v]));
+      panel=tabs+`<div class="ob-box"><p>Paste the link to your ${s(on)[1]} page. We read what customers write there.</p><label class="ob-field"><b>${s(on)[1]} link</b><input data-link="${on}" value="${esc(o.links[on]||'')}" placeholder="${s(on)[4]}" autocomplete="off"></label></div>`}
+    return `<h1>Where do customers talk about you?</h1><p class="ob-sub">Optional. Pick every place with comments, reviews or support messages.</p>${obMulti('src','Customer feedback sources',SOCIAL.map(x=>[x[0],x[1]]))}${panel}${obMain('Continue',!(o.src.length&&o.src.every(v=>obIsLink(o.links[v]))))}${obLink('Skip for now','obGo','store')}`},
+  store:()=>{const o=S.ob;const pick=['Shopify','WooCommerce','BigCommerce','Magento','Custom website','No online store'];let more='';
+    if(o.store==='Shopify') more=obField('Store address','storeAddr',o.storeAddr,'hearthandco.myshopify.com','text','It ends in .myshopify.com and can differ from your website address.')+(o.storeOn?'<div class="ob-box"><b>✓ Shopify connected</b><p>Read-only. Simulated in this prototype.</p></div>':obAlt('Connect Shopify','obShop'));
+    else if(o.store==='Custom website') more=`<p class="ob-sub">We cannot connect to a custom website by ourselves. To add more, pick one:</p>${[['file','Upload your sales file','A CSV of orders and products. You add it in the next step.'],['dev','Ask a developer to connect it','We email a short setup guide to someone on your team.']].map(x=>`<button type="button" class="ob-card ${o.custom===x[0]?'on':''}" aria-pressed="${o.custom===x[0]}" data-act="obCustom" data-arg="${x[0]}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}`;
+    else if(o.store&&o.store!=='No online store') more=`<p class="ob-sub">${o.store} cannot be connected in this prototype yet. You can upload a sales file in the next step.</p>`;
+    return `<h1>Where do you sell?</h1><p class="ob-sub">Pick your store platform, so revenue matches your reports. No store? Just skip this step.</p>
+    <div class="ob-grid">${pick.map(x=>`<button type="button" class="ob-card ${o.store===x?'on':''}" aria-pressed="${o.store===x}" data-act="obStore" data-arg="${x}"><b>${x}</b></button>`).join('')}</div>${more}${obMain()}`},
+  data:()=>{const o=S.ob;let panel='';
+    if(o.dataTeams.length){const [on,tabs]=obTabs(o.dataTeams,v=>v,v=>o.files[v]?.length);
+      panel=tabs+`<div class="ob-drop"><b>Drop files for ${esc(on)}</b><span>CSV, Excel or PDF. Only file names are kept in this prototype.</span><label class="ob-btn alt">Browse files<input type="file" multiple hidden accept=".csv,.xls,.xlsx,.pdf" data-change="obFiles" data-key="${esc(on)}"></label>${(o.files[on]||[]).map(f=>`<span>✓ ${esc(f)}</span>`).join('')}</div>`}
+    return `<h1>Add your own data</h1><p class="ob-sub">Optional. Choose the teams the files belong to. Each team gets its own tab.</p>${obMulti('dataTeams','Teams',OB_TEAMS.map(t=>[t,t]))}${panel}${obMain()}${obLink('Skip for now','obGo','profile')}`},
+  profile:()=>{const o=S.ob;const select=(name,list)=>`<select data-change="obSet" data-key="${name}">${list.map(v=>`<option ${o[name]===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
+    return `<h1>Your admin profile</h1><p class="ob-sub">Tell us your role and team. You can change them later.</p>
+    <label class="ob-field"><b>Your role</b>${select('role',Object.keys(OB_ROLES))}</label><label class="ob-field"><b>Your team</b>${select('team',[...OB_TEAMS,'Type your own team'])}</label>
+    ${o.team==='Type your own team'?obField('Team name','own',o.own,'Team name'):''}<div class="ob-box"><b>You are the admin of ${esc(obCompany())}</b><p>You can invite your team later.</p></div>${obMain('Finish setup')}`},
+  summary:()=>`<h1>Your setup so far</h1><p class="ob-sub">Here is what we have for ${esc(obCompany())}</p>
+    <div class="ob-rows">${[['Role',S.ob.role],['Team',obMyTeam()],['Seats purchased',OB_SEATS+' seats'],['Teams created','None yet']].map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div>${obAlt('Set up teams','obSetTeams').replace(' alt','')}${obLink('Skip for now','obFinish')}`,
+  teams:()=>`<h1>Set up your teams</h1><p class="ob-sub">Tick every team that will use kae.do. You can add more later.</p>
+    ${obMulti('teams','Teams',[...new Set([...OB_TEAMS,...S.ob.teams])].map(t=>[t,t]),'<div class="ob-add"><input data-ob-team placeholder="Type your own team" aria-label="New team name"><button type="button" data-act="obAddTeam">+ Add</button></div>')}${obMain('Continue',!S.ob.teams.length)}`,
+  seats:()=>{const o=S.ob;const [on,tabs]=obTabs(o.teams,v=>v.split(/[ ,]/)[0],()=>false), n=o.seats[on]||1;
+    return `<h1>Seats for each team</h1><p class="ob-sub">Optional. Pick a team to set its seats.</p>${tabs}
+    <div class="ob-box"><b>${esc(on)}</b><div class="ob-step"><span>Seats</span><span><button type="button" data-act="obSeat" data-arg="-1" aria-label="Fewer seats" ${n<=1?'disabled':''}>−</button><b>${n}</b><button type="button" data-act="obSeat" data-arg="1" aria-label="More seats" ${obLeft()<=0?'disabled':''}>+</button></span></div>
+      <label class="ob-field"><b>Invite people <small>Optional</small></b><input data-invite="${esc(on)}" value="${esc(o.invites[on]||'')}" placeholder="name@company.com" autocomplete="off"><span class="ob-help">Separate emails with commas. You can add people later in Settings.</span></label></div>
+    <b>${obLeft()} of ${OB_SEATS} seats left</b>${obMain()}`},
+  ready:()=>`<h1>Workspace ready</h1><p class="ob-sub">${esc(obCompany())} has ${S.ob.teams.length} ${S.ob.teams.length===1?'team':'teams'}. ${OB_SEATS-obLeft()} of ${OB_SEATS} seats are in use.</p>
+    <div class="ob-rows">${S.ob.teams.map(t=>`<div><b>${esc(t)}</b><span>${S.ob.seats[t]} ${S.ob.seats[t]===1?'seat':'seats'}</span></div>`).join('')}</div>${obAlt('Go to your workspace','obFinish').replace(' alt','')}`,
+};
+const obIsLink=v=>/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test((v||'').trim());
+const obMyTeam=()=>S.ob.team==='Type your own team'?S.ob.own.trim()||OB_TEAMS[0]:S.ob.team;
+const obLeft=()=>OB_SEATS-S.ob.teams.reduce((n,t)=>n+(S.ob.seats[t]||1),0);
+
+function obView(){
+  const step=S.ob.step;
+  if(step==='welcome') return `<div class="ob-hello"><div class="ob-logo">${obLogo()}</div><h1>Welcome to kae.do,<br>${esc(obName())}.</h1><p>Let’s find the first wins for ${esc(obCompany())}</p><button class="ob-btn inverse" data-act="obGo" data-arg="website">Get started</button><button class="ob-link inverse" data-act="obFinish">Skip setup</button></div>`;
+  const form=`<form class="ob-content" data-form="ob" novalidate>${OB[step]()}</form>`;
+  if(!(step in OB_AT)) return `<div class="ob-plain"><div class="ob-top">${obLogo()}<button class="ob-demo" data-act="startDemo">Try the demo →</button></div>${form}</div>`;
+  const at=OB_AT[step];
+  return `<div class="ob-split"><div class="ob-side">${obLogo()}<div><h2>Set up ${esc(obCompany())}</h2><p>A few quick steps, and your first findings are ready.</p></div>
+    <ol>${OB_STEPS.map((n,i)=>`<li class="${i===at?'on':i<at?'done':''}" ${i===at?'aria-current="step"':''}><i>${i<at?'✓':i+1}</i>${n}</li>`).join('')}</ol>
+    <p>We only read and analyze your data. We never change anything, and we never keep it.</p></div>
+    <div class="ob-right">${step!=='ready'?`<div class="ob-back">${obLink('← Back','obGo',OB_PREV[step])}${obLink('Skip setup','obFinish')}</div>`:''}${form}</div></div>`;
+}
+
+// turn the answers into the new workspace
+function obFinish(){
+  const o=S.ob, s={...blank(),mode:'real',email:o.email,website:o.website,company:obCompany()};
+  Object.keys(o.linked).filter(k=>o.tools.includes(k)).forEach(k=>s.conn[k]=1);
+  if(o.store==='Shopify'&&o.storeOn) s.conn.shopify=1;
+  o.src.filter(k=>obIsLink(o.links[k])).forEach(k=>s.social[k]=o.links[k].trim());
+  if(Object.keys(s.conn).length||Object.keys(s.social).length) s.updated=Date.now();
+  const mine=obMyTeam(), names=[...new Set([mine,...o.teams,...o.dataTeams])];
+  s.teams=names.map(n=>({name:n,seats:o.teams.includes(n)?o.seats[n]||1:1,about:'',docs:o.files[n]||[],goals:{}}));
+  s.people=[{name:obName(),title:o.role,role:'Admin',team:0,status:'Active'}];
+  o.teams.forEach(t=>(o.invites[t]||'').split(',').map(x=>x.trim()).filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)).forEach(email=>s.people.push({name:email,title:'',role:'Viewer',team:names.indexOf(t),status:'Invited'})));
+  // everyone listed needs a seat
+  s.teams.forEach((t,i)=>t.seats=Math.max(t.seats,s.people.filter(p=>p.team===i).length));
+  S=s;save();go('home');window.scrollTo(0,0);
+}
+const obTo=step=>{S.ob.step=step;S.ob.tab=null;S.ob.open=null;modal=null;render();window.scrollTo(0,0)};
+function obToggle(key,v){const o=S.ob,list=o[key];o[key]=list.includes(v)?list.filter(x=>x!==v):[...list,v];
+  if(key==='teams'&&o.teams.includes(v)&&!o.seats[v]) o.seats[v]=1;
+  if(key==='teams'&&obLeft()<0){o.teams=o.teams.filter(x=>x!==v);toast('No seats left for another team')} render()}
+function obReturn(){
+  if(!S.out||S.ob.create||(S.email&&S.ob.email.toLowerCase()!==S.email.toLowerCase())) return false;
+  delete S.out;delete S.ob;modal=null;go('home');return true;
+}
+const obSubmit={
+  signin:()=>{const o=S.ob;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email.trim()))return toast('Enter a valid work email');o.email=o.email.trim();obTo('password')},
+  password:d=>{if(!d.password)return toast('Enter a password');if(!obReturn())obTo('welcome')},
+  website:()=>{const o=S.ob;if(!obIsLink(o.website))return toast('Enter your website address');if(!o.agree)return toast('Agree to the Terms to continue');obTo('tools')},
+  tools:()=>obTo('feedback'), feedback:()=>obTo('store'), store:()=>obTo('data'), data:()=>obTo('profile'), profile:()=>obTo('summary'),
+  teams:()=>{if(S.ob.teams.length)obTo('seats')}, seats:()=>obTo('ready'),
+};
 
 // ---------- render ----------
 function render(){
   seedDocs();
-  if(!S.mode){root.innerHTML=welcome();return}
+  if(S.mode==='real') S.role='admin';
+  if((!S.mode||S.out)&&!S.ob) S.ob=obNew();
+  if(S.ob){root.innerHTML=obView()+modalHTML();save();return}
   const [page,id]=location.hash.replace(/^#\/?/,'').split('/');
   const view=V[page]?page:'home';
   const sec=view==='problem'?'problems':view==='social'||view==='recordings'?'connect':view;
@@ -835,9 +1032,23 @@ function analyze(){
 }
 const start=s=>{S=s;save();go('home')};
 const ACT={
-  startDemo:()=>start(demo()), startReal:()=>start({...blank(),mode:'real'}),
-  exit:()=>{S=blank();save();location.hash='';render()},
-  reset:()=>{if(confirm('Reset this workspace? Connections, recordings and tasks will be removed.'))ACT.exit()},
+  startDemo:()=>{let kept=S.kept;if(S.out){kept={...S};delete kept.ob}start({...demo(),kept});window.scrollTo(0,0)},
+  obGo:a=>obTo(a), obMode:()=>{S.ob.create=!S.ob.create;render()},
+  obGoogle:()=>{modal={type:'obGoogle',why:'signin'};render()}, obSoon:a=>toast(a+' is not built in this prototype'),
+  obOpen:k=>{S.ob.open=S.ob.open===k?null:k;render()}, obPick:a=>{const i=a.indexOf('|');obToggle(a.slice(0,i),a.slice(i+1))}, obTab:a=>{S.ob.tab=a;S.ob.open=null;render()},
+  obConnect:a=>{if(a!=='ga'){S.ob.linked[a]=1;return render()}modal={type:'obGoogle',why:'ga'};render()},
+  obAccount:a=>{const why=modal.why;modal=null;
+    if(why==='signin'){S.ob.email=S.ob.email||S.email||'danielle.okafor@hearthandco.com';return obReturn()||obTo('welcome')}
+    if(a==='work'){modal={type:'obApproval'}}else S.ob.linked.ga=1; render()},
+  obRequest:()=>{S.ob.requested.ga=1;modal=null;render()},
+  obShop:()=>{if(!/^[\w-]+\.myshopify\.com$/i.test(S.ob.storeAddr.trim()))return toast('Enter your address, ending in .myshopify.com');S.ob.storeOn=true;render()},
+  obStore:a=>{S.ob.store=a;render()}, obCustom:a=>{S.ob.custom=a;render()},
+  obAddTeam:()=>{const n=root.querySelector('[data-ob-team]').value.trim();if(n&&!S.ob.teams.includes(n))obToggle('teams',n)},
+  obSetTeams:()=>{const t=obMyTeam();if(!S.ob.teams.length){S.ob.teams=[t];S.ob.seats[t]=S.ob.seats[t]||1}obTo('teams')},
+  obSeat:a=>{const o=S.ob,t=o.teams.includes(o.tab)?o.tab:o.teams[0];o.seats[t]=Math.max(1,(o.seats[t]||1)+ +a);render()},
+  obFinish,
+  exit:()=>{S=S.kept?{...S.kept,out:true}:blank();save();location.hash='';render()},
+  signOut:()=>{S.out=true;S.bell=false;S.ob=obNew();location.hash='';render();window.scrollTo(0,0)},
   bell:()=>{S.bell=!S.bell;render()},
   nav:a=>{S.editHome=false;S.bell=false;S.tab='Overview';S.wiz=null;if(a.startsWith('settings'))S.team=-1;go(a);window.scrollTo(0,0)}, range:a=>{S.range=a;render()}, filter:a=>{S.filter=a;render()},
   openConn:a=>{modal={type:'conn',id:a};render();root.querySelector('.modal input').focus()},
@@ -873,7 +1084,7 @@ const ACT={
   seeDesign:a=>{const [id,n]=a.split('|');if(!S.tasks.some(t=>t.pid===id))S.chosen[id]=0;S.design[id]=+n;S.tab='For design';S.agent=false;go('studio/'+id);window.scrollTo(0,0)},
   useAI:i=>{const m=S.msgs[+i];S.custom[m.id]=m.sol;S.chosen[m.id]=3;S.tab='Overview';toast('Proposal updated');go('problem/'+m.id)},
   copy:()=>{const t=root.querySelector('h2+.box').textContent;navigator.clipboard?.writeText(t).then(()=>toast('Prompt copied'),()=>toast('Copy is blocked in this browser'))||toast('Copy is blocked in this browser')},
-  move:a=>{const [id,st]=a.split('|');S.tasks.find(t=>t.id==id).status=st;toast(st==='done'?'Shipped Now measuring':'Work started');render()},
+  move:a=>{const [id,st]=a.split('|');const task=S.tasks.find(t=>t.id==id);task.status=st;if(st!=='done')delete task.result;toast(st==='done'?'Shipped Now measuring':st==='todo'?'Moved back to To do':'Work started');render()},
   measure:a=>{const t=S.tasks.find(x=>x.id==a),p=P(t.pid),s=solsOf(t.pid)[t.sol];
     const before=parseFloat(p.now),delta=parseFloat(s.lift.replace('−','-')),after=+(before+delta*1.1).toFixed(1);
     t.result={kpi:p.kpi+' (simulated)',before,after,unit:'%',pred:s.lift.split(' ').slice(0,2).join(' '),actual:(after>before?'+':'−')+Math.abs(after-before).toFixed(1)+' pt'};render()},
@@ -895,6 +1106,21 @@ root.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='role'
   else if(c==='docs'){S.teams[S.team].docs.push(...[...e.target.files].map(f=>f.name));render()}});
 root.addEventListener('input',e=>{const id=e.target.dataset.note;if(!id)return;S.notes[id]=e.target.value;const t=S.tasks.find(x=>x.pid===id);if(t)t.note=e.target.value;save()});
 root.addEventListener('input',e=>{const i=e.target.dataset.about;if(i===undefined)return;S.teams[i].about=e.target.value;save()});
+// set-up flow fields: keep answers while typing, without redrawing
+root.addEventListener('input',e=>{const t=e.target,o=S.ob;if(!o)return;
+  if(t.dataset.ob){o[t.dataset.ob]=t.value;if(t.dataset.ob==='storeAddr')o.storeOn=false}
+  if(t.dataset.link){o.links[t.dataset.link]=t.value;const b=root.querySelector('.ob-content .ob-btn:not(.alt)');if(b)b.disabled=!o.src.every(v=>obIsLink(o.links[v]))}
+  if(t.dataset.invite!==undefined)o.invites[t.dataset.invite]=t.value;
+  if(t.dataset.obSearch!==undefined)t.parentElement.querySelectorAll('label').forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(t.value.toLowerCase()));
+  save()});
+root.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;if(!S.ob)return;
+  if(c==='obPick')obToggle(t.dataset.key,t.value);
+  else if(c==='obAgree'){S.ob.agree=t.checked;save()}
+  else if(c==='obSet'){S.ob[t.dataset.key]=t.value;render()}
+  else if(c==='obFiles'){const k=t.dataset.key;S.ob.files[k]=[...new Set([...(S.ob.files[k]||[]),...[...t.files].map(f=>f.name)])];render()}
+  else if(t.dataset.link)render()});
+root.addEventListener('keydown',e=>{if(S.ob&&e.key==='Enter'&&e.target.matches('[data-ob-team]')){e.preventDefault();ACT.obAddTeam()}});
+root.addEventListener('submit',e=>{if(S.ob&&e.target.dataset.form==='ob'){e.preventDefault();obSubmit[S.ob.step]?.(Object.fromEntries(new FormData(e.target)))}});
 root.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
   if(f.dataset.form==='wiz'){const w=S.wiz;
@@ -913,13 +1139,23 @@ root.addEventListener('submit',e=>{
   const z=e.target.closest&&e.target.closest('[data-drop]');if(!z)return;
   z.classList.toggle('over',n==='dragover');if(n==='drop')addFiles(e.dataTransfer.files);
 }));
+let dragTask=null;
+function setStatus(id,st){const t=S.tasks.find(x=>x.id==id);if(t&&STAT[st]&&t.status!==st)ACT.move(id+'|'+st)}
+const laneAt=e=>dragTask?e.target.closest?.('[data-lane]'):null;
+const clearLanes=keep=>root.querySelectorAll('.lane.over').forEach(x=>x!==keep&&x.classList.remove('over'));
+root.addEventListener('dragstart',e=>{const c=e.target.closest?.('[data-task]');if(!c)return;dragTask=c.dataset.task;e.dataTransfer.setData('text/plain',dragTask);e.dataTransfer.effectAllowed='move'});
+root.addEventListener('dragover',e=>{const l=laneAt(e);clearLanes(l);if(l){e.preventDefault();l.classList.add('over')}});
+root.addEventListener('drop',e=>{const l=laneAt(e);if(l){e.preventDefault();const id=dragTask;dragTask=null;clearLanes();setStatus(id,l.dataset.lane)}});
+root.addEventListener('dragend',()=>{dragTask=null;clearLanes()});
+root.addEventListener('keydown',e=>{const c=e.target.matches?.('[data-task]')&&e.target,d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!c||!d)return;e.preventDefault();
+  const keys=Object.keys(STAT),id=c.dataset.task;setStatus(id,keys[keys.indexOf(S.tasks.find(x=>x.id==id).status)+d]);root.querySelector(`[data-task="${id}"]`)?.focus()});
 let dragging=null;
 root.addEventListener('dragstart',e=>{const c=e.target.closest?.('[data-card]');if(!c)return;dragging=c.dataset.card;e.dataTransfer.setData('text/plain',dragging);e.dataTransfer.effectAllowed='move'});
 root.addEventListener('dragover',e=>{const c=e.target.closest?.('[data-card]');root.querySelectorAll('.slot.over').forEach(x=>x!==c&&x.classList.remove('over'));if(c&&dragging){e.preventDefault();c.classList.add('over')}});
 root.addEventListener('drop',e=>{const c=e.target.closest?.('[data-card]');if(c&&dragging){e.preventDefault();const from=dragging;dragging=null;placeCard(from,c.dataset.card)}});
 root.addEventListener('dragend',()=>{dragging=null;root.querySelectorAll('.slot.over').forEach(x=>x.classList.remove('over'))});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.bell)ACT.bell();else if(modal)ACT.close();else if(S.agent)ACT.agent()}});
-window.addEventListener('hashchange',()=>{modal=null;render()});
+window.addEventListener('hashchange',()=>{modal=null;render();const to=location.hash.slice(2);if(to==='social'||to==='recordings')document.getElementById('src-'+to)?.scrollIntoView()});
 render();
 })();
 </script>
