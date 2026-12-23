@@ -583,6 +583,46 @@ function perf(){
   <div class="stats">${[['Online revenue','rev',money],['Orders','ord',big],['Average order','aov',money],['Sessions','ses',big]].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[2](cur[x[1]])}</b><span class="small mid">${was(x[1],x[2])}</span></div>`).join('')}</div>
   ${kind==='year'?'':'<p class="small soft">Monthly and quarterly figures are sample splits of the 2026 totals, not taken from your data.</p>'}`;
 }
+// the same Performance card for your own files; the server adds up the figures from your CSVs
+function ownPerf(){
+  const d=S.findings?.performance, K=S.findings?.kpis||[];
+  if(!d&&!K.length) return '';
+  const kind=S.period||'year';
+  const money=v=>v>=1e6?'$'+(v/1e6).toFixed(1)+'M':'$'+v.toFixed(2), big=v=>v>=1e6?(v/1e6).toFixed(1)+'M':Math.round(v).toLocaleString('en-US');
+  const unit=(k,v)=>v===undefined||v===''?'—':k.unit==='USD'?'$'+(+v).toFixed(2):k.unit==='percent'?(+v).toFixed(1)+'%':(+v).toFixed(2)+(k.unit==='seconds'?' s':'');
+  let top='';
+  if(d){
+    const last=d.through, lastYear=last.slice(0,4), toDate=last.slice(4)==='1231'?'':' to '+MONTHS[+last.slice(4,6)-1]+' '+(+last.slice(6));
+    const map=new Map();
+    Object.keys(d.months).sort().forEach(m=>{
+      const y=m.slice(0,4), mo=+m.slice(5), q=Math.ceil(mo/3);
+      const key=kind==='year'?y:kind==='quarter'?y+'Q'+q:m, short=kind==='year'?y:kind==='quarter'?'Q'+q:MONTHS[mo-1];
+      const p=map.get(key)||{y,short,rev:0,ord:0,ses:0};
+      d.months[m].forEach((v,i)=>p[['rev','ord','ses'][i]]+=v); map.set(key,p);
+    });
+    const all=[...map.values()];
+    all.forEach((p,i)=>{const end=i===all.length-1?toDate:'';p.name=(kind==='year'?p.y:p.short+' '+p.y)+end;p.aov=p.ord?p.rev/p.ord:0;p.rpv=p.ses?p.rev/p.ses:0});
+    const list=kind==='year'?all:all.filter(p=>p.y===lastYear);
+    const at=list[S.pick]?S.pick:list.length-1, cur=list[at], prev=all[all.indexOf(cur)-1];
+    const was=(k,f)=>prev?prev.name+': '+f(prev[k]):'No earlier period';
+    const goal=K.find(k=>k.key==='revenue_per_visit')?.target;
+    top=`<div class="row wrap between"><div class="seg" role="group" aria-label="Show performance by">${[['month','Monthly'],['quarter','Quarterly'],['year','Annual']].map(x=>`<button class="${kind===x[0]?'on':''}" aria-pressed="${kind===x[0]}" data-act="period" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <select style="width:auto" aria-label="Period" data-change="pickPeriod">${list.map((p,i)=>`<option value="${i}" ${i===at?'selected':''}>${p.name}</option>`).join('')}</select></div>
+    <div class="metric"><div><div class="soft">Online revenue per visit (north star)</div><div class="big">$${cur.rpv.toFixed(2)}</div><div class="small mid">${was('rpv',v=>'$'+v.toFixed(2))}.${goal?' Target $'+(+goal).toFixed(2)+' by end of 2027.':''}</div></div>
+      <div>${list.length>1?chart(list.map(p=>+p.rpv.toFixed(3)),'#155dfc',110):''}<div class="row between small soft">${list.map(p=>`<span>${kind==='year'?p.name:p.short}</span>`).join('')}</div></div></div>
+    <div class="stats">${[['Online revenue','rev',money],['Orders','ord',big],['Average order','aov',money],['Sessions','ses',big]].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[2](cur[x[1]])}</b><span class="small mid">${was(x[1],x[2])}</span></div>`).join('')}</div>
+    <p class="small soft">Added up from ${d.source.startsWith('google_analytics')?'Google Analytics':d.source}.</p>`;
+  }
+  let score='';
+  if(K.length){
+    const years=[...new Set(K.flatMap(k=>Object.keys(k.years)))].sort().slice(-3), now=years[years.length-1];
+    const far=k=>k.target!==''&&+k.target&&Math.abs(k.years[now]-k.target)/k.target>=.15;
+    const flag=k=>PROBLEMS.some(p=>p.kpi&&k.name.toLowerCase().includes(p.kpi.toLowerCase()))?'Top problem':far(k)?'Far from target':'';
+    score=`<div class="kpibar"><button class="row between wrap" style="width:100%" aria-expanded="${!!S.kpiOpen}" data-act="kpi"><span class="row wrap"><b>KPI scorecard</b>${pill(K.filter(flag).length+' of '+K.length+' need attention','#e5484d')}</span><span class="small brand">${S.kpiOpen?'Hide ▴':'Show all ▾'}</span></button>
+      ${S.kpiOpen?`<div style="overflow-x:auto;margin-top:12px"><table><tr><th>KPI</th>${years.map(y=>`<th>${y}</th>`).join('')}<th>Target</th><th>Status</th></tr>${K.map(k=>`<tr><td>${k.name}<div class="small soft">${k.owner}</div></td>${years.map(y=>`<td>${unit(k,k.years[y])}</td>`).join('')}<td>${unit(k,k.target)}</td><td>${flag(k)?pill(flag(k),'#e5484d'):''}</td></tr>`).join('')}</table></div>`:''}</div>`;
+  }
+  return `<section class="card panel"><h2>Performance</h2>${top}${score}</section>`;
+}
 const layout=()=>S.layout?.length===CARDS.length?S.layout:CARDS;
 function placeCard(from,to){
   if(!from||!to||from===to) return;
@@ -600,7 +640,7 @@ const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
     <div class="kpibar"><button class="row between wrap" style="width:100%" aria-expanded="${!!S.kpiOpen}" data-act="kpi"><span class="row wrap"><b>KPI scorecard</b>${pill(flagged+' of '+KPIS.length+' need attention','#e5484d')}</span><span class="small brand">${S.kpiOpen?'Hide ▴':'Show all ▾'}</span></button>
       ${S.kpiOpen?`<div style="overflow-x:auto;margin-top:12px"><table><tr><th>KPI</th><th>2024</th><th>2025</th><th>2026</th><th>Target 2027</th><th>Status</th></tr>${KPIS.map(k=>`<tr><td>${k[0]}<div class="small soft">${k[1]}</div></td><td>${k[2]}</td><td>${k[3]}</td><td><b>${k[4]}</b></td><td>${k[5]}</td><td>${attention(k)?pill(attention(k),'#e5484d'):''}</td></tr>`).join('')}</table></div><p class="small soft" style="margin-top:8px">Needs attention: a top problem affects it, or it is 15% or more from its 2027 target.</p>`:''}</div>`:'';
   const cards={
-    perf:['Performance',real()?ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
+    perf:['Performance',real()?ownPerf()||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
     problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="card panel"><div class="row between wrap"><h2>Top 3 problems holding back your KPIs</h2>${btn('See all details','nav','problems','alt sm')}</div>
       <div class="plist">${PROBLEMS.map(probRow).join('')}</div></section>`],
     say:['What customers say',real()?ownQuotes():mentionsCard(3)],
@@ -1143,6 +1183,19 @@ function gaCard(){
   const action=!admin?'<span class="small soft">Only the admin can change this.</span>':on?btn('Disconnect','gaOff','','alt sm'):GA?.configured?btn('Connect','gaOn','','sm'):'';
   return `<section class="card panel col"><div class="row between wrap"><h2>Google Analytics</h2>${gaReady()?pill('✓ Connected','#10a85c'):''}</div><p class="small soft">${note}</p>${pick}<div>${action}</div></section>`;
 }
+// the server takes 45 MB per analysis; videos are left out of the sum because only still frames are sent
+const LIMIT=45*1048576;
+const sendSize=list=>list.reduce((n,f)=>n+(video.test(f.name)?0:f.size),0);
+function tooBig(){  // the largest files that would have to go so the rest fit
+  const out=[];let total=sendSize(FILES);
+  for(const f of FILES.filter(f=>!video.test(f.name)).sort((a,b)=>b.size-a.size)){if(total<=LIMIT)break;out.push(f);total-=f.size}
+  return out;
+}
+function sizeWarning(){
+  const big=tooBig();if(!big.length) return '';
+  const mb=n=>(n/1048576).toFixed(1)+' MB';
+  return `<div class="joberr col" role="alert"><span>Your files add up to ${mb(sendSize(FILES))}. The limit is 45 MB. Remove ${big.length===1?'this file':'these '+big.length+' files'} to fit:</span><span>${big.slice(0,8).map(f=>`${esc(f.name)} (${mb(f.size)})`).join('<br>')}${big.length>8?'<br>and '+(big.length-8)+' more':''}</span><div><button class="btn sm" data-act="trimOwn">Remove ${big.length===1?'it':'them'}</button></div></div>`;
+}
 function ownSources(){
   const size=f=>f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB';
   const last=S.findings?.files||[];
@@ -1153,7 +1206,7 @@ function ownSources(){
     ${FILES.map((f,i)=>`<div class="line"><span class="grow">${esc(f.name)}</span><span class="small soft">${size(f)}${video.test(f.name)?' · still frames are sent':''}</span>${btn('✕','rmOwn',i,'alt sm')}</div>`).join('')}
     <label class="f">What are you trying to improve? <span class="soft">(optional)</span><textarea rows="2" data-goal placeholder="Example: more people finishing checkout on phones">${esc(S.goalText||'')}</textarea></label>
     <p class="small soft">Your files and Google Analytics reports are sent to Claude to be analyzed, then deleted once the analysis finishes. Remove anything private about your customers first.</p>
-    ${jobBox()}<div>${S.role!=='admin'?'<span class="small soft">Only your admin can run an analysis.</span>':JOB?.running?'':`<button class="btn" data-act="analyze" ${FILES.length||gaReady()?'':'disabled'}>Find my problems</button>`}</div></section>
+    ${sizeWarning()||jobBox()}<div>${S.role!=='admin'?'<span class="small soft">Only your admin can run an analysis.</span>':JOB?.running?'':`<button class="btn" data-act="analyze" ${(FILES.length||gaReady())&&!tooBig().length?'':'disabled'}>Find my problems</button>`}</div></section>
   ${last.length?`<section class="card panel"><h2>Read in the last analysis</h2><div>${last.map(f=>`<div class="line"><span class="grow"><b>${f.name.replace(/^files\/\d+-/,'')}</b><br><span class="small soft">${f.note}</span></span>${pill(f.status,f.status==='Read'?'#10a85c':'#e5484d')}</div>`).join('')}</div></section>`:''}`;
 }
 root.addEventListener('change',e=>{if(e.target.dataset.change==='gaprop')gaCall('/api/ga/property',{id:e.target.value})});
@@ -1211,7 +1264,7 @@ const ACT={
   openConn:a=>{modal={type:'conn',id:a};render();root.querySelector('.modal input').focus()},
   unconn:a=>{delete S.conn[a];render()}, unsocial:a=>{delete S.social[a];S.filter='All';render()},
   close:()=>{modal=null;render()}, analyze,
-  rec:a=>{S.rec=+a;render()}, rmOwn:i=>{FILES.splice(+i,1);render()}, delrec:a=>{S.recs.splice(+a,1);S.rec=0;render()},
+  rec:a=>{S.rec=+a;render()}, rmOwn:i=>{FILES.splice(+i,1);JOB=null;render()}, trimOwn:()=>{const big=tooBig();FILES=FILES.filter(f=>!big.includes(f));JOB=null;render()}, delrec:a=>{S.recs.splice(+a,1);S.rec=0;render()},
   mark:a=>{const [pc,label]=a.split('|');const v=root.querySelector('video');if(v&&v.duration)v.currentTime=v.duration*pc/100;toast(label)},
   show:a=>{const [id,i]=a.split('|');if(!S.tasks.some(t=>t.pid===id))S.chosen[id]=+i;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
   openStudio:id=>{if(S.chosen[id]===undefined&&!S.tasks.some(t=>t.pid===id))return;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
