@@ -3,15 +3,613 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>kae.do · Startup PM flow</title>
+<title>kae.do</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16254c;--mid:#5b6785;--soft:#8c96ae;--line:#e7eaf2;--bg:#f7f8fc;--blue:#2f6bff;--green:#10a85c;--red:#e5484d;--orange:#f08a24;--purple:#8b5cf6;--pink:#ec4899;--teal:#0ea5a4}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:600 14px/1.45 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;text-align:inherit}
+:focus-visible{outline:3px solid #9db8ff;outline-offset:2px}
+h1{font-size:22px;font-weight:900}h2{font-size:17px;font-weight:800}h3{font-size:14px;font-weight:800}
+.mid{color:var(--mid)}.soft{color:var(--soft)}.small{font-size:12px}
+.row{display:flex;align-items:center;gap:10px}.wrap{flex-wrap:wrap}.between{justify-content:space-between}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}.grow{flex:1;min-width:0}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+aside{background:#fff;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:3px;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{font-size:22px;font-weight:900;color:var(--blue);padding:0 10px 14px}
+.nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;color:var(--mid);width:100%;font-weight:700}
+.nav:hover{background:var(--bg)}.nav.on{background:#eaf0ff;color:var(--blue);font-weight:800}
+.nav .n{margin-left:auto;font-size:12px;color:var(--soft)}
+.tile{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:15px;flex:none;background:color-mix(in srgb,var(--c,#2f6bff) 14%,#fff)}
+.tile.lg{width:44px;height:44px;border-radius:14px;font-size:22px}
+.demo{margin-top:auto;background:var(--blue);color:#fff;border-radius:14px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
+main{padding:22px 26px 48px;display:flex;flex-direction:column;gap:18px;min-width:0}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 2px 10px rgba(22,37,76,.04)}
+.lift{transition:transform .15s,box-shadow .15s}.lift:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(22,37,76,.1)}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap;color:color-mix(in srgb,var(--c,#5b6785) 80%,#000);background:color-mix(in srgb,var(--c,#5b6785) 13%,#fff)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;text-align:center}
+.btn:hover{filter:brightness(1.07)}.btn:disabled{opacity:.45;cursor:default}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:5px 11px;font-size:12px;border-radius:9px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{padding:5px 14px;border-radius:999px;color:var(--soft);font-weight:800;font-size:12px}.seg button.on{background:#eaf0ff;color:var(--ink)}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--c,var(--blue))}
+input,select,textarea{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;width:100%}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:var(--mid)}
+.line{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);width:100%}
+.line:first-of-type{border-top:0}
+.prob{display:flex;flex-direction:column;gap:10px;width:100%;border-top:5px solid var(--c)}
+.big{font-size:30px;font-weight:900;line-height:1.1}
+.up{color:var(--green)}.down{color:var(--red)}
+.opt{display:flex;flex-direction:column;gap:10px}.opt.on{border:2px solid var(--blue);background:#f8faff}
+table{width:100%;border-collapse:collapse}th,td{padding:10px;border-top:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:12px;color:var(--soft)}
+.drop{border:2px dashed #b9c6ee;border-radius:18px;padding:26px;text-align:center;background:#f4f7ff;display:flex;flex-direction:column;align-items:center;gap:8px}.drop.over{border-color:var(--blue);background:#e8efff}
+.screen{position:relative;aspect-ratio:16/10;background:#fbf6f1;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.screen video{width:100%;height:100%;object-fit:contain;background:#000}
+.ghost{position:absolute;background:#e9ded3;border-radius:6px}
+.cursor{position:absolute;font-size:22px;animation:rage 3.2s ease-in-out infinite}
+@keyframes rage{0%{left:20%;top:25%}35%,40%,48%{left:64%;top:66%}44%,52%{left:66%;top:68%}100%{left:20%;top:25%}}
+.ring{position:absolute;left:62%;top:64%;width:34px;height:34px;border:3px solid var(--red);border-radius:50%;animation:ping 1s ease-out infinite}
+@keyframes ping{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}
+.timeline{position:relative;height:10px;border-radius:9px;background:var(--line);margin:4px 0}
+.timeline button{position:absolute;top:-4px;width:18px;height:18px;border-radius:50%;background:var(--red);border:3px solid #fff;transform:translateX(-50%)}
+.kanban{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.lane{background:#eef1f8;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:900;background:var(--c);flex:none}
+.overlay{position:fixed;inset:0;background:rgba(22,37,76,.38);display:grid;place-items:center;padding:18px;z-index:20}
+.modal{width:min(440px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;z-index:30;animation:pop .25s}
+@keyframes pop{from{opacity:0;transform:translate(-50%,10px)}}
+.welcome{max-width:760px;margin:8vh auto;padding:20px;text-align:center;display:flex;flex-direction:column;gap:18px}
+.welcome .card{text-align:left;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+@media(max-width:1100px){.two,.four{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media(max-width:780px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.logo{width:100%}.nav{width:auto}.demo{margin:0;width:100%}.three,.four,.kanban{grid-template-columns:1fr}main{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* kae.do theme: paper, ink, one moss accent, a highlighter mark */
+:root{--ink:#2a2925;--mid:#605d55;--soft:#8d897f;--line:#e8e5dd;--bg:#fdfcf9;--side:#f6f4ee;--blue:#2f6650;--green:#2f6650;--red:#a8483a;--mark:#ffe79a}
+body{font:400 14px/1.55 "Instrument Sans",system-ui,sans-serif}
+h1,h2,h3,.big,.logo{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
+h1{font-size:28px;line-height:1.2}h2{font-size:17px;font-weight:600}h3{font-size:14px;font-weight:600}
+b{font-weight:600}
+:focus-visible{outline:2px solid var(--blue)}
+.mark{background:linear-gradient(transparent 58%,var(--mark) 58% 92%,transparent 92%);padding:0 2px}
+.app{grid-template-columns:220px minmax(0,1fr)}
+aside{background:var(--side);gap:1px;padding:16px 10px}
+.logo{color:var(--ink);font-size:20px}
+.nav{font-weight:500;border-radius:6px;padding:5px 8px}.nav:hover{background:#edeae1}.nav.on{background:#eae6db;color:var(--ink);font-weight:600}
+.tile{width:20px;height:20px;background:none;color:var(--soft)}.nav.on .tile{color:var(--ink)}
+.tile.lg{width:28px;height:28px}.tile svg{width:17px;height:17px}.tile.lg svg{width:24px;height:24px}
+.demo{background:none;color:var(--mid);border:1px dashed #cbc6b8;border-radius:8px;font-weight:500}
+main{padding:36px 44px 64px;gap:22px;max-width:1120px;width:100%}
+.card{border-radius:8px;box-shadow:none;background:#fff}
+.lift:hover{transform:none;box-shadow:none;background:#faf9f4}
+.pill{border-radius:4px;padding:1px 7px;font-weight:500;background:#f1efe8;color:var(--mid)}
+.pill.hi{background:#f7e9e4;color:#8f3b2f}.pill.ok{background:#e7f0ea;color:#2f6650}
+.btn{border-radius:6px;padding:7px 13px;font-weight:500;background:var(--ink)}.btn.alt{background:#fff}.btn.sm{border-radius:5px}
+.seg button{border-radius:4px;font-weight:500;padding:3px 9px}.seg button.on{background:#eeebe2}
+.bar{height:4px;background:#efece4}.bar i{background:var(--c,var(--blue))}
+input,select,textarea{border-radius:6px}
+label.f{font-weight:500}
+.big{font-size:40px}
+.opt.on{border:1.5px solid var(--ink);background:#fdfbf2}
+.drop{border:1px dashed #cbc6b8;border-radius:8px;background:var(--side)}.drop.over{border-color:var(--ink);background:#eeebe2}
+.lane{background:var(--side);border-radius:8px}
+.avatar{border:1px solid var(--line);background:var(--side);color:var(--ink);font-weight:600}
+.screen{border-radius:6px}
+.metric{display:grid;grid-template-columns:minmax(200px,1fr) 2fr;gap:28px;align-items:end;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);padding-bottom:18px}
+.stats>div{padding:0 18px;border-left:1px solid var(--line)}.stats>div:first-child{padding-left:0;border:0}
+.stats b{display:block;font:600 22px "Bricolage Grotesque",sans-serif}
+.plist{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.prow{display:grid;grid-template-columns:34px minmax(0,1fr) 200px 190px;gap:14px;align-items:center;width:100%;padding:15px 6px;border-bottom:1px solid var(--line)}
+.prow:hover{background:var(--side)}
+.num{font:700 22px "Bricolage Grotesque",sans-serif;color:var(--soft)}
+@media(max-width:1000px){.metric{grid-template-columns:1fr}.prow{grid-template-columns:30px minmax(0,1fr)}.prow>:nth-child(n+3){grid-column:2}}
+@media(max-width:780px){.app{grid-template-columns:1fr}main{padding:20px 16px}.stats{grid-template-columns:1fr 1fr;gap:14px 0}.stats>div:nth-child(3){padding-left:0;border:0}}
+.stats span{display:block;line-height:1.35}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line)}
+.tabs button{padding:6px 0 9px;color:var(--mid);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.sol{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px}.kv dt{color:var(--soft);font-size:12px}
+.diff{background:var(--side);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.diff div{display:flex;gap:10px;align-items:flex-start}.diff code{font:12.5px/1.6 ui-monospace,Menlo,monospace}
+.box{background:var(--side);border-radius:6px;padding:12px}
+ol.steps{padding-left:18px;color:var(--mid);display:flex;flex-direction:column;gap:6px}
+.chat{display:flex;flex-direction:column;gap:10px;max-height:340px;overflow:auto}
+.msg{padding:9px 12px;border-radius:8px;max-width:85%;background:var(--side);overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--ink);color:#fff}
+@media(max-width:1000px){.sol{grid-template-columns:1fr}}
+.ba{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.pane{border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.fr{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 10px;align-items:center}
+.fr small{grid-column:2;color:var(--soft);font-size:12px}
+.dotn{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--ink);color:#fff}
+.dotn.off{background:#efece4;color:var(--soft)}
+.fbox{border:1px solid var(--line);border-radius:6px;padding:9px 12px;background:#fff;overflow-wrap:anywhere}
+.fbox.miss{border-style:dashed;color:var(--soft);background:var(--side)}
+.fbox.new{border:2px solid var(--green);box-shadow:0 0 0 3px #e7f0ea}
+.fbox.cta{text-align:center;font-weight:600;border:0;background:var(--ink);color:#fff}
+.fr .pill{grid-column:2;justify-self:start}
+/* colorway: white and cool gray, one blue, soft status tints */
+:root{--ink:#101828;--mid:#6a7282;--soft:#99a1af;--line:#e5e7eb;--bg:#f9fafb;--side:#fff;--blue:#155dfc;--green:#008236;--red:#c10007;--mark:transparent}
+aside{background:#fff}.logo{color:var(--ink)}
+.nav:hover{background:#f9fafb}.nav.on,.nav.on .tile{background:#eff6ff;color:var(--blue)}.nav.on .tile{background:none}
+:focus-visible{outline-color:var(--blue)}
+.mark{background:none;padding:0}
+.btn{background:var(--blue)}.btn.alt{background:#fff;color:var(--ink)}
+.tabs button.on{color:var(--blue);border-bottom-color:var(--blue)}
+.seg button.on{background:#eff6ff;color:var(--blue)}
+.pill{background:#f3f4f6;border-radius:999px;padding:2px 9px}
+.pill.hi{background:#fef2f2;color:#c10007}.pill.ok{background:#f0fdf4;color:#008236}.pill.wait{background:#fffbeb;color:#973c00}.pill.brand{background:#eff6ff;color:#155dfc}
+.bar,.dotn.off{background:#f3f4f6}.bar i{background:var(--blue)}
+.dotn{background:var(--blue);color:#fff}
+.fbox.new{border-color:var(--blue);box-shadow:0 0 0 3px #bfd4fe}
+.fbox.cta{background:var(--blue)}
+.opt.on{border-color:var(--blue);background:#eff6ff}
+.msg.me{background:var(--blue)}
+.demo{border-color:#bfd4fe;color:var(--blue);background:#eff6ff}
+.drop{background:#f9fafb;border-color:#d1d5db}.drop.over{border-color:var(--blue);background:#eff6ff}
+.lane,.box,.diff,.msg,.fbox.miss,.prow:hover{background:#f9fafb}.msg.me{background:var(--blue)}
+.lift:hover{background:#f9fafb}.avatar{background:#f3f4f6}
+.fab{position:fixed;right:22px;bottom:22px;z-index:15;border-radius:999px;background:var(--blue);color:#fff;font-weight:600;padding:13px 20px;box-shadow:0 8px 24px rgba(21,93,252,.35)}
+.agent{position:fixed;right:22px;bottom:84px;z-index:15;width:min(390px,calc(100vw - 32px));height:min(580px,calc(100vh - 110px));background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 48px rgba(16,24,40,.18);display:flex;flex-direction:column;gap:10px;padding:14px}
+.agent .chat{flex:1;max-height:none;min-height:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+main{padding-bottom:96px}
+.fix{display:flex;flex-wrap:wrap;gap:12px;align-items:center;width:100%;padding:14px;border-radius:8px;border:1.5px solid var(--blue);background:#eff6ff}
+.fix .grow{min-width:200px}.fix:hover{background:#dbeafe}
+</style>
 </head>
 <body>
 <div id="root"></div>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script>
+(() => {
+// ---------- icons ----------
+const I={
+ home:'M3 11l9-7 9 7M5 10v10h14V10',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',chat:'M4 5h16v11H9l-5 4z',
+ video:'M3 6h12v12H3zM15 10l6-3v10l-6-3',list:'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',check:'M4 4h16v16H4zM8 12l3 3 5-6',
+ chart:'M4 4v16h16M8 15l4-4 3 2 5-6',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',dot:'M12 9a3 3 0 100 6 3 3 0 000-6z',play:'M7 5l12 7-12 7z'
+};
+const EMOJI={'🏠':'home','🔌':'plug','👂':'chat','💬':'chat','📸':'chat','🎥':'video','🎬':'video','🎞️':'video','▶️':'play','🧩':'list','🗒️':'list','✅':'check','🏆':'chart','🏁':'chart','📊':'chart','📈':'chart','🔍':'search'};
+const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${I[n]||I.dot}"/></svg>`;
+// ---------- catalog ----------
+const ANALYTICS = [
+  ['ga','Google Analytics','📊','#f08a24','Visits, funnels and drop-off','Property ID','G-XXXXXXXXXX'],
+  ['shopify','Shopify','🛍️','#10a85c','Orders, revenue and returns','Store address','yourstore.myshopify.com'],
+  ['amp','Amplitude','📈','#2f6bff','Product events','Project key (read-only)','Paste key'],
+  ['mix','Mixpanel','🧪','#8b5cf6','Events and cohorts','Project token (read-only)','Paste token'],
+];
+const SOCIAL = [
+  ['ig','Instagram','📸','#ec4899','https://instagram.com/yourbrand'],
+  ['yt','YouTube','▶️','#e5484d','https://youtube.com/@yourbrand'],
+  ['tt','TikTok','🎵','#0ea5a4','https://tiktok.com/@yourbrand'],
+  ['as','App Store','🍎','#2f6bff','https://apps.apple.com/app/…'],
+  ['ps','Play Store','🤖','#10a85c','https://play.google.com/store/apps/…'],
+  ['rd','Reddit','👽','#f08a24','https://reddit.com/r/…'],
+];
+const MENTIONS = [
+  ['ig','Will the striped shower curtain fit a 72 inch rod?','Sizing','neg'],
+  ['ig','Love the terracotta collection, so cozy!','Style','pos'],
+  ['ps','Size was not clear before buying. Had to return it.','Sizing','neg'],
+  ['yt','Can you do a scent guide for the candles?','Scents','neu'],
+  ['as','Checkout feels slow and I only saw the delivery date at the end.','Delivery','neg'],
+  ['ps','The item I wanted sold out and nothing similar was suggested.','Stock','neg'],
+  ['tt','Gift wrap option?? Found it way too late.','Delivery','neg'],
+  ['rd','Quality is great. Buttons are hard to read on my phone though.','Readability','neu'],
+  ['as','Beautiful app, ordering was easy.','Style','pos'],
+];
+const TEAM = {
+  maya:{n:'Maya Chen',r:'Designer',c:'#ec4899'}, leo:{n:'Leo Park',r:'Designer',c:'#8b5cf6'},
+  raj:{n:'Raj Patel',r:'Engineer',c:'#2f6bff'}, sam:{n:'Sam Rivera',r:'Engineer',c:'#0ea5a4'},
+};
+const PROBLEMS = [
+ {id:'size',t:'Product pages do not show dimensions',e:'📏',c:'#2a2925',sev:'High',kpi:'Return rate',now:'6.5%',goal:'5.5%',impact:'$38K a month in returns',users:'1,240',
+  sum:'Shoppers cannot tell if a shower curtain or caddy will fit.',
+  funnel:[['Product page viewed',100],['Scrolled to details',61],['Added to cart',19],['Kept after delivery',12]],
+  evidence:[['🎥','Recording','14 shoppers zoomed photos, then left','clip 00:42'],['📊','Analytics','38 of 120 product pages show no dimensions','website scan'],['💬','Play Store','“Size was not clear before buying.”','4.2 ★ reviews'],['📸','Instagram','“Will it fit a 72 inch rod?”','asked 86 times']],
+  causes:[['Dimensions missing from the product template',70],['Details are hidden in a collapsed tab',20],['Photos give no sense of scale',10]],
+  sols:[{t:'Show a size line under the product name',lift:'−0.8 pt returns',days:3,eff:'Low',cost:'$',conf:'High',pro:'Fast, visible before add to cart',con:'Needs size data for 38 products',who:'Engineer'},
+        {t:'Add a size guide with scale photos',lift:'−1.1 pt returns',days:10,eff:'Medium',cost:'$$',conf:'Medium',pro:'Answers “will it fit” visually',con:'Needs a photo shoot',who:'Designer'},
+        {t:'“Will it fit?” calculator',lift:'−1.3 pt returns',days:25,eff:'High',cost:'$$$',conf:'Low',pro:'Most personal answer',con:'Slow to build, untested',who:'Engineer'}]},
+ {id:'gift',t:'Gift wrap and delivery date show up too late',e:'🎁',c:'#2a2925',sev:'High',kpi:'Checkout completion',now:'46%',goal:'55%',impact:'$29K a month in lost orders',users:'2,080',
+  sum:'They only appear on the last step of checkout.',
+  funnel:[['Cart',100],['Shipping',78],['Payment',63],['Order placed',46]],
+  evidence:[['🎥','Recording','Shoppers go back from payment to look for delivery date','clip 01:18'],['📊','Shopify','17% leave on the last checkout step','last 30 days'],['💬','TikTok','“Gift wrap option?? Found it way too late.”','212 likes'],['💬','App Store','“Only saw the delivery date at the end.”','4.5 ★ reviews']],
+  causes:[['Delivery estimate is calculated only at payment',60],['Gift options live on the final step',30],['No mention on product or cart pages',10]],
+  sols:[{t:'Show delivery date and gift wrap in the cart',lift:'+4 pt completion',days:5,eff:'Low',cost:'$',conf:'High',pro:'Reaches every buyer before checkout',con:'Date is an estimate until address',who:'Engineer'},
+        {t:'Redesign checkout into one page',lift:'+6 pt completion',days:20,eff:'High',cost:'$$$',conf:'Medium',pro:'Removes all late surprises',con:'Large change with more risk',who:'Designer'},
+        {t:'Announcement banner about gift wrap',lift:'+1 pt completion',days:1,eff:'Low',cost:'$',conf:'Low',pro:'Ships today',con:'Easy to ignore',who:'Designer'}]},
+ {id:'btn',t:'Terracotta buttons are hard to read',e:'🎨',c:'#2a2925',sev:'Medium',kpi:'Phone conversion',now:'1.4%',goal:'2.0%',impact:'$17K a month on phones',users:'3,410',
+  sum:'The button text fails the contrast check on many pages.',
+  funnel:[['Phone visits',100],['Product viewed',54],['Tapped add to cart',9],['Purchased',3]],
+  evidence:[['🎥','Recording','Repeated taps beside the button on small screens','clip 00:09'],['🔍','Accessibility check','Text contrast is 2.6:1, needs 4.5:1','website scan'],['📊','Analytics','Phone converts at under half of desktop','last 30 days'],['💬','Reddit','“Buttons are hard to read on my phone.”','r/homedecor']],
+  causes:[['White text on a light terracotta',75],['Button text is small and thin',15],['Outline buttons look disabled',10]],
+  sols:[{t:'Darken terracotta to pass 4.5:1',lift:'+0.3 pt conversion',days:1,eff:'Low',cost:'$',conf:'High',pro:'One color token fixes every page',con:'Brand shade shifts slightly',who:'Designer'},
+        {t:'New button style with larger text',lift:'+0.4 pt conversion',days:6,eff:'Medium',cost:'$$',conf:'Medium',pro:'Also improves tap size',con:'Needs design review',who:'Designer'},
+        {t:'A/B test three button colors',lift:'+0.2 pt conversion',days:14,eff:'Medium',cost:'$$',conf:'Medium',pro:'Measured before rollout',con:'Delays the fix two weeks',who:'Engineer'}]},
+];
+const RECS = [
+ {name:'Phone · product page · shower curtain',len:'2:14',marks:[[31,'Zoomed photo 4 times'],[62,'Opened and closed Details'],[88,'Left without adding']],problem:'size'},
+ {name:'Desktop · checkout · payment step',len:'3:40',marks:[[55,'Went back to cart'],[71,'Searched page for delivery date']],problem:'gift'},
+ {name:'Phone · product page · candle set',len:'0:58',marks:[[20,'Missed tap'],[34,'Rage taps beside button']],problem:'btn'},
+];
+
+// ---------- proposed change detail (Option A of each problem) ----------
+const TECH={
+ size:{page:'Product page (all categories)',el:'Product title block, under the product name',found:'38 of 120 product pages we checked show no size or dimensions',how:'Website scan, 14 session recordings and customer comments. Your repository is not connected.',
+  diff:[['−','<h1 class="product-title">{{ product.title }}</h1>'],['+','<h1 class="product-title">{{ product.title }}</h1>'],['+','<p class="size-line">W {{ width }} × H {{ height }} × D {{ depth }} in</p>']],
+  checks:['Open a shower curtain page. The size line shows under the name without scrolling.','A product with no size data shows no empty line.','Phone layout keeps add to cart on the first screen.',"A 'size_line_viewed' event fires, so kae.do can measure the result."],
+  guard:['Page load time: no change expected','Price and add to cart: unchanged'],risk:'Low · one template',
+  before:'Striped shower curtain · $38',after:'Striped shower curtain · $38<br><span class="mark">W 72 × H 72 in</span>',specs:[['Placement','Directly under the product name'],['Type','Body text, secondary color'],['Empty state','Hide the line, flag the product'],['Do not change','Photos, price, button']]},
+ gift:{page:'Cart',el:'Order summary, above the checkout button',found:'Delivery date and gift wrap appear only on the last checkout step',how:'Session recordings, Shopify drop-off and customer comments. Your repository is not connected.',
+  diff:[['−','<button class="checkout">Check out</button>'],['+','<p class="delivery">Arrives {{ estimate_date }}</p>'],['+','<label><input type="checkbox" name="gift_wrap"> Add gift wrap</label>'],['+','<button class="checkout">Check out</button>']],
+  checks:['Add an item to the cart. An estimated date shows above the button.','Tick gift wrap. It carries through to payment.','Order total updates correctly.',"A 'cart_delivery_viewed' event fires, so kae.do can measure the result."],
+  guard:['Checkout logic: unchanged','Payment step: unchanged'],risk:'Low · cart only',
+  before:'Order summary<br>Subtotal $48',after:'Order summary<br>Subtotal $48<br><span class="mark">Arrives Jan 8 · Add gift wrap</span>',specs:[['Placement','Between subtotal and checkout button'],['Copy','“Arrives Jan 8”. Say “estimated” until address is known'],['Tap target','44 px minimum for the checkbox'],['Do not change','Button position and order of totals']]},
+ btn:{page:'All pages',el:'Primary button color token',found:'Button text contrast is 2.6:1, below the 4.5:1 minimum',how:'Accessibility check of your website, phone recordings and comments.',
+  diff:[['−','--button-bg: #d98a6c;'],['+','--button-bg: #9c4a2f;']],
+  checks:['Run a contrast check on the button. It reads 4.5:1 or higher.','Check hover and disabled states.','Check product, cart and checkout on a phone.',"Compare 'add_to_cart' taps on phones after two weeks."],
+  guard:['Layout: unchanged','Page load time: no change'],risk:'Low · one token',
+  before:'<span class="pill" style="background:#d98a6c;color:#fff">Add to cart</span>',after:'<span class="pill" style="background:#9c4a2f;color:#fff">Add to cart</span>',specs:[['Color','#9C4A2F on white text'],['Contrast','4.5:1 or better'],['Applies to','All primary buttons'],['Do not change','Shape, size, labels']]},
+};
+const solsOf=id=>[...P(id).sols,...(S.custom[id]?[S.custom[id]]:[])];
+function reply(id,text){
+  const p=P(id),t=text.toLowerCase(),base=p.sols[0];
+  const mk=(title,o)=>({...base,t:title,...o,ai:true});
+  if(/cheap|fast|quick|small|budget|simple|week|time/.test(t)) return ['Here is a smaller version you can ship sooner. It trades some impact for speed.',mk('Quick version: '+base.t.toLowerCase()+' on the top 10 products only',{days:2,eff:'Low',cost:'$',conf:'Medium',pro:'Ships within days',con:'Covers only part of the traffic'})];
+  if(/bigger|impact|more|better|ambitious/.test(t)) return ['To aim higher, combine the two strongest options and release in stages.',mk(base.t+', then '+p.sols[1].t.toLowerCase(),{days:base.days+p.sols[1].days,eff:'High',cost:'$$$',conf:'Medium',lift:p.sols[1].lift,pro:'Largest expected change',con:'Longer to build and measure',who:p.sols[1].who})];
+  if(/design|brand|look|color|colour|ui/.test(t)) return ['This keeps your current look and uses existing components.',mk(base.t+', using existing components only',{days:base.days+1,who:'Designer',pro:'Stays on brand',con:'Less room to explore'})];
+  if(/test|risk|sure|proof|a\/b|data/.test(t)) return ['We can test it first so you decide from a measured result.',mk('A/B test: '+base.t.toLowerCase(),{days:14,eff:'Medium',cost:'$$',conf:'High',pro:'Proven before rollout',con:'Result takes two weeks'})];
+  return ['Tell me what bothers you most: cost or time, brand look, risk, or wanting a bigger impact. I will revise the proposal.',null];
+}
+// ---------- recommended design: [label, value, style, tag] ('miss' rows are not numbered) ----------
+const DESIGN={
+ size:{title:'Make size visible before add to cart',screen:'Product page',effort:'About half a day',clip:0,
+  before:[['Product name','Striped shower curtain'],['Price','$38'],['Size','Not shown','miss','Missing'],['Button','Add to cart','cta']],
+  after:[['Product name','Striped shower curtain'],['Size','W 72 × H 72 in','new','Visible before adding'],['Price','$38'],['Button','Add to cart','cta']],
+  notes:['Shoppers see no size. 38 of 120 product pages are missing it.','Size now sits right under the name.'],
+  why:['14 shoppers zoomed photos to judge size, then left','Play Store: “Size was not clear before buying”','Instagram shoppers asked about fit 86 times']},
+ gift:{title:'Show delivery date and gift wrap in the cart',screen:'Cart',effort:'About 1 day',clip:1,
+  before:[['Subtotal','$48'],['Delivery date','Only on the last step','miss','Hidden until payment'],['Gift wrap','Only on the last step','miss','Hidden until payment'],['Button','Check out','cta']],
+  after:[['Subtotal','$48'],['Delivery date','Arrives Jan 8 (estimated)','new','Shown before checkout'],['Gift wrap','☐ Add gift wrap','new','Shown before checkout'],['Button','Check out','cta']],
+  notes:['Two things shoppers want appear only at the end.','Both are visible before checkout starts.'],
+  why:['17% of shoppers leave on the last checkout step','TikTok: “Found it way too late”','App Store: “Only saw the delivery date at the end”']},
+ btn:{title:'Make the main button readable',screen:'Product page on a phone',effort:'About 1 hour',clip:2,
+  before:[['Product name','Soy candle set'],['Price','$24'],['Button','Add to cart','cta:#d98a6c','Contrast 2.6:1']],
+  after:[['Product name','Soy candle set'],['Price','$24'],['Button','Add to cart','cta:#9c4a2f','Contrast above 4.5:1']],
+  notes:['White text on light terracotta is hard to read.','A darker terracotta keeps the brand and can be read.'],
+  why:['Phone recordings show repeated taps around the button','Reddit: “Buttons are hard to read on my phone”','Meets WCAG 1.4.3 Contrast (Minimum)']},
+};
+// sample alternatives; a real build would request these from the Claude API through a server
+const ALT={
+ size:[{title:'Show size beside the price',after:[['Product name','Striped shower curtain'],['Price and size','$38 · 72 × 72 in','new','Seen with the price'],['Button','Add to cart','cta']],note:'One line carries price and size, so nothing moves down.'},
+       {title:'Show size as a simple diagram',after:[['Product name','Striped shower curtain'],['Price','$38'],['Size diagram','↔ 72 in wide<br>↕ 72 in tall','new','Shows scale'],['Button','Add to cart','cta']],note:'A drawing of the measurements helps shoppers picture the fit.'}],
+ gift:[{title:'One delivery bar above the total',after:[['Delivery bar','Arrives Jan 8 · Gift wrap available','new','First thing in the cart'],['Subtotal','$48'],['Button','Check out','cta']],note:'A single bar replaces two separate fields.'},
+       {title:'Delivery and gift wrap under the button',after:[['Subtotal','$48'],['Button','Check out','cta'],['Under the button','Arrives Jan 8 · Add gift wrap','new','Keeps the button in place']],note:'The button does not move, and both details stay visible.'}],
+ btn:[{title:'Use a dark button',after:[['Product name','Soy candle set'],['Price','$24'],['Button','Add to cart','cta:#101828','Contrast above 4.5:1']],note:'The strongest contrast. Terracotta stays for accents only.'},
+      {title:'Deeper terracotta with the price inside',after:[['Product name','Soy candle set'],['Button','Add to cart · $24','cta:#7c3a24','Contrast above 4.5:1']],note:'One large target that says what it costs.'}],
+};
+const designs=id=>[DESIGN[id],...ALT[id].slice(0,S.made[id]||0)];
+const picked=id=>designs(id)[S.design[id]||0]||DESIGN[id];
+function mock(rows,after){
+  let n=0;
+  return rows.map(([label,value,st='',tag])=>{
+    const miss=st==='miss', cta=st.startsWith('cta'), color=st.split(':')[1];
+    return `<div class="fr"><small>${label}</small><span class="dotn ${miss?'off':''}">${miss?'–':++n}</span><div class="fbox ${cta?'cta':st}" ${color?`style="background:${color}"`:''}>${value}</div>${tag?pill(tag,after?'#10a85c':'#e5484d'):''}</div>`}).join('');
+}
+const designCard=id=>{const base=DESIGN[id],n=S.design[id]||0,d=picked(id),all=designs(id);
+  return `<div class="card col"><div class="row wrap between"><h2>${n?'Claude’s design':'Recommended design'}: ${d.title.charAt(0).toLowerCase()+d.title.slice(1)}</h2>${pill('Uses existing components','brand')}</div>
+  ${all.length>1?`<div class="seg" role="group" aria-label="Design versions">${all.map((x,i)=>`<button class="${i===n?'on':''}" aria-pressed="${i===n}" data-act="version" data-arg="${id}|${i}">${i?'Version '+(i+1):'Original'}</button>`).join('')}</div>`:''}
+  <div class="ba">${[['Before',base.before,'#e5484d',base.notes[0]],['After',d.after,'#10a85c',n?d.note:base.notes[1]]].map((x,i)=>`<div class="pane"><div class="row">${pill(x[0],x[2])}<h3>${base.screen}</h3></div>${mock(x[1],i===1)}<p class="small soft">${x[3]}</p></div>`).join('')}</div></div>`};
+// ---------- AI agent (scripted answers) ----------
+const context=()=>{const [page,id]=location.hash.replace(/^#\/?/,'').split('/');return page==='problem'&&P(id)&&S.analyzed?id:null};
+const about=t=>/size|dimension|curtain/.test(t)?'size':/gift|delivery|checkout|cart/.test(t)?'gift':/button|contrast|terracotta|readab/.test(t)?'btn':null;
+const list=a=>a.map(x=>'• '+x).join('\n');
+function answer(text){
+  const t=text.toLowerCase();
+  if(!S.analyzed) return {text:'I have nothing to go on yet. Connect analytics or add recordings, then run an analysis.'};
+  const id=about(t)||context(), p=id&&P(id);
+  if(/fix first|priority|kpi|hurting|biggest|top/.test(t)) return {text:'Start with these, in order:\n'+list(PROBLEMS.map(x=>x.t+' ('+x.kpi+', '+x.impact+')'))};
+  if(/customer|saying|comment|social/.test(t)) return {text:mentions().length?'Recent comments:\n'+list(mentions().slice(0,4).map(m=>'“'+m[1]+'”')):'No social pages are connected yet.'};
+  if(/task|assigned|status/.test(t)) return {text:S.tasks.length?list(S.tasks.map(x=>taskTitle(x)+': '+STAT[x.status][0]+', '+TEAM[x.who].n)):'No tasks yet.'};
+  const wantsDesign=/design|mockup|layout|version|redesign/.test(t);
+  if(!p) return {text:wantsDesign?'Which problem should I design for: size, delivery date or buttons?':'In this prototype I can answer about priorities, customer comments, tasks and your three problems.'};
+  if(wantsDesign){
+    const n=S.made[id]||0;
+    if(n>=ALT[id].length) return {text:'I only have two sample alternatives for this problem in the prototype.',design:{id,n:S.design[id]||0}};
+    S.made[id]=n+1;S.design[id]=n+1;
+    return {text:'Here is another design. It is now selected on the “For design” tab.',design:{id,n:n+1}};
+  }
+  if(/why|problem|evidence|proof/.test(t)) return {text:p.sum+'\n'+list(p.evidence.map(e=>e[2]+' ('+e[1]+')'))};
+  if(/cause|reason/.test(t)) return {text:list(p.causes.map(c=>c[0]+' ('+c[1]+'%)'))};
+  if(/drop|funnel|leave/.test(t)) return {text:list(p.funnel.map(f=>f[0]+': '+f[1]+'%'))};
+  if(/how long|effort|estimate|how much|confiden/.test(t)){const x=solsOf(id)[S.chosen[id]??0];return {text:x.t+': '+x.days+' days, '+x.eff+' effort, '+x.conf+' confidence, expected '+x.lift+'.'}}
+  const [r,sol]=reply(id,text);
+  return {text:r,sol,id};
+}
+function ask(text){
+  S.msgs.push({me:true,text},answer(text));S.agent=true;render();
+  const c=root.querySelector('.agent .chat');c.scrollTop=c.scrollHeight;root.querySelector('[name=msg]').focus();
+}
+function agentHTML(){
+  const id=context(), fab=`<button class="fab" data-act="agent" aria-expanded="${!!S.agent}">${S.agent?'Close':'✦ Ask AI'}</button>`;
+  if(!S.agent) return fab;
+  const chips=id?['Why is this a problem?','Generate a new design','Make it cheaper and faster','I want a bigger impact']:['What should I fix first?','What are customers saying?','Show task status'];
+  return `<section class="agent" aria-label="AI agent"><div><h2>kae.do AI agent</h2><p class="small soft">${id?'Looking at: '+P(id).t+'.':'Ask about your problems or designs.'} Scripted in this prototype.</p></div>
+    <div class="chat" aria-live="polite"><div class="msg">Ask me a question, or ask for a new design.</div>${S.msgs.map((m,i)=>`<div class="msg ${m.me?'me':''}" style="white-space:pre-line">${esc(m.text)}${m.design?`<div class="pane" style="background:#fff;margin:8px 0;white-space:normal">${mock(designs(m.design.id)[m.design.n].after,true)}</div>${btn('View on design tab','seeDesign',m.design.id+'|'+m.design.n,'sm')}`:''}${m.sol?`<div class="box" style="margin:8px 0;background:#fff"><b>${esc(m.sol.t)}</b><div class="small soft">${m.sol.lift} · ${m.sol.days} days · ${m.sol.eff} effort</div></div>${S.tasks.some(x=>x.pid===m.id)?'':btn('Use this proposal','useAI',i,'sm')}`:''}</div>`).join('')}</div>
+    <div class="chips">${chips.map(q=>btn(q,'ask',q,'alt sm')).join('')}</div>
+    <form class="row" data-form="agent"><input name="msg" aria-label="Message the AI agent" placeholder="Ask anything…" autocomplete="off"><button class="btn">Send</button></form></section>${fab}`;
+}
+
+// ---------- state ----------
+const KEY='kaedo-v2';
+const blank = () => ({mode:null,role:'admin',conn:{},social:{},recs:[],analyzed:false,chosen:{},notes:{},design:{},made:{},custom:{},chat:{},tab:'Overview',agent:false,msgs:[],tasks:[],range:'1M',rec:0,filter:'All'});
+const demo = () => ({...blank(),mode:'demo',analyzed:true,
+  conn:{ga:1,shopify:1},social:{ig:'instagram.com/hearthandco',yt:'youtube.com/@hearthandco',as:'App Store',ps:'Play Store',tt:'tiktok.com/@hearthandco',rd:'r/homedecor'},
+  recs:RECS.map(r=>({...r,sample:true})),chosen:{gift:0},
+  tasks:[{id:1,pid:'gift',sol:0,who:'raj',due:'2027-01-05',note:'Cart first, then product page.',status:'doing'},
+         {id:2,pid:null,title:'Add alt text and size chart to towel pages',who:'maya',due:'2026-12-04',note:'',status:'done',
+          result:{kpi:'Size questions per week',before:64,after:41,good:'down',unit:'',pred:'−25%',actual:'−36%'}}]});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=S&&'mode'in S?{...blank(),...S}:blank();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S,(k,v)=>k==='url'?undefined:v))}catch(e){}};
+let modal=null, busy=null;
+
+// ---------- helpers ----------
+const root=document.getElementById('root');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pill=(t,c)=>`<span class="pill ${c==='#e5484d'?'hi':c==='#10a85c'?'ok':c==='wait'||c==='brand'?c:''}">${t}</span>`;
+const tile=(e,c,lg)=>`<span class="tile ${lg?'lg':''}" aria-hidden="true">${svg(EMOJI[e])}</span>`;
+const btn=(t,act,arg='',cls='')=>`<button class="btn ${cls}" data-act="${act}" data-arg="${arg}">${t}</button>`;
+const av=k=>`<span class="avatar" style="--c:${TEAM[k].c}" title="${TEAM[k].n}">${TEAM[k].n.split(' ').map(x=>x[0]).join('')}</span>`;
+const toast=m=>{const t=document.getElementById('toasts');t.innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(toast.h);toast.h=setTimeout(()=>t.innerHTML='',2600)};
+const go=h=>{if(location.hash==='#/'+h)render();else location.hash='#/'+h};
+const P=id=>PROBLEMS.find(p=>p.id===id);
+const taskTitle=t=>t.pid?solsOf(t.pid)[t.sol].t:t.title;
+const hasData=()=>Object.keys(S.conn).length||Object.keys(S.social).length||S.recs.length;
+const sevC=s=>s==='High'?'#e5484d':'#f08a24';
+
+function chart(vals,color,h=150){
+  const w=600,min=Math.min(...vals),max=Math.max(...vals),r=max-min||1;
+  const pts=vals.map((v,i)=>[i*(w-12)/(vals.length-1)+6,h-14-(v-min)/r*(h-30)]);
+  const d=pts.map((p,i)=>(i?'L':'M')+p.map(n=>n.toFixed(1)).join(' ')).join('');
+  const l=pts[pts.length-1];
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Trend from ${vals[0]} to ${vals[vals.length-1]}"><path d="${d}L${l[0]} ${h}L6 ${h}Z" fill="${color}" opacity=".05"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${l[0]}" cy="${l[1]}" r="5" fill="#fff" stroke="${color}" stroke-width="3"/></svg>`;
+}
+const SERIES={'1W':[45,44,45,46,45,46,46],'1M':[41,42,41,43,43,44,43,45,44,46,46],'3M':[36,37,39,38,40,41,40,43,44,46],'1Y':[31,33,32,35,37,36,39,42,41,46]};
+
+// ---------- screens ----------
+const welcome=()=>`<div class="welcome">
+  <div class="logo"><span class="mark">kae.do</span></div><h1 style="font-size:36px">Find the friction. Fix what <span class="mark">moves your number</span>.</h1>
+  <p class="mid">Connect analytics, listen to customers, watch recordings, then hand the fix to your team.</p>
+  <div class="three" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+    <div class="card lift">${tile('🎈','#2f6bff',1)}<h2>Try the demo</h2><p class="mid">A sample store, Hearth and Co., with everything filled in. Nothing to set up.</p>${btn('Explore demo','startDemo')}</div>
+    <div class="card lift">${tile('🚀','#10a85c',1)}<h2>Set up my workspace</h2><p class="mid">Start empty and connect your own tools, pages and recordings.</p>${btn('Get started','startReal','','alt')}</div>
+  </div><p class="small soft">Prototype: connections and analysis are simulated. Nothing leaves your browser.</p></div>`;
+
+const NAV=[['home','Home','🏠','#2f6bff'],['connect','Analytics','🔌','#f08a24'],['social','Social listening','👂','#ec4899'],['recordings','Recordings','🎥','#e5484d'],['problems','Problems','🧩','#8b5cf6'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4']];
+const shell=(on,body)=>{
+  const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?3:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
+  return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="mark">kae.do</span></div>
+  ${NAV.map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="nav" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''}>${tile(n[2],n[3])}${n[1]}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>`).join('')}
+  <div style="padding:14px 6px 8px"><label class="f">Viewing as<select data-change="role">${[['admin','Danielle · Admin'],['maya','Maya · Designer'],['raj','Raj · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>
+  ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<button class="nav" data-act="reset">↺ Reset workspace</button>`}
+  </aside><main>${body}</main></div>`;
+};
+const head=(t,sub,right='')=>`<header><div class="grow"><h1>${t}</h1><p class="soft">${sub}</p></div>${right}</header>`;
+
+const probRow=(p,i)=>`<button class="prow" data-act="nav" data-arg="problem/${p.id}"><span class="num">${i+1}</span>
+  <span><h3 style="font-size:15px">${p.t}</h3><span class="small soft">${p.sum}</span><br><span class="small"><span class="soft">Proposed:</span> ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</span></span>
+  <span class="small"><span class="soft">${p.kpi}</span><br>${p.now} → <span class="mark">${p.goal}</span></span>
+  <span class="row wrap">${pill(p.sev,sevC(p.sev))}<span class="small mid">${p.impact}</span></span></button>`;
+
+const needData=()=>`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>${hasData()?'Ready when you are':'Nothing to look at yet'}</h2>
+  <p class="mid">${hasData()?'Run an analysis to find your top 3 problems.':'Connect analytics, add a social page or upload a recording first.'}</p>
+  ${busy?`<div style="width:240px" class="bar"><i style="width:${busy}%"></i></div><span class="small soft">Looking for friction…</span>`:hasData()?btn('Find my problems','analyze'):btn('Connect analytics','nav','connect')}</div>`;
+
+const V={};
+V.home=()=>{
+  const steps=[['Connect analytics',Object.keys(S.conn).length,'connect'],['Add social pages',Object.keys(S.social).length,'social'],['Upload recordings',S.recs.length,'recordings'],['Assign a fix',S.tasks.length,'tasks']];
+  const done=steps.filter(s=>s[1]).length;
+  const setup=`<div class="card"><div class="row between"><h2>Finish setup</h2><span class="small soft">${done} of 4</span></div><div class="bar" style="margin:8px 0"><i style="width:${done*25}%;--c:var(--green)"></i></div>
+    ${steps.map(s=>`<button class="line" data-act="nav" data-arg="${s[2]}"><span class="soft">${s[1]?'✓':'○'}</span><span class="grow">${s[0]}</span><span class="soft">›</span></button>`).join('')}</div>`;
+  if(!S.analyzed) return head('Welcome','Three steps to your first problems.')+`<div class="two">${needData()}${setup}</div>`;
+  const stats=S.mode==='demo'?`<div class="metric"><div><div class="soft">Checkout completion</div><div class="big"><span class="mark">46%</span></div><div class="small mid">Up 5 points. Goal is 55%.</div></div>
+      <div>${chart(SERIES[S.range],'#155dfc',110)}<div class="seg" style="justify-content:flex-end">${Object.keys(SERIES).map(r=>`<button class="${S.range===r?'on':''}" data-act="range" data-arg="${r}">${r}</button>`).join('')}</div></div></div>
+    <div class="stats">${[['Revenue','$3.3M','+4% vs last month'],['Orders','68.8K','+2% vs last month'],['Average order','$48','Same as last month'],['Repeat buyers','31%','+1 point']].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[1]}</b><span class="small mid">${x[2]}</span></div>`).join('')}</div>`:'';
+  return head(S.mode==='demo'?'Good afternoon, Danielle':'Your problems are in',S.mode==='demo'?'Hearth and Co. · sample data · last 30 days':'Sample findings, to show how results will look with your data.')+
+   stats+`<div class="row between"><h2>Top 3 problems holding back your KPIs</h2>${btn('See all details','nav','problems','alt sm')}</div>
+   <div class="plist">${PROBLEMS.map(probRow).join('')}</div>
+   <div class="two">${mentionsCard(3)}${setup}</div>`;
+};
+
+const mentions=()=>MENTIONS.filter(m=>S.social[m[0]]);
+const mentionLine=m=>{const s=SOCIAL.find(x=>x[0]===m[0]);const tone={pos:['Happy','#10a85c'],neg:['Frustrated','#e5484d'],neu:['Asking','#f08a24']}[m[3]];
+  return `<div class="line">${tile(s[2],s[3])}<div class="grow">“${m[1]}”<div class="small soft">${s[1]} · ${m[2]}</div></div>${pill(tone[0],tone[1])}</div>`};
+const mentionsCard=n=>`<div class="card"><h2>What customers say</h2>${mentions().length?mentions().slice(0,n).map(mentionLine).join('')+btn('Open social listening','nav','social','alt sm'):`<p class="mid" style="margin:8px 0">No social pages connected yet.</p>${btn('Add pages','nav','social','sm')}`}</div>`;
+
+V.connect=()=>head('Analytics tools','Read-only. Connect the ones you use.')+
+ `<div class="three">${ANALYTICS.map(a=>{const on=S.conn[a[0]];return `<div class="card lift col" style="align-items:flex-start">${tile(a[2],a[3],1)}<div><h2>${a[1]}</h2><p class="small soft">${a[4]}</p></div>${on?`<div class="row">${pill('✓ Connected','#10a85c')}${btn('Disconnect','unconn',a[0],'alt sm')}</div>`:btn('Connect','openConn',a[0],'sm')}</div>`}).join('')}</div>
+ ${Object.keys(S.conn).length&&!S.analyzed?needData():''}`;
+
+V.social=()=>{
+  const all=mentions(), themes={};all.forEach(m=>themes[m[2]]=(themes[m[2]]||0)+1);
+  const list=all.filter(m=>S.filter==='All'||m[2]===S.filter);
+  const cols=['#e5484d','#f08a24','#8b5cf6','#2f6bff','#10a85c','#ec4899'];
+  return head('Social listening','Add your pages and we collect what people say about friction.')+
+  `<div class="three">${SOCIAL.map(s=>{const on=S.social[s[0]];return `<form class="card col" data-form="social" data-id="${s[0]}" novalidate><div class="row">${tile(s[2],s[3])}<h3 class="grow">${s[1]}</h3>${on?pill('✓ Listening','#10a85c'):''}</div>${on?`<span class="small soft" style="overflow-wrap:anywhere">${esc(on)}</span><div>${btn('Remove','unsocial',s[0],'alt sm').replace('class=','type="button" class=')}</div>`:`<input name="url" aria-label="${s[1]} page link" placeholder="${s[4]}"><div><button class="btn sm">Add page</button></div>`}</form>`}).join('')}</div>
+  ${all.length?`<div class="two"><div class="card"><div class="seg">${['All',...Object.keys(themes)].map(t=>`<button class="${S.filter===t?'on':''}" data-act="filter" data-arg="${t}">${t}</button>`).join('')}</div>${list.map(mentionLine).join('')}</div>
+   <div class="card col"><h2>Themes people mention</h2>${Object.entries(themes).sort((a,b)=>b[1]-a[1]).map(([t,n],i)=>`<div><div class="row between">${pill(t,cols[i%6])}<span class="small soft">${n} of ${all.length}</span></div><div class="bar" style="margin-top:6px"><i style="width:${n/all.length*100}%;--c:${cols[i%6]}"></i></div></div>`).join('')}<p class="small soft">Sample comments.</p></div></div>`:''}
+  ${all.length&&!S.analyzed?needData():''}`;
+};
+
+V.recordings=()=>{
+  const r=S.recs[S.rec]||S.recs[0];
+  const drop=`<div class="drop" data-drop>${tile('🎬','#2f6bff',1)}<h2>Drop session recordings here</h2><p class="small soft">MP4, WebM or MOV. Videos stay in your browser; re-add them after a reload.</p><label class="btn">Choose files<input type="file" accept="video/*" multiple hidden data-change="files"></label></div>`;
+  if(!r) return head('Session recordings','Upload recordings to spot where people struggle.')+drop;
+  const p=r.problem&&P(r.problem);
+  const player=r.url?`<video src="${r.url}" controls></video>`:r.sample?`<div class="ghost" style="left:6%;top:8%;width:44%;height:62%"></div><div class="ghost" style="left:56%;top:12%;width:36%;height:9%"></div><div class="ghost" style="left:56%;top:28%;width:28%;height:6%"></div><div class="ghost" style="left:56%;top:64%;width:30%;height:12%;background:#e2a288"></div><div class="ring"></div><div class="cursor">↖</div>`:`<div style="display:grid;place-items:center;height:100%" class="mid">Add this file again to play it</div>`;
+  return head('Session recordings','Red dots mark friction points.')+drop+
+  `<div class="two"><div class="card col"><div class="row between"><h2>${esc(r.name)}</h2><span class="small soft">${esc(r.len||'')}</span></div><div class="screen">${player}</div>
+   ${r.marks?`<div class="timeline">${r.marks.map(m=>`<button style="left:${m[0]}%" data-act="mark" data-arg="${m[0]}|${m[1]}" aria-label="${m[1]}"></button>`).join('')}</div>${r.marks.map(m=>`<div class="row">${pill(''+m[0]+'%','#e5484d')}<span>${m[1]}</span></div>`).join('')}${p?`<button class="fix" data-act="solution" data-arg="${p.id}"><span class="grow"><span class="small mid">These point to: ${p.t}</span><br><b>Fix: ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</b></span><span class="btn">See solution →</span></button>`:''}`:`<p class="mid">Not analyzed. This prototype does not read video content; sample recordings show what friction marks look like.</p>`}</div>
+   <div class="card"><h2>All recordings (${S.recs.length})</h2>${S.recs.map((x,i)=>`<div class="line"><button class="row grow" data-act="rec" data-arg="${i}">${tile(x===r?'▶️':'🎞️',x===r?'#2f6bff':'#5b6785')}<span class="grow">${esc(x.name)}<br><span class="small soft">${x.marks?x.marks.length+' friction points':'Uploaded'}</span></span></button>${btn('✕','delrec',i,'alt sm')}</div>`).join('')}
+   ${S.analyzed?'':btn('Find my problems','analyze')}</div></div>${busy?needData():''}`;
+};
+
+V.problems=()=>head('Top 3 problems','Ranked by how much they hold back your KPIs.')+
+ (S.analyzed?`<div class="plist">${PROBLEMS.map(probRow).join('')}</div>`:needData());
+
+const bars=(rows,color)=>rows.map(r=>`<div><div class="row between"><span>${r[0]}</span><b>${r[1]}%</b></div><div class="bar" style="margin-top:5px"><i style="width:${r[1]}%"></i></div></div>`).join('');
+V.problem=id=>{
+  const p=P(id); if(!p||!S.analyzed) return V.problems();
+  const sols=solsOf(id), task=S.tasks.find(t=>t.pid===id), n=task?task.sol:(S.chosen[id]??0), sol=sols[n], T=TECH[id], isA=n===0, log=S.chat[id]||[];
+  const name=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i];
+  const prompt=`${sol.t}. Problem: ${p.sum} ${isA?'Change: '+T.el+' on '+T.page+'. ':''}Keep checkout logic unchanged. Add a tracking event so the result can be measured.`;
+  const overview=`<div class="card"><h2>Why this is a problem</h2>${p.evidence.map(e=>`<div class="line">${tile(e[0])}<div class="grow">${e[2]}<div class="small soft">${e[1]} · ${e[3]}</div></div></div>`).join('')}</div>
+    <div class="card col"><h2>Likely causes</h2>${bars(p.causes)}</div>
+    <div class="card col"><h2>Where people drop</h2>${bars(p.funnel)}</div>
+    <div class="card" style="overflow-x:auto"><h2>Compare options</h2><table><tr><th scope="col"></th>${sols.map((x,i)=>`<th scope="col">${name(i)}${i===0?' · recommended':''}</th>`).join('')}</tr>
+      ${[['Solution','t'],['Expected change','lift'],['Days','days'],['Effort','eff'],['Cost','cost'],['Confidence','conf'],['Trade-off','con']].map(r=>`<tr><th scope="row">${r[0]}</th>${sols.map(x=>`<td>${esc(x[r[1]])}</td>`).join('')}</tr>`).join('')}
+      <tr><th></th>${sols.map((x,i)=>`<td>${task?(i===n?pill('Assigned','#10a85c'):''):btn(i===n?'Selected':'Choose','choose',id+'|'+i,i===n?'sm':'alt sm')}</td>`).join('')}</tr></table></div>`;
+
+  const other=`<div class="card col"><h2>What to build</h2><p>${esc(sol.t)}</p><p class="mid">${sol.pro}. Trade-off: ${sol.con.toLowerCase()}.</p><p class="small soft">Detailed change notes are written for Option A only in this prototype.</p></div>`;
+  const eng=!isA?other:`<div class="card col"><h2>Where to change</h2><dl class="kv"><dt>Page</dt><dd>${T.page}</dd><dt>Element</dt><dd>${T.el}</dd><dt>What we found</dt><dd>${T.found}</dd><dt>How we know</dt><dd>${T.how}</dd></dl></div>
+    <div class="card col"><div class="row wrap between"><h2>Suggested change (a starting point, review before using)</h2>${pill('Not applied to your site','#e5484d')}</div>
+      <div class="diff">${T.diff.map(d=>`<div>${pill(d[0],d[0]==='+'?'#10a85c':'#e5484d')}<code>${esc(d[1])}</code></div>`).join('')}</div><p class="small soft">kae.do never edits or deploys your site.</p></div>
+    <div class="card col"><h2>How to check it works</h2><ol class="steps">${T.checks.map(c=>`<li>${c}</li>`).join('')}</ol></div>`;
+  const D=DESIGN[id];
+  const design=!isA?other:`${designCard(id)}<div class="card col"><h2>Specs for the designer, or for whoever builds it</h2>${S.design[id]?'<p class="small soft">These specs were written for the original design.</p>':''}<dl class="kv">${T.specs.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl></div>`;
+  const role=S.tab==='For design'?'Designer':S.tab==='For engineering'?'Engineer':sol.who;
+  const best=Object.keys(TEAM).find(k=>TEAM[k].r===role);
+  const approval=task?`<div class="card col">${pill('Sent to '+TEAM[task.who].n,'#10a85c')}<p>${esc(taskTitle(task))}</p>${btn('View tasks','nav','tasks','alt')}</div>`
+   :S.role!=='admin'?`<div class="card col">${pill('Waiting for admin approval')}<p class="mid">Only an admin can assign this. Switch “Viewing as” to Danielle.</p></div>`
+   :`<form class="card col" data-form="assign" data-id="${id}">${pill('Waiting for your approval','wait')}<h2>Review before sending</h2>
+      <div><div class="small soft">Will create</div>1 task in kae.do with ${S.tab==='For design'?'the before and after and specs':'the proposal, change notes and prompt'} attached</div>
+      <label class="f">Assignee<select name="who">${Object.entries(TEAM).map(([k,w])=>`<option value="${k}" ${k===best?'selected':''}>${w.n} · ${w.r}</option>`).join('')}</select></label>
+      <label class="f">Due date<input type="date" name="due" required value="2027-01-08"></label>
+      <div class="row wrap"><button class="btn">Approve and send</button>${S.tab==='Overview'?'':btn('Edit with AI','chat',id,'alt').replace('class=','type="button" class=')}</div>
+      <div><div class="small soft">Status sync</div>On. The status updates here when the task moves.</div>
+      <div><div class="small soft">Sent by</div>kae.do on behalf of Danielle</div>
+      <p class="small soft">Direct deployment to your live site is not offered.</p></form>`;
+
+  return head(p.t,p.sum,btn('← All problems','nav','problems','alt'))+
+  `<div class="row wrap">${pill(p.sev+' priority',sevC(p.sev))}${pill(p.kpi+' '+p.now+' → goal '+p.goal)}${pill(p.users+' shoppers affected')}${pill(p.impact,'#e5484d')}</div>
+  <div class="tabs" role="tablist">${['Overview','For design','For engineering'].map(t=>`<button role="tab" aria-selected="${S.tab===t}" class="${S.tab===t?'on':''}" data-act="tab" data-arg="${t}">${t}</button>`).join('')}</div>
+  <div class="sol"><div class="col">${S.tab==='For design'?design:S.tab==='For engineering'?eng+`<div class="card col"><h2>Prompt for your coding tool</h2><div class="box">${esc(prompt)}</div><div>${btn('Copy prompt','copy','','alt sm')}</div></div>`:overview}</div>
+  <div class="col">
+    ${S.tab==='For design'&&isA?`<div class="card col"><h2>Why this design</h2>${D.why.map(w=>`<div class="row" style="align-items:flex-start"><span class="up">✓</span><span>${w}</span></div>`).join('')}
+      <div class="row wrap">${btn('▶ Watch clip','clip',D.clip,'alt sm')}${btn('All evidence','tab','Overview','alt sm')}</div></div>
+    <div class="card col"><span class="small soft">Design effort</span><div class="row">${pill(sol.eff,'#10a85c')}<span>${D.effort}</span></div><p class="small soft">No designer on the team? Skip to “For engineering”.</p></div>`:`    <div class="card col"><h2>Estimate</h2>${[['Effort',sol.eff+' · '+sol.days+(sol.days>1?' days':' day')],['Risk',isA?T.risk:sol.eff==='High'?'Higher · larger change':'Not assessed'],['Confidence',sol.conf]].map(x=>`<div class="row between"><span class="mid">${x[0]}</span>${pill(x[1])}</div>`).join('')}</div>
+    <div class="card col"><h2>Guardrails</h2>${T.guard.map(g=>`<div class="row"><span class="up">✓</span><span class="mid">${g}</span></div>`).join('')}</div>`}
+    <div class="card col"><h2>Notes</h2><textarea data-note="${id}" rows="4" aria-label="Notes on this problem" placeholder="Add context or what done looks like…">${esc(task?task.note:S.notes[id]||'')}</textarea><p class="small soft">Saved as you type and sent with the task.</p></div>
+    ${approval}
+  </div></div>`;
+};
+
+const STAT={todo:['To do','doing','Start work'],doing:['In progress','done','Mark shipped'],done:['Shipped',null,'']};
+V.tasks=()=>{
+  const mine=S.role==='admin'?S.tasks:S.tasks.filter(t=>t.who===S.role);
+  return head('Tasks',S.role==='admin'?'Everything assigned to design and engineering.':'Tasks assigned to '+TEAM[S.role].n+'.')+
+  (mine.length?`<div class="kanban">${Object.entries(STAT).map(([k,v])=>`<section class="lane"><h3>${v[0]} · ${mine.filter(t=>t.status===k).length}</h3>${mine.filter(t=>t.status===k).map(t=>{const w=TEAM[t.who];return `<article class="card col" style="padding:14px;gap:8px">${pill(w.r==='Designer'?'Design':'Engineering',w.c)}<h3>${esc(taskTitle(t))}</h3>${t.pid&&S.design[t.pid]?pill('Design version '+(S.design[t.pid]+1),'brand'):''}${t.note?`<p class="small mid">${esc(t.note)}</p>`:''}<div class="row">${av(t.who)}<span class="small grow">${w.n}<br><span class="soft">Due ${new Date(t.due+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></span></div>${v[1]?btn(v[2],'move',t.id+'|'+v[1],'sm'):btn('See results','nav','results','alt sm')}</article>`}).join('')}</section>`).join('')}</div>`
+  :`<div class="card col" style="align-items:center;padding:40px">${tile('🗒️','#10a85c',1)}<p class="mid">No tasks yet. Choose a solution on a problem, then assign it.</p>${btn('Go to problems','nav','problems')}</div>`);
+};
+
+V.results=()=>{
+  const done=S.tasks.filter(t=>t.status==='done');
+  return head('Results','What changed after each fix shipped.')+(done.length?done.map(t=>{
+    const r=t.result;
+    if(!r) return `<div class="card row wrap">${tile('⏳','#f08a24',1)}<div class="grow"><h2>${esc(taskTitle(t))}</h2><span class="soft">Measuring. Results usually take two weeks.</span></div>${btn('Simulate 2 weeks','measure',t.id,'alt')}</div>`;
+    const a=r.before,b=r.after,series=[0,.04,-.03,.02,0,.2,.48,.67,.84,.95,1].map(f=>+(a+(b-a)*f).toFixed(2));
+    return `<div class="card col"><div class="row wrap between"><h2>${esc(taskTitle(t))}</h2>${pill('Measured','#10a85c')}</div>
+     <div class="three">${[['Before',r.before+r.unit],['After',r.after+r.unit],['Predicted → actual',r.pred+' → '+r.actual]].map((x,i)=>`<div><div class="small soft">${x[0]}</div><div class="big ${i===1?'up':''}" style="font-size:24px">${x[1]}</div></div>`).join('')}</div>
+     <div class="small soft">${r.kpi}</div>${chart(series,'#155dfc',120)}</div>`}).join('')
+    :`<div class="card col" style="align-items:center;padding:40px">${tile('🏁','#0ea5a4',1)}<p class="mid">Results appear once a task is marked shipped.</p>${btn('Go to tasks','nav','tasks')}</div>`);
+};
+
+// ---------- modals ----------
+function modalHTML(){
+  if(!modal) return '';
+  let body='';
+  if(modal.type==='conn'){const a=ANALYTICS.find(x=>x[0]===modal.id);
+    body=`<div class="row">${tile(a[2],a[3],1)}<h2>Connect ${a[1]}</h2></div><p class="mid">kae.do only reads ${a[4].toLowerCase()}. It never changes anything.</p><form data-form="conn" class="col" novalidate><label class="f">${a[5]}<input name="v" placeholder="${a[6]}" autocomplete="off"></label><span class="small down" id="err" role="alert"></span><p class="small soft">Demo connection. Use a made-up value; it is not stored or sent.</p><div class="row"><button class="btn">Connect</button>${btn('Cancel','close','','alt').replace('class=','type="button" class=')}</div></form>`}
+  return `<div class="overlay"><div class="card modal" role="dialog" aria-modal="true">${body}</div></div>`;
+}
+
+// ---------- render ----------
+function render(){
+  if(!S.mode){root.innerHTML=welcome();return}
+  const [page,id]=location.hash.replace(/^#\/?/,'').split('/');
+  const view=V[page]?page:'home';
+  root.innerHTML=shell(view==='problem'?'problems':view,V[view](id))+modalHTML()+agentHTML();
+  save();
+}
+function analyze(){
+  if(busy) return; busy=10; render();
+  const h=setInterval(()=>{busy+=18;if(busy>=100){clearInterval(h);busy=null;S.analyzed=true;toast('Found your top 3 problems');go('home')}else render()},300);
+}
+const start=s=>{S=s;save();go('home')};
+const ACT={
+  startDemo:()=>start(demo()), startReal:()=>start({...blank(),mode:'real'}),
+  exit:()=>{S=blank();save();location.hash='';render()},
+  reset:()=>{if(confirm('Reset this workspace? Connections, recordings and tasks will be removed.'))ACT.exit()},
+  nav:a=>{S.tab='Overview';go(a);window.scrollTo(0,0)}, range:a=>{S.range=a;render()}, filter:a=>{S.filter=a;render()},
+  openConn:a=>{modal={type:'conn',id:a};render();root.querySelector('.modal input').focus()},
+  unconn:a=>{delete S.conn[a];render()}, unsocial:a=>{delete S.social[a];S.filter='All';render()},
+  close:()=>{modal=null;render()}, analyze,
+  rec:a=>{S.rec=+a;render()}, delrec:a=>{S.recs.splice(+a,1);S.rec=0;render()},
+  mark:a=>{const [pc,label]=a.split('|');const v=root.querySelector('video');if(v&&v.duration)v.currentTime=v.duration*pc/100;toast(label)},
+  choose:a=>{const [id,i]=a.split('|');if(S.tasks.some(t=>t.pid===id))return toast('Already assigned. The decision is locked.');S.chosen[id]=+i;render()},
+  version:a=>{const [id,i]=a.split('|');S.design[id]=+i;render()},
+  solution:id=>{if(!S.analyzed)return toast('Run the analysis first to see solutions');S.tab='For design';go('problem/'+id);window.scrollTo(0,0)},
+  tab:a=>{S.tab=a;render();window.scrollTo(0,0)},
+  clip:a=>{const i=S.recs.findIndex(r=>r.name===RECS[a].name);if(i<0)return toast('That sample recording was removed');S.rec=i;go('recordings');window.scrollTo(0,0)},
+  agent:()=>{S.agent=!S.agent;render();root.querySelector('.agent [name=msg]')?.focus()},
+  chat:()=>{S.agent=true;render();root.querySelector('.agent [name=msg]').focus()},
+  ask,
+  seeDesign:a=>{const [id,n]=a.split('|');S.design[id]=+n;S.tab='For design';S.agent=false;go('problem/'+id);window.scrollTo(0,0)},
+  useAI:i=>{const m=S.msgs[+i];S.custom[m.id]=m.sol;S.chosen[m.id]=3;S.tab='Overview';toast('Proposal updated');go('problem/'+m.id)},
+  copy:()=>{const t=root.querySelector('h2+.box').textContent;navigator.clipboard?.writeText(t).then(()=>toast('Prompt copied'),()=>toast('Copy is blocked in this browser'))||toast('Copy is blocked in this browser')},
+  move:a=>{const [id,st]=a.split('|');S.tasks.find(t=>t.id==id).status=st;toast(st==='done'?'Shipped Now measuring':'Work started');render()},
+  measure:a=>{const t=S.tasks.find(x=>x.id==a),p=P(t.pid),s=solsOf(t.pid)[t.sol];
+    const before=parseFloat(p.now),delta=parseFloat(s.lift.replace('−','-')),after=+(before+delta*1.1).toFixed(1);
+    t.result={kpi:p.kpi+' (simulated)',before,after,unit:'%',pred:s.lift.split(' ').slice(0,2).join(' '),actual:(after>before?'+':'−')+Math.abs(after-before).toFixed(1)+' pt'};render()},
+};
+function addFiles(files){
+  const vids=[...files].filter(f=>f.type.startsWith('video/'));
+  if(!vids.length) return toast('Please add video files (MP4, WebM or MOV)');
+  vids.forEach(f=>S.recs.unshift({name:f.name,len:(f.size/1048576).toFixed(1)+' MB',url:URL.createObjectURL(f)}));
+  S.rec=0;toast(vids.length+' recording'+(vids.length>1?'s':'')+' added');render();
+}
+root.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)ACT[a.dataset.act](a.dataset.arg);else if(e.target.classList.contains('overlay'))ACT.close()});
+root.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='role'){S.role=e.target.value;render()}else if(c==='files')addFiles(e.target.files)});
+root.addEventListener('input',e=>{const id=e.target.dataset.note;if(!id)return;S.notes[id]=e.target.value;const t=S.tasks.find(x=>x.pid===id);if(t)t.note=e.target.value;save()});
+root.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
+  if(f.dataset.form==='social'){const v=(d.url||'').trim();if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v))return toast('Enter a page link, like instagram.com/yourbrand');S.social[f.dataset.id]=v;render()}
+  else if(f.dataset.form==='conn'){if(!d.v.trim())return void(document.getElementById('err').textContent='Enter a value to connect.');S.conn[modal.id]=1;modal=null;toast('Connected, read-only (simulated)');render()}
+  else if(f.dataset.form==='agent'){const v=(d.msg||'').trim();if(v)ask(v)}
+  else{const id=f.dataset.id;S.tasks.push({id:Date.now(),pid:id,sol:S.chosen[id]??0,who:d.who,due:d.due,note:(S.notes[id]||'').trim(),status:'todo'});toast('Assigned to '+TEAM[d.who].n);go('tasks')}
+});
+['dragover','dragleave','drop'].forEach(n=>document.addEventListener(n,e=>{
+  if(n!=='dragleave')e.preventDefault();
+  const z=e.target.closest&&e.target.closest('[data-drop]');if(!z)return;
+  z.classList.toggle('over',n==='dragover');if(n==='drop')addFiles(e.dataTransfer.files);
+}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modal)ACT.close();else if(S.agent)ACT.agent()}});
+window.addEventListener('hashchange',()=>{modal=null;render()});
+render();
+})();
+</script>
 </body>
 </html>
