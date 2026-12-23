@@ -552,7 +552,7 @@ const probRow=(p,i)=>`<button class="prow" data-act="nav" data-arg="problem/${p.
   <span class="small"><span class="soft">${p.kpi}</span><br>${p.now} → <span class="mark">${p.goal}</span></span>
   <span class="row wrap">${pill(p.sev,sevC(p.sev))}<span class="small mid">${p.impact}</span></span></button>`;
 
-const needData=()=>real()?`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>Add your files</h2><p class="mid">Claude reads them and finds the top problems.</p>${jobBox()}${btn('Add files','nav','connect')}</div>`:`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>${hasData()?'Ready when you are':'Nothing to look at yet'}</h2>
+const needData=()=>real()&&S.role!=='admin'?`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>Nothing to show yet</h2><p class="mid">Your admin has not run an analysis.</p></div>`:real()?`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>Add your files</h2><p class="mid">Claude reads them and finds the top problems.</p>${jobBox()}${btn('Add files','nav','connect')}</div>`:`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>${hasData()?'Ready when you are':'Nothing to look at yet'}</h2>
   <p class="mid">${hasData()?'Run an analysis to find your top 3 problems.':'Connect analytics, add a social page or upload a recording first.'}</p>
   ${busy?`<div style="width:240px" class="bar"><i style="width:${busy}%"></i></div><span class="small soft">Looking for friction…</span>`:hasData()?btn('Find my problems','analyze'):btn('Connect analytics','nav','connect')}</div>`;
 
@@ -724,7 +724,7 @@ V.studio=id=>{
   const role=tab==='For design'?'Designer':'Engineer';
   const best=Object.keys(TEAM).find(k=>TEAM[k].r===role);
   const approval=task?`<div class="card col">${pill('Sent to '+TEAM[task.who].n,'#10a85c')}<p>${esc(taskTitle(task))}</p>${btn('View tasks','nav','tasks','alt')}</div>`
-   :S.role!=='admin'?`<div class="card col">${pill('Waiting for admin approval')}<p class="mid">Only an admin can assign this. Switch “Viewing as” to Jonah.</p></div>`
+   :S.role!=='admin'?`<div class="card col">${pill('Waiting for admin approval')}<p class="mid">Only an admin can assign this.${real()?'':' Switch “Viewing as” to Jonah.'}</p></div>`
    :`<form class="card col" data-form="assign" data-id="${id}">${pill('Waiting for your approval','wait')}<h2>Review before sending</h2>
       <div><div class="small soft">Will create</div>1 task in kae.do with ${tab==='For design'?'the before and after and specs':'the proposal, change notes and prompt'} attached</div>
       <label class="f">Assignee<select name="who">${Object.entries(TEAM).map(([k,w])=>`<option value="${k}" ${k===best?'selected':''}>${w.n} · ${w.r}</option>`).join('')}</select></label>
@@ -925,13 +925,14 @@ const obTabs=(list,name,done)=>{const o=S.ob,on=list.includes(o.tab)?o.tab:list[
   return [on,`<div class="tabs">${list.map(v=>`<button type="button" class="${v===on?'on':''}" data-act="obTab" data-arg="${esc(v)}">${done(v)?'✓ ':''}${esc(name(v))}</button>`).join('')}</div>`]};
 
 const OB={
-  signin:()=>{const o=S.ob;return `<h1>${o.create?'Create your workspace':'Sign in to kae.do'}</h1><p class="ob-sub">Use your work email to continue.</p>
+  signin:()=>{const o=S.ob;return `<h1>${o.create?(ACCOUNTS?'Create your account':'Create your workspace'):'Sign in to kae.do'}</h1><p class="ob-sub">Use your work email to continue.</p>
     ${obField('Work email','email',o.email,'name@company.com','email','We will never share your email.')}${obMain()}<p class="ob-sub">or</p>${obAlt('Continue with Google','obGoogle')}
-    ${obLink(o.create?'Already have a workspace? Sign in':'New to kae.do? Create a workspace','obMode')}`},
+    ${obLink(o.create?(ACCOUNTS?'Already have an account? Sign in':'Already have a workspace? Sign in'):(ACCOUNTS?'New here? Create an account':'New to kae.do? Create a workspace'),'obMode')}`},
   password:()=>{const o=S.ob;return `<h1>${o.create?'Create your password':'Welcome back, '+esc(obName())}</h1>
     <div class="ob-email"><span>${esc(o.email)}</span>${obLink('Change','obGo','signin')}</div>
-    <label class="ob-field"><b>Password</b><input type="password" name="password" autocomplete="off"><span class="ob-help">Prototype: do not use a real password. It is not checked or saved.</span></label>
-    ${o.create?'':obLink('Forgot your password?','obSoon','Password reset')}${obMain(o.create?'Create account':'Sign in')}`},
+    <label class="ob-field"><b>Password</b><input type="password" name="password" autocomplete="${o.create?'new-password':'current-password'}"><span class="ob-help">${!ACCOUNTS?'Prototype: do not use a real password. It is not checked or saved.':o.create?'8 characters or more. Use one you do not use anywhere else.':''}</span></label>
+    ${ACCOUNTS&&o.create?`${NEEDS_CODE?'<label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">The shared password from your admin.</span></label>':''}<label class="ob-field"><b>Your job</b><select name="jobrole"><option>Designer</option><option>Engineer</option><option>Viewer</option></select><span class="ob-help">The first account becomes the admin.</span></label>`:''}
+    ${o.create||ACCOUNTS?'':obLink('Forgot your password?','obSoon','Password reset')}${obMain(o.create?'Create account':'Sign in')}`},
   website:()=>{const o=S.ob;return `<h1>Add your website</h1><p class="ob-sub">We start with your public pages. Nothing needs to be installed.</p>
     ${obField('Website address','website',o.website,'https://www.hearthandco.com','url')}
     <div class="ob-agree"><input type="checkbox" id="agree" data-change="obAgree" ${o.agree?'checked':''}><label for="agree">I agree to the </label>${obLink('Terms','obSoon','The Terms page')}<span>and the</span>${obLink('Privacy Policy','obSoon','The Privacy Policy')}</div>${obMain()}`},
@@ -1023,8 +1024,7 @@ const DEMO={PROBLEMS,TEAM,TECH,DESIGN,OPT,ALT,IMPACT};
 const real=()=>S.mode==='real';
 // the copy on Render has no program behind it, so it talks to the one on gaji
 const SERVER=location.hostname==='iffath-new.onrender.com'?'https://gaji.tail1694be.ts.net:8443':'';
-let FILES=[], JOB=null, PW='', NEEDS_PW=false;  // chosen files and the password stay in this window only
-if(location.protocol.startsWith('http')) fetch(SERVER+'/api/status').then(r=>r.json()).then(s=>{NEEDS_PW=!!s.password;if(NEEDS_PW)render()}).catch(()=>{});
+let FILES=[], JOB=null;  // chosen files stay in this window only
 const clean=v=>typeof v==='string'?v.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”'):Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,clean(x)])):v;
 const rows=list=>list.map(r=>[r.label,r.text||'—',r.kind==='button'?'cta':r.kind==='new'?'new':r.kind==='missing'?'miss':'',r.kind==='new'?'New':r.kind==='missing'?'Missing':undefined]);
 // swap the sample data for your findings (or put it back for the demo)
@@ -1075,13 +1075,12 @@ async function analyseReal(){
   if(JOB?.running) return;
   if(location.protocol==='file:') return toast('Open kae.do with “Start kae.do” so it can reach Claude.');
   if(!FILES.length){go('connect');return toast('Add your files first')}
-  if(NEEDS_PW&&!PW){go('connect');return toast('Enter the password first')}
   JOB={running:true,note:'Preparing your files…'};render();
   try{
     const files=[];
     for(const f of FILES) if(video.test(f.name)) files.push(...await frames(f)); else files.push({name:f.name,data:await b64(f)});
     if(!files.length) throw new Error('Those recordings could not be opened in this browser. Try MP4 (H.264) or add screenshots.');
-    const start=await api('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Password':PW.replace(/[^\x20-\x7e]/g,'?')},body:JSON.stringify({files,company:S.company||'',website:S.website||'',goal:S.goalText||''})});
+    const start=await api('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Session':SESSION?.token||''},body:JSON.stringify({files,company:S.company||'',website:S.website||'',goal:S.goalText||''})});
     const began=Date.now(), mine=S;
     let job;
     do{JOB.note='Claude is reading your files… '+Math.round((Date.now()-began)/1000)+'s. This usually takes a few minutes.';
@@ -1090,8 +1089,7 @@ async function analyseReal(){
     }while(job.status==='running');
     if(job.status!=='done') throw new Error(job.error);
     if(S!==mine){JOB=null;return}  // signed out or switched workspace meanwhile
-    Object.assign(S,{findings:clean(job.result),analyzed:true,chosen:{},notes:{},design:{},made:{},custom:{},tasks:[],studio:null,updated:Date.now()});
-    JOB=null;useData();
+    JOB=null;VER=null;await sync(true);
     toast(PROBLEMS.length?'Found '+PROBLEMS.length+' problem'+(PROBLEMS.length>1?'s':''):'Nothing clear enough in these files yet');
     go('home');
   }catch(e){JOB={error:e.message};render()}
@@ -1107,15 +1105,13 @@ function ownSources(){
     ${FILES.map((f,i)=>`<div class="line"><span class="grow">${esc(f.name)}</span><span class="small soft">${size(f)}${video.test(f.name)?' · still frames are sent':''}</span>${btn('✕','rmOwn',i,'alt sm')}</div>`).join('')}
     <label class="f">What are you trying to improve? <span class="soft">(optional)</span><textarea rows="2" data-goal placeholder="Example: more people finishing checkout on phones">${esc(S.goalText||'')}</textarea></label>
     <p class="small soft">Your files are sent to Claude to be analyzed, then deleted once the analysis finishes. Remove anything private about your customers first.</p>
-    ${NEEDS_PW?`<label class="f">Password<input type="password" data-pw value="${esc(PW).replace(/"/g,'&quot;')}" autocomplete="off"></label>`:''}
-    ${jobBox()}<div>${JOB?.running?'':`<button class="btn" data-act="analyze" ${FILES.length?'':'disabled'}>Find my problems</button>`}</div></section>
+    ${jobBox()}<div>${S.role!=='admin'?'<span class="small soft">Only your admin can run an analysis.</span>':JOB?.running?'':`<button class="btn" data-act="analyze" ${FILES.length?'':'disabled'}>Find my problems</button>`}</div></section>
   ${last.length?`<section class="card panel"><h2>Read in the last analysis</h2><div>${last.map(f=>`<div class="line"><span class="grow"><b>${f.name.replace(/^files\/\d+-/,'')}</b><br><span class="small soft">${f.note}</span></span>${pill(f.status,f.status==='Read'?'#10a85c':'#e5484d')}</div>`).join('')}</div></section>`:''}`;
 }
 const ownNumbers=()=>{const f=S.findings;return f?`<section class="card panel"><h2>What your files show</h2><p class="mid">${f.summary}</p>${f.metrics.length?`<div style="overflow-x:auto"><table><tr><th>Number</th><th>Value</th><th>Period</th><th>From</th></tr>${f.metrics.slice(0,12).map(m=>`<tr><td>${m.name}</td><td><b>${m.value}</b></td><td>${m.period}</td><td class="small soft">${m.source.replace(/files\/\d+-/g,'')}</td></tr>`).join('')}</table></div>`:''}</section>`:''};
 const ownQuotes=()=>`<div class="card col"><h2>What customers say</h2>${(S.findings?.quotes||[]).slice(0,6).map(q=>`<div class="line">${tile('💬','#2f6bff')}<div class="grow">“${q.text}”<div class="small soft">${q.source.replace(/files\/\d+-/g,'')}</div></div>${pill(q.mood)}</div>`).join('')||'<p class="mid">No customer comments in your files yet.</p>'}</div>`;
 const ownEng=(id,n)=>{const t=TECH[id][n]||TECH[id][0],list=(a,c)=>a.map(x=>`<div class="row"><span class="up">${c}</span><span>${x}</span></div>`).join('');
   return `<div class="card col"><h2>Where to change</h2><p>${t.where}</p></div><div class="card col"><h2>What to change</h2>${list(t.changes,'•')}<p class="small soft">A starting point to review. kae.do never edits or deploys your site.</p></div><div class="card col"><h2>How to check it works</h2><ol class="steps">${t.checks.map(c=>`<li>${c}</li>`).join('')}</ol></div>`};
-root.addEventListener('input',e=>{if(e.target.dataset.pw!==undefined)PW=e.target.value});
 root.addEventListener('change',e=>{if(e.target.dataset.change==='own')addOwn(e.target.files)});
 root.addEventListener('input',e=>{if(e.target.dataset.goal!==undefined){S.goalText=e.target.value;save()}});
 root.addEventListener('dragover',e=>{if(real()&&e.target.closest?.('[data-drop]'))e.preventDefault()});
@@ -1124,7 +1120,8 @@ root.addEventListener('drop',e=>{if(real()&&e.target.closest?.('[data-drop]')){e
 // ---------- render ----------
 function render(){
   seedDocs();
-  if(S.mode==='real') S.role='admin';
+  if(ACCOUNTS&&S.mode==='real'&&!SESSION&&!S.ob){S.out=true;S.ob=obNew()}
+  if(S.mode==='real'){const i=S.people.findIndex(p=>p.email&&p.email===SESSION?.user.email);S.role=i<0||S.people[i].role==='Admin'?'admin':'p'+i}
   useData();
   if((!S.mode||S.out)&&!S.ob) S.ob=obNew();
   if(S.ob){root.innerHTML=obView()+modalHTML();save();return}
@@ -1231,7 +1228,7 @@ root.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;if(!S.ob)
   else if(c==='obFiles'){const k=t.dataset.key;S.ob.files[k]=[...new Set([...(S.ob.files[k]||[]),...[...t.files].map(f=>f.name)])];render()}
   else if(t.dataset.link)render()});
 root.addEventListener('keydown',e=>{if(S.ob&&e.key==='Enter'&&e.target.matches('[data-ob-team]')){e.preventDefault();ACT.obAddTeam()}});
-root.addEventListener('submit',e=>{if(S.ob&&e.target.dataset.form==='ob'){e.preventDefault();obSubmit[S.ob.step]?.(Object.fromEntries(new FormData(e.target)))}});
+root.addEventListener('submit',e=>{if(S.ob&&e.target.dataset.form==='ob'){e.preventDefault();e.stopImmediatePropagation();const d=Object.fromEntries(new FormData(e.target));if(ACCOUNTS&&S.ob.step==='password')return enter(d);if(S.ob.step==='gjoin')return withGoogle({credential:GCRED,code:d.code,role:d.jobrole});obSubmit[S.ob.step]?.(d)}});
 root.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
   if(f.dataset.form==='wiz'){const w=S.wiz;
@@ -1267,6 +1264,100 @@ root.addEventListener('drop',e=>{const c=e.target.closest?.('[data-card]');if(c&
 root.addEventListener('dragend',()=>{dragging=null;root.querySelectorAll('.slot.over').forEach(x=>x.classList.remove('over'))});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.bell)ACT.bell();else if(modal)ACT.close();else if(S.agent)ACT.agent()}});
 window.addEventListener('hashchange',()=>{modal=null;render();const to=location.hash.slice(2);if(to==='social'||to==='recordings')document.getElementById('src-'+to)?.scrollIntoView()});
+// ---------- accounts and the shared workspace ----------
+const SKEY='kaedo-session';
+let ACCOUNTS=false, NEEDS_CODE=false, VER=null, SESSION=null;
+try{SESSION=JSON.parse(localStorage.getItem(SKEY))}catch(e){}
+const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+async function call(path,body){
+  const headers={'X-Kaedo':'1','Content-Type':'application/json'};
+  if(SESSION) headers['X-Kaedo-Session']=SESSION.token;
+  const r=await fetch(SERVER+path,body===undefined?{headers}:{method:'POST',headers,body:JSON.stringify(body)}), j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.error||'The kae.do server did not answer (code '+r.status+').');e.status=r.status;throw e}
+  return j;
+}
+function forget(){SESSION=null;VER=null;FILES=[];JOB=null;localStorage.removeItem(SKEY);S={...blank(),mode:'real',out:true,kept:S.kept};S.ob=obNew();location.hash='';render()}
+// copy the shared workspace from the server into this browser
+function apply(v,force){
+  if(!SESSION||S.mode!=='real'||S.ob||(v.version===VER&&!force)) return;
+  VER=v.version;
+  const d=v.data, idx=e=>v.members.findIndex(m=>m.email===e);
+  SESSION.user=v.user;localStorage.setItem(SKEY,JSON.stringify(SESSION));
+  S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:'',role:m.role,team:0,status:'Active'}));
+  Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,notes:clean(d.notes),
+    tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});
+  if(!typing()) render(); else save();
+}
+async function sync(force){
+  if(!ACCOUNTS||!SESSION||S.mode!=='real'||S.ob) return;
+  try{apply(await call('/api/workspace'),force)}catch(e){if(e.status===401){forget();toast(e.message)}}
+}
+async function send(change){
+  if(!SESSION||S.mode!=='real') return;
+  try{const v=await call('/api/workspace',change);if(change.op==='note'){VER=v.version}else apply(v,true)}
+  catch(e){toast(e.message);if(e.status===401)forget();else sync(true)}
+}
+async function arrived(r){
+  SESSION={token:r.token,user:r.user};localStorage.setItem(SKEY,JSON.stringify(SESSION));VER=null;
+  if(r.created&&r.user.role==='Admin'){S.ob.email=r.user.email;obTo('welcome')}
+  else{S={...blank(),mode:'real',email:r.user.email,kept:S.kept};save();go('home');await sync(true);toast('Signed in as '+r.user.name)}
+}
+let entering=false;
+async function enter(d){
+  if(entering) return; entering=true;
+  const create=S.ob.create;
+  try{
+    const r=await call(create?'/api/signup':'/api/signin',{email:S.ob.email,password:d.password||'',code:d.code||'',role:d.jobrole});
+    await arrived(r);
+  }catch(e){toast(e.message)}
+  entering=false;
+}
+const oldFinish=obFinish;
+obFinish=function(){
+  if(!ACCOUNTS) return oldFinish();
+  if(!SESSION){S.ob=obNew();return render()}
+  oldFinish();send({op:'company',text:S.company||''});
+};
+ACT.obFinish=obFinish;
+const demoGoogle=ACT.obGoogle, demoSignOut=ACT.signOut, demoMove=ACT.move, demoChoose=ACT.choose, demoAdd=ACT.addPerson, demoRm=ACT.rmPerson;
+const shared=()=>ACCOUNTS&&S.mode==='real';
+ACT.obGoogle=()=>ACCOUNTS?toast('Google sign-in is not set up yet. Use your email and a password.'):demoGoogle();
+// real Google sign-in, shown only once the server has a Google Client ID
+let GOOGLE=false, GCRED=null;
+function loadGoogle(id){
+  const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+  sc.onload=()=>{google.accounts.id.initialize({client_id:id,callback:r=>withGoogle({credential:r.credential})});GOOGLE=true;render()};
+  document.head.appendChild(sc);
+}
+function googleButton(){
+  const old=GOOGLE&&S.ob?.step==='signin'&&root.querySelector('[data-act=obGoogle]');if(!old) return;
+  const box=document.createElement('div');box.style.cssText='display:flex;justify-content:center';old.replaceWith(box);
+  google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',width:Math.min(360,box.clientWidth||360)});
+}
+const plainRender=render;
+render=function(){plainRender();googleButton()};
+async function withGoogle(d){
+  if(!S.ob) return;
+  try{
+    const r=await call('/api/google',d);
+    if(r.needsCode){GCRED=d.credential;S.ob.email=r.email;return obTo('gjoin')}
+    GCRED=null;await arrived(r);
+  }catch(e){toast(e.message)}
+}
+OB.gjoin=()=>`<h1>Join your team</h1><p class="ob-sub">${esc(S.ob.email)}</p><label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">The shared password from your admin.</span></label><label class="ob-field"><b>Your job</b><select name="jobrole"><option>Designer</option><option>Engineer</option><option>Viewer</option></select><span class="ob-help">The first account becomes the admin.</span></label>${obMain('Join')}${obLink('Back','obGo','signin')}`;
+ACT.signOut=()=>{if(!shared()) return demoSignOut();call('/api/signout',{}).catch(()=>{});forget()};
+ACT.choose=a=>{demoChoose(a);const [pid,i]=a.split('|');if(shared())send({op:'choose',pid,sol:+i})};
+ACT.move=a=>{demoMove(a);const [id,status]=a.split('|');if(shared())send({op:'status',id:+id,status})};
+ACT.addPerson=()=>shared()?toast('Send them the link and the team password. They create their own account.'):demoAdd();
+ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');if(confirm('Remove '+p.name+'? Their tasks are removed too.'))send({op:'remove',email:p.email})};
+root.addEventListener('change',e=>{if(shared()&&e.target.dataset.change==='pick')send({op:'choose',pid:e.target.dataset.id,sol:+e.target.value})});
+let noteTimer;
+root.addEventListener('input',e=>{const pid=e.target.dataset.note;if(!pid||!shared())return;const text=e.target.value;clearTimeout(noteTimer);noteTimer=setTimeout(()=>send({op:'note',pid,text}),800)});
+root.addEventListener('submit',e=>{const f=e.target;if(!shared()||f.dataset.form!=='assign')return;
+  const d=Object.fromEntries(new FormData(f)), pid=f.dataset.id;send({op:'assign',pid,sol:S.chosen[pid]??0,who:S.people[+d.who.slice(1)].email,due:d.due})});
+if(location.protocol.startsWith('http')) fetch(SERVER+'/api/status').then(r=>r.json()).then(s=>{if(!s.accounts)return;ACCOUNTS=true;NEEDS_CODE=!!s.code;if(s.google)loadGoogle(s.google);render();sync(true)}).catch(()=>{});
+setInterval(()=>{if(!typing()&&!modal&&!S.wiz&&!S.editHome&&!JOB?.running&&!document.hidden)sync()},8000);
+
 render();
 })();
 </script>
