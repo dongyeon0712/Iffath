@@ -1183,8 +1183,8 @@ function gaCard(){
   const action=!admin?'<span class="small soft">Only the admin can change this.</span>':on?btn('Disconnect','gaOff','','alt sm'):GA?.configured?btn('Connect','gaOn','','sm'):'';
   return `<section class="card panel col"><div class="row between wrap"><h2>Google Analytics</h2>${gaReady()?pill('✓ Connected','#10a85c'):''}</div><p class="small soft">${note}</p>${pick}<div>${action}</div></section>`;
 }
-// the server takes 45 MB per analysis; videos are left out of the sum because only still frames are sent
-const LIMIT=45*1048576;
+// the server takes 150 MB per analysis; videos are left out of the sum because only still frames are sent
+const LIMIT=150*1048576;
 const sendSize=list=>list.reduce((n,f)=>n+(video.test(f.name)?0:f.size),0);
 function tooBig(){  // the largest files that would have to go so the rest fit
   const out=[];let total=sendSize(FILES);
@@ -1194,7 +1194,7 @@ function tooBig(){  // the largest files that would have to go so the rest fit
 function sizeWarning(){
   const big=tooBig();if(!big.length) return '';
   const mb=n=>(n/1048576).toFixed(1)+' MB';
-  return `<div class="joberr col" role="alert"><span>Your files add up to ${mb(sendSize(FILES))}. The limit is 45 MB. Remove ${big.length===1?'this file':'these '+big.length+' files'} to fit:</span><span>${big.slice(0,8).map(f=>`${esc(f.name)} (${mb(f.size)})`).join('<br>')}${big.length>8?'<br>and '+(big.length-8)+' more':''}</span><div><button class="btn sm" data-act="trimOwn">Remove ${big.length===1?'it':'them'}</button></div></div>`;
+  return `<div class="joberr col" role="alert"><span>Your files add up to ${mb(sendSize(FILES))}. The limit is 150 MB. Remove ${big.length===1?'this file':'these '+big.length+' files'} to fit:</span><span>${big.slice(0,8).map(f=>`${esc(f.name)} (${mb(f.size)})`).join('<br>')}${big.length>8?'<br>and '+(big.length-8)+' more':''}</span><div><button class="btn sm" data-act="trimOwn">Remove ${big.length===1?'it':'them'}</button></div></div>`;
 }
 function ownSources(){
   const size=f=>f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB';
