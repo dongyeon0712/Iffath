@@ -49,7 +49,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:80
 .big{font-size:30px;font-weight:900;line-height:1.1}
 .up{color:var(--green)}.down{color:var(--red)}
 .opt{display:flex;flex-direction:column;gap:10px}.opt.on{border:2px solid var(--blue);background:#f8faff}
-table{width:100%;border-collapse:collapse}th,td{padding:10px;border-top:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:12px;color:var(--soft)}
+table{width:100%;border-collapse:collapse}th,td{padding:10px;border-top:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:12px;color:var(--soft);border-top:0}
 .drop{border:2px dashed #b9c6ee;border-radius:18px;padding:26px;text-align:center;background:#f4f7ff;display:flex;flex-direction:column;align-items:center;gap:8px}.drop.over{border-color:var(--blue);background:#e8efff}
 .screen{position:relative;aspect-ratio:16/10;background:#fbf6f1;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 .screen video{width:100%;height:100%;object-fit:contain;background:#000}
@@ -167,6 +167,39 @@ aside{background:#fff}.logo{color:var(--ink)}
 main{padding-bottom:96px}
 .fix{display:flex;flex-wrap:wrap;gap:12px;align-items:center;width:100%;padding:14px;border-radius:8px;border:1.5px solid var(--blue);background:#eff6ff}
 .fix .grow{min-width:200px}.fix:hover{background:#dbeafe}
+.sw{width:36px;height:20px;border-radius:999px;background:#cbd1db;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw[aria-checked="true"]{background:var(--blue)}.sw[aria-checked="true"]::after{left:18px}
+.steps-bar{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--soft)}.steps-bar .on{color:var(--blue);font-weight:600}
+.pick{border:1px solid var(--line);border-radius:8px;padding:14px;background:#fff}.pick.on{border:1.5px solid var(--blue);background:#eff6ff}
+td select{width:auto}
+.sugg{border-collapse:separate;border-spacing:0}
+.sugg .rec{background:#eff6ff;border-left:2px solid var(--blue);border-right:2px solid var(--blue)}
+.sugg thead .rec{border-top:2px solid var(--blue);border-radius:10px 10px 0 0;color:var(--blue);font-size:13px}
+.sugg tbody tr:last-child .rec{border-bottom:2px solid var(--blue);border-radius:0 0 10px 10px;padding-bottom:12px}
+.sugg tbody .rec{font-weight:600}
+.recbadge{display:inline-block;background:var(--blue);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;margin-bottom:6px}
+.opt{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.opt:hover{background:#f8fafc}.opt input{width:18px;height:18px;flex:none;margin-top:3px;accent-color:var(--blue)}
+.opt.best{border:2px solid var(--blue);background:#eff6ff}.opt.on{box-shadow:0 0 0 3px #bfd4fe;border-color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.opts .opt{flex-direction:column;gap:10px}
+@media(max-width:900px){.opts{grid-template-columns:1fr}}
+.badge{background:#e5484d;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700}
+.notes{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,100%);max-height:420px;overflow:auto;z-index:20;box-shadow:0 12px 32px rgba(16,24,40,.16);text-align:left}
+.kpibar{padding:0 0 18px;border-bottom:1px solid var(--line);margin-top:-6px}
+.stats{border-bottom:0;padding-bottom:0}
+.kpibar>button{border-top:1px solid var(--line);padding-top:14px;text-align:left}
+.panel{display:flex;flex-direction:column;gap:18px;padding:22px 24px}
+.panel>h2,.panel>.row>h2{font-size:18px}
+.panel .kpibar{border-bottom:0;padding-bottom:0}
+.panel .plist>.prow:last-child{border-bottom:0;padding-bottom:4px}
+.homegrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;align-items:start}
+.slot{min-width:0;display:flex;flex-direction:column;gap:8px}.s5{grid-column:span 5}.s3{grid-column:span 3}.s2{grid-column:span 2}
+.editing>.slot{border:2px dashed #bfd4fe;border-radius:12px;padding:10px;cursor:grab}.editing>.slot.over{border-color:var(--blue);background:#eff6ff}
+.editing>.slot>:not(.movebar){pointer-events:none}.movebar{font-weight:600}
+@media(max-width:900px){.homegrid>.slot{grid-column:span 5}}
 </style>
 </head>
 <body>
@@ -176,12 +209,36 @@ main{padding-bottom:96px}
 (() => {
 // ---------- icons ----------
 const I={
- home:'M3 11l9-7 9 7M5 10v10h14V10',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',chat:'M4 5h16v11H9l-5 4z',
+ home:'M3 11l9-7 9 7M5 10v10h14V10',studio:'M4 20l4-1 11-11-3-3L5 16zM13 7l3 3',gear:'M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2M14 4v4M6 10v4M14 16v4',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',chat:'M4 5h16v11H9l-5 4z',
  video:'M3 6h12v12H3zM15 10l6-3v10l-6-3',list:'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',check:'M4 4h16v16H4zM8 12l3 3 5-6',
  chart:'M4 4v16h16M8 15l4-4 3 2 5-6',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',dot:'M12 9a3 3 0 100 6 3 3 0 000-6z',play:'M7 5l12 7-12 7z'
 };
-const EMOJI={'🏠':'home','🔌':'plug','👂':'chat','💬':'chat','📸':'chat','🎥':'video','🎬':'video','🎞️':'video','▶️':'play','🧩':'list','🗒️':'list','✅':'check','🏆':'chart','🏁':'chart','📊':'chart','📈':'chart','🔍':'search'};
+const EMOJI={'🎨':'studio','⚙️':'gear','🏠':'home','🔌':'plug','👂':'chat','💬':'chat','🛍️':'chart','🧪':'chart','📸':'chat','🎥':'video','🎬':'video','🎞️':'video','▶️':'play','🧩':'list','🗒️':'list','✅':'check','🏆':'chart','🏁':'chart','📊':'chart','📈':'chart','🔍':'search'};
 const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${I[n]||I.dot}"/></svg>`;
+// ---------- from "How to USE.docx" (invented data pack for Hearth and Co.) ----------
+const KPIS=[ // name, owner, 2024, 2025, 2026 to Dec 21, target end of 2027
+ ['Online revenue per visit','Jonah Whitfield','$0.98','$1.00','$1.03','$1.25'],
+ ['Online conversion rate','Jonah Whitfield','2.11%','2.09%','2.12%','2.5%'],
+ ['Phone conversion rate','Danielle Okafor','1.53%','1.55%','1.62%','2.1%'],
+ ['Checkout completion','Danielle Okafor','45.5%','45.5%','47.1%','52%'],
+ ['Average order value','Grace Nwosu','$46.40','$47.97','$48.28','$52'],
+ ['Orders at $49 or more','Grace Nwosu','40.5%','41.0%','43.3%','50%'],
+ ['Orders from repeat customers','Sam Reyes','30.4%','31.0%','32.5%','36%'],
+ ['Orders from Hearth Club members','Sam Reyes','41.5%','44.0%','46.6%','52%'],
+ ['Searches with no results','Danielle Okafor','15.7%','16.0%','11.9%','5%'],
+ ['Online return rate','Grace Nwosu','6.4%','6.5%','6.3%','5.5%'],
+ ['Mobile category page load','Victor Chen','4.2 s','4.1 s','3.7 s','2.5 s'],
+];
+const CHANGES=[['Sep 15, 2026','Hearth Club app pilot launches on iOS (Android Oct 6)','App reviews begin'],
+ ['Aug 17, 2026','Search synonyms added','No-result searches fall from about 16% to 10%'],
+ ['Jul 1, 2026','Hearth Club points reminder emails start','Club share of orders rises'],
+ ['Jun to Jul 2026','Image CDN and lazy loading','Mobile category load falls from 4.1 to about 3.4 s'],
+ ['Jun 9, 2026','Free-shipping progress bar in cart','More orders of $49 or more'],
+ ['Mar 2026','New VP of Digital joins','Phone conversion climbs from April']];
+const COVERAGE={ga:'6 tables · Jan 2024 to Dec 21, 2026',shopify:'9 tables · Jan 2024 to Dec 21, 2026',
+ ig:'776 posts · 174,728 comments',yt:'382 videos · 11,094 comments',as:'612 reviews · since Sep 15, 2026',ps:'198 reviews · since Oct 6, 2026'};
+const GAPS=[['Google Analytics sees fewer orders than Shopify','684,664 vs 815,000 (84%)'],['Mobile add to cart fires twice','Step inflated by 12%'],['Search terms are not tracked in Google Analytics','Use Shopify Search & Discovery'],['“Returning customer” has two meanings','Shopify 55% vs company KPI 31%']];
+
 // ---------- catalog ----------
 const ANALYTICS = [
   ['ga','Google Analytics','📊','#f08a24','Visits, funnels and drop-off','Property ID','G-XXXXXXXXXX'],
@@ -209,30 +266,30 @@ const MENTIONS = [
   ['as','Beautiful app, ordering was easy.','Style','pos'],
 ];
 const TEAM = {
-  maya:{n:'Maya Chen',r:'Designer',c:'#ec4899'}, leo:{n:'Leo Park',r:'Designer',c:'#8b5cf6'},
-  raj:{n:'Raj Patel',r:'Engineer',c:'#2f6bff'}, sam:{n:'Sam Rivera',r:'Engineer',c:'#0ea5a4'},
+  maya:{n:'Hannah Lindqvist',r:'Designer',c:'#ec4899'},
+  raj:{n:'Victor Chen',r:'Engineer',c:'#2f6bff'},
 };
 const PROBLEMS = [
- {id:'size',t:'Product pages do not show dimensions',e:'📏',c:'#2a2925',sev:'High',kpi:'Return rate',now:'6.5%',goal:'5.5%',impact:'$38K a month in returns',users:'1,240',
+ {id:'size',t:'Product pages do not show dimensions',e:'📏',c:'#2a2925',sev:'High',kpi:'Return rate',now:'6.3%',goal:'5.5%',impact:'43% of returned value: “different from expected”',users:'',
   sum:'Shoppers cannot tell if a shower curtain or caddy will fit.',
-  funnel:[['Product page viewed',100],['Scrolled to details',61],['Added to cart',19],['Kept after delivery',12]],
-  evidence:[['🎥','Recording','14 shoppers zoomed photos, then left','clip 00:42'],['📊','Analytics','38 of 120 product pages show no dimensions','website scan'],['💬','Play Store','“Size was not clear before buying.”','4.2 ★ reviews'],['📸','Instagram','“Will it fit a 72 inch rod?”','asked 86 times']],
+  funnel:[],
+  evidence:[['📊','Shopify returns','43% of returned value says “different from expected”','2025'],['📊','Shopify','Online return rate is 6.3%, target 5.5%','2026 to Dec 21'],['💬','Instagram and YouTube','About 8% of comments ask about size','data pack'],['🎥','Recording','Shopper zoomed the photo 4 times, then left','illustrative, not in your file']],
   causes:[['Dimensions missing from the product template',70],['Details are hidden in a collapsed tab',20],['Photos give no sense of scale',10]],
   sols:[{t:'Show a size line under the product name',lift:'−0.8 pt returns',days:3,eff:'Low',cost:'$',conf:'High',pro:'Fast, visible before add to cart',con:'Needs size data for 38 products',who:'Engineer'},
         {t:'Add a size guide with scale photos',lift:'−1.1 pt returns',days:10,eff:'Medium',cost:'$$',conf:'Medium',pro:'Answers “will it fit” visually',con:'Needs a photo shoot',who:'Designer'},
         {t:'“Will it fit?” calculator',lift:'−1.3 pt returns',days:25,eff:'High',cost:'$$$',conf:'Low',pro:'Most personal answer',con:'Slow to build, untested',who:'Engineer'}]},
- {id:'gift',t:'Gift wrap and delivery date show up too late',e:'🎁',c:'#2a2925',sev:'High',kpi:'Checkout completion',now:'46%',goal:'55%',impact:'$29K a month in lost orders',users:'2,080',
+ {id:'gift',t:'Gift wrap and delivery date show up too late',e:'🎁',c:'#2a2925',sev:'High',kpi:'Checkout completion',now:'47.1%',goal:'52%',impact:'52.9% of started checkouts do not finish',users:'',
   sum:'They only appear on the last step of checkout.',
-  funnel:[['Cart',100],['Shipping',78],['Payment',63],['Order placed',46]],
-  evidence:[['🎥','Recording','Shoppers go back from payment to look for delivery date','clip 01:18'],['📊','Shopify','17% leave on the last checkout step','last 30 days'],['💬','TikTok','“Gift wrap option?? Found it way too late.”','212 likes'],['💬','App Store','“Only saw the delivery date at the end.”','4.5 ★ reviews']],
+  funnel:[['Checkout started',100],['Order placed',47.1]],
+  evidence:[['📊','Shopify','Checkout completion is 47.1%, target 52%','2026 to Dec 21'],['💬','Instagram and YouTube','Some comments ask about shipping and gifts','data pack'],['🎥','Recording','Shopper left payment to look for a delivery date','illustrative, not in your file']],
   causes:[['Delivery estimate is calculated only at payment',60],['Gift options live on the final step',30],['No mention on product or cart pages',10]],
   sols:[{t:'Show delivery date and gift wrap in the cart',lift:'+4 pt completion',days:5,eff:'Low',cost:'$',conf:'High',pro:'Reaches every buyer before checkout',con:'Date is an estimate until address',who:'Engineer'},
         {t:'Redesign checkout into one page',lift:'+6 pt completion',days:20,eff:'High',cost:'$$$',conf:'Medium',pro:'Removes all late surprises',con:'Large change with more risk',who:'Designer'},
         {t:'Announcement banner about gift wrap',lift:'+1 pt completion',days:1,eff:'Low',cost:'$',conf:'Low',pro:'Ships today',con:'Easy to ignore',who:'Designer'}]},
- {id:'btn',t:'Terracotta buttons are hard to read',e:'🎨',c:'#2a2925',sev:'Medium',kpi:'Phone conversion',now:'1.4%',goal:'2.0%',impact:'$17K a month on phones',users:'3,410',
+ {id:'btn',t:'Terracotta buttons are hard to read',e:'🎨',c:'#2a2925',sev:'Medium',kpi:'Phone conversion',now:'1.62%',goal:'2.1%',impact:'Phone conversion 1.62%, target 2.1%',users:'',
   sum:'The button text fails the contrast check on many pages.',
-  funnel:[['Phone visits',100],['Product viewed',54],['Tapped add to cart',9],['Purchased',3]],
-  evidence:[['🎥','Recording','Repeated taps beside the button on small screens','clip 00:09'],['🔍','Accessibility check','Text contrast is 2.6:1, needs 4.5:1','website scan'],['📊','Analytics','Phone converts at under half of desktop','last 30 days'],['💬','Reddit','“Buttons are hard to read on my phone.”','r/homedecor']],
+  funnel:[['Phone visits',100],['Purchased',1.62]],
+  evidence:[['📊','Shopify','Phone conversion is 1.62%, target 2.1%','2026 to Dec 21'],['🔍','Accessibility check','Button text contrast is too low','illustrative, not in your file'],['🎥','Recording','Repeated taps beside the button','illustrative, not in your file']],
   causes:[['White text on a light terracotta',75],['Button text is small and thin',15],['Outline buttons look disabled',10]],
   sols:[{t:'Darken terracotta to pass 4.5:1',lift:'+0.3 pt conversion',days:1,eff:'Low',cost:'$',conf:'High',pro:'One color token fixes every page',con:'Brand shade shifts slightly',who:'Designer'},
         {t:'New button style with larger text',lift:'+0.4 pt conversion',days:6,eff:'Medium',cost:'$$',conf:'Medium',pro:'Also improves tap size',con:'Needs design review',who:'Designer'},
@@ -246,7 +303,7 @@ const RECS = [
 
 // ---------- proposed change detail (Option A of each problem) ----------
 const TECH={
- size:{page:'Product page (all categories)',el:'Product title block, under the product name',found:'38 of 120 product pages we checked show no size or dimensions',how:'Website scan, 14 session recordings and customer comments. Your repository is not connected.',
+ size:{page:'Product page (all categories)',el:'Product title block, under the product name',found:'43% of returned value says “different from expected”; size is a common question',how:'Shopify returns, customer comments and sample recordings. Your repository is not connected.',
   diff:[['−','<h1 class="product-title">{{ product.title }}</h1>'],['+','<h1 class="product-title">{{ product.title }}</h1>'],['+','<p class="size-line">W {{ width }} × H {{ height }} × D {{ depth }} in</p>']],
   checks:['Open a shower curtain page. The size line shows under the name without scrolling.','A product with no size data shows no empty line.','Phone layout keeps add to cart on the first screen.',"A 'size_line_viewed' event fires, so kae.do can measure the result."],
   guard:['Page load time: no change expected','Price and add to cart: unchanged'],risk:'Low · one template',
@@ -256,7 +313,7 @@ const TECH={
   checks:['Add an item to the cart. An estimated date shows above the button.','Tick gift wrap. It carries through to payment.','Order total updates correctly.',"A 'cart_delivery_viewed' event fires, so kae.do can measure the result."],
   guard:['Checkout logic: unchanged','Payment step: unchanged'],risk:'Low · cart only',
   before:'Order summary<br>Subtotal $48',after:'Order summary<br>Subtotal $48<br><span class="mark">Arrives Jan 8 · Add gift wrap</span>',specs:[['Placement','Between subtotal and checkout button'],['Copy','“Arrives Jan 8”. Say “estimated” until address is known'],['Tap target','44 px minimum for the checkbox'],['Do not change','Button position and order of totals']]},
- btn:{page:'All pages',el:'Primary button color token',found:'Button text contrast is 2.6:1, below the 4.5:1 minimum',how:'Accessibility check of your website, phone recordings and comments.',
+ btn:{page:'All pages',el:'Primary button color token',found:'Button text contrast looks too low (not in your data file)',how:'Accessibility check of your website, phone recordings and comments.',
   diff:[['−','--button-bg: #d98a6c;'],['+','--button-bg: #9c4a2f;']],
   checks:['Run a contrast check on the button. It reads 4.5:1 or higher.','Check hover and disabled states.','Check product, cart and checkout on a phone.',"Compare 'add_to_cart' taps on phones after two weeks."],
   guard:['Layout: unchanged','Page load time: no change'],risk:'Low · one token',
@@ -277,18 +334,18 @@ const DESIGN={
  size:{title:'Make size visible before add to cart',screen:'Product page',effort:'About half a day',clip:0,
   before:[['Product name','Striped shower curtain'],['Price','$38'],['Size','Not shown','miss','Missing'],['Button','Add to cart','cta']],
   after:[['Product name','Striped shower curtain'],['Size','W 72 × H 72 in','new','Visible before adding'],['Price','$38'],['Button','Add to cart','cta']],
-  notes:['Shoppers see no size. 38 of 120 product pages are missing it.','Size now sits right under the name.'],
-  why:['14 shoppers zoomed photos to judge size, then left','Play Store: “Size was not clear before buying”','Instagram shoppers asked about fit 86 times']},
+  notes:['Shoppers cannot see the size before adding.','Size now sits right under the name.'],
+  why:['43% of returned value says “different from expected”','About 8% of social comments ask about size','Return rate is 6.3% against a 5.5% target']},
  gift:{title:'Show delivery date and gift wrap in the cart',screen:'Cart',effort:'About 1 day',clip:1,
   before:[['Subtotal','$48'],['Delivery date','Only on the last step','miss','Hidden until payment'],['Gift wrap','Only on the last step','miss','Hidden until payment'],['Button','Check out','cta']],
   after:[['Subtotal','$48'],['Delivery date','Arrives Jan 8 (estimated)','new','Shown before checkout'],['Gift wrap','☐ Add gift wrap','new','Shown before checkout'],['Button','Check out','cta']],
   notes:['Two things shoppers want appear only at the end.','Both are visible before checkout starts.'],
-  why:['17% of shoppers leave on the last checkout step','TikTok: “Found it way too late”','App Store: “Only saw the delivery date at the end”']},
+  why:['Checkout completion is 47.1% against a 52% target','Some social comments ask about shipping and gifts']},
  btn:{title:'Make the main button readable',screen:'Product page on a phone',effort:'About 1 hour',clip:2,
   before:[['Product name','Soy candle set'],['Price','$24'],['Button','Add to cart','cta:#d98a6c','Contrast 2.6:1']],
   after:[['Product name','Soy candle set'],['Price','$24'],['Button','Add to cart','cta:#9c4a2f','Contrast above 4.5:1']],
   notes:['White text on light terracotta is hard to read.','A darker terracotta keeps the brand and can be read.'],
-  why:['Phone recordings show repeated taps around the button','Reddit: “Buttons are hard to read on my phone”','Meets WCAG 1.4.3 Contrast (Minimum)']},
+  why:['Phone conversion is 1.62% against a 2.1% target','Meets WCAG 1.4.3 Contrast (Minimum)']},
 };
 // sample alternatives; a real build would request these from the Claude API through a server
 const ALT={
@@ -311,8 +368,20 @@ const designCard=id=>{const base=DESIGN[id],n=S.design[id]||0,d=picked(id),all=d
   return `<div class="card col"><div class="row wrap between"><h2>${n?'Claude’s design':'Recommended design'}: ${d.title.charAt(0).toLowerCase()+d.title.slice(1)}</h2>${pill('Uses existing components','brand')}</div>
   ${all.length>1?`<div class="seg" role="group" aria-label="Design versions">${all.map((x,i)=>`<button class="${i===n?'on':''}" aria-pressed="${i===n}" data-act="version" data-arg="${id}|${i}">${i?'Version '+(i+1):'Original'}</button>`).join('')}</div>`:''}
   <div class="ba">${[['Before',base.before,'#e5484d',base.notes[0]],['After',d.after,'#10a85c',n?d.note:base.notes[1]]].map((x,i)=>`<div class="pane"><div class="row">${pill(x[0],x[2])}<h3>${base.screen}</h3></div>${mock(x[1],i===1)}<p class="small soft">${x[3]}</p></div>`).join('')}</div></div>`};
+// ready-made sample designs for Options B and C
+const OPT={
+ size:{1:{after:[['Product name','Striped shower curtain'],['Price','$38'],['Size guide','View size guide ›','new','Opens scale photos'],['Scale photo','Curtain shown on a 72 in rod','new','Shows real size'],['Button','Add to cart','cta']],note:'A size guide and a scale photo sit above the button.'},
+       2:{after:[['Product name','Striped shower curtain'],['Your space','Rod width: 72 in','new','Shopper enters it'],['Will it fit?','Yes, fits a 72 in rod','new','Instant answer'],['Price','$38'],['Button','Add to cart','cta']],note:'Shoppers type their measurement and get a yes or no.'}},
+ gift:{1:{after:[['Step','Delivery, gift wrap and payment on one page','new','One page'],['Delivery date','Arrives Jan 8 (estimated)','new','Seen from the start'],['Gift wrap','☐ Add gift wrap','new','Seen from the start'],['Button','Place order','cta']],note:'Everything is on a single checkout page.'},
+       2:{after:[['Banner','Gift wrap available at checkout','new','Top of the cart'],['Subtotal','$48'],['Button','Check out','cta']],note:'A banner announces gift wrap. The delivery date still appears last.'}},
+ btn:{1:{after:[['Product name','Soy candle set'],['Price','$24'],['Button','<b style="font-size:17px">Add to cart</b>','cta:#9c4a2f','Larger text and tap area']],note:'A new button style with larger text and a bigger target.'},
+      2:{after:[['Color A','Add to cart','cta:#9c4a2f','Test group 1'],['Color B','Add to cart','cta:#101828','Test group 2'],['Color C','Add to cart','cta:#155dfc','Test group 3']],note:'Three colors are shown to different shoppers and compared.'}},
+};
+const optCard=(id,n,sol)=>{const base=DESIGN[id],d=OPT[id][n]||{after:[...base.before.filter(r=>r[2]!=='miss'),['Change',esc(sol.t),'new','From the AI revision']],note:'A first sketch of the revised proposal.'};
+  return `<div class="card col"><div class="row wrap between"><h2>Design for ${n<3?'Option '+'ABC'[n]:'the AI revision'}: ${esc(sol.t)}</h2>${pill('Sample design','brand')}</div>
+  <div class="ba">${[['Before',base.before,'#e5484d',base.notes[0]],['After',d.after,'#10a85c',d.note]].map((x,i)=>`<div class="pane"><div class="row">${pill(x[0],x[2])}<h3>${base.screen}</h3></div>${mock(x[1],i===1)}<p class="small soft">${x[3]}</p></div>`).join('')}</div></div>`};
 // ---------- AI agent (scripted answers) ----------
-const context=()=>{const [page,id]=location.hash.replace(/^#\/?/,'').split('/');return page==='problem'&&P(id)&&S.analyzed?id:null};
+const context=()=>{const [page,id]=location.hash.replace(/^#\/?/,'').split('/');const pid=page==='studio'?id||S.studio||PROBLEMS[0].id:page==='problem'?id:null;return pid&&P(pid)&&S.analyzed?pid:null};
 const about=t=>/size|dimension|curtain/.test(t)?'size':/gift|delivery|checkout|cart/.test(t)?'gift':/button|contrast|terracotta|readab/.test(t)?'btn':null;
 const list=a=>a.map(x=>'• '+x).join('\n');
 function answer(text){
@@ -328,7 +397,7 @@ function answer(text){
     const n=S.made[id]||0;
     if(n>=ALT[id].length) return {text:'I only have two sample alternatives for this problem in the prototype.',design:{id,n:S.design[id]||0}};
     S.made[id]=n+1;S.design[id]=n+1;
-    return {text:'Here is another design. It is now selected on the “For design” tab.',design:{id,n:n+1}};
+    return {text:'Here is another design. It is now selected in Studio, under “For design”.',design:{id,n:n+1}};
   }
   if(/why|problem|evidence|proof/.test(t)) return {text:p.sum+'\n'+list(p.evidence.map(e=>e[2]+' ('+e[1]+')'))};
   if(/cause|reason/.test(t)) return {text:list(p.causes.map(c=>c[0]+' ('+c[1]+'%)'))};
@@ -351,15 +420,22 @@ function agentHTML(){
     <form class="row" data-form="agent"><input name="msg" aria-label="Message the AI agent" placeholder="Ask anything…" autocomplete="off"><button class="btn">Send</button></form></section>${fab}`;
 }
 
+const P0=(name,title,role,team,status='Active')=>({name,title,role,team,status});
+const seedTeams=()=>[
+  {name:'Digital, product and engineering',seats:12,about:'',docs:[],goals:{}},{name:'Marketing',seats:6,about:'',docs:[],goals:{}},
+  {name:'Merchandising and sourcing',seats:5,about:'',docs:[],goals:{}},{name:'Customer care',seats:2,about:'',docs:[],goals:{}}];
+const demoPeople=()=>[P0('Jonah Whitfield','VP of Digital','Admin',0),P0('Danielle Okafor','Senior Product Manager','Product manager',0),P0('Hannah Lindqvist','Lead UX Designer','Designer',0),P0('Victor Chen','Engineering Manager','Engineer',0),P0('Sam Reyes','Product Manager, Growth and Loyalty','Product manager',0),P0('Elena Torres','Chief Marketing Officer','Marketer',1),P0('Grace Nwosu','Head of Online Merchandising','Product manager',2),P0('Tyrone Mills','Head of Customer Care','Viewer',3)];
 // ---------- state ----------
-const KEY='kaedo-v2';
-const blank = () => ({mode:null,role:'admin',conn:{},social:{},recs:[],analyzed:false,chosen:{},notes:{},design:{},made:{},custom:{},chat:{},tab:'Overview',agent:false,msgs:[],tasks:[],range:'1M',rec:0,filter:'All'});
-const demo = () => ({...blank(),mode:'demo',analyzed:true,
-  conn:{ga:1,shopify:1},social:{ig:'instagram.com/hearthandco',yt:'youtube.com/@hearthandco',as:'App Store',ps:'Play Store',tt:'tiktok.com/@hearthandco',rd:'r/homedecor'},
+const KEY='kaedo-v4';
+const blank = () => ({updated:null,people:[{name:'You',title:'',role:'Admin',team:0,status:'Active'}],teams:seedTeams(),team:-1,teamTab:'Context',roleSel:'Designer',roleTab:'Pages',access:{},wiz:null,mode:null,role:'admin',conn:{},social:{},recs:[],analyzed:false,chosen:{},notes:{},design:{},made:{},custom:{},chat:{},tab:'Overview',agent:false,msgs:[],tasks:[],range:'1M',rec:0,filter:'All'});
+const demo = () => ({...blank(),updated:Date.now(),mode:'demo',people:demoPeople(),teams:seedTeams().map((t,i)=>i?t:{...t,about:'We run the Hearth and Co. website and app. We plan, design and build the shopping experience.'}),analyzed:true,
+  conn:{ga:1,shopify:1},social:{ig:'instagram.com/hearthandco',yt:'youtube.com/@hearthandco',as:'Hearth Club on the App Store',ps:'Hearth Club on Google Play'},
   recs:RECS.map(r=>({...r,sample:true})),chosen:{gift:0},
   tasks:[{id:1,pid:'gift',sol:0,who:'raj',due:'2027-01-05',note:'Cart first, then product page.',status:'doing'},
-         {id:2,pid:null,title:'Add alt text and size chart to towel pages',who:'maya',due:'2026-12-04',note:'',status:'done',
-          result:{kpi:'Size questions per week',before:64,after:41,good:'down',unit:'',pred:'−25%',actual:'−36%'}}]});
+         {id:2,pid:null,title:'Add search synonyms in Search & Discovery',who:'raj',due:'2026-08-17',note:'',status:'done',
+          result:{kpi:'Searches with no results (about)',before:16,after:10,unit:'%',pred:'Not recorded',actual:'−6 pt',nochart:1}},
+         {id:3,pid:null,title:'Image CDN and lazy loading',who:'raj',due:'2026-07-31',note:'',status:'done',
+          result:{kpi:'Mobile category page load (about)',before:4.1,after:3.4,unit:' s',pred:'Not recorded',actual:'−0.7 s',nochart:1}}]});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S=S&&'mode'in S?{...blank(),...S}:blank();
@@ -398,12 +474,12 @@ const welcome=()=>`<div class="welcome">
     <div class="card lift">${tile('🚀','#10a85c',1)}<h2>Set up my workspace</h2><p class="mid">Start empty and connect your own tools, pages and recordings.</p>${btn('Get started','startReal','','alt')}</div>
   </div><p class="small soft">Prototype: connections and analysis are simulated. Nothing leaves your browser.</p></div>`;
 
-const NAV=[['home','Home','🏠','#2f6bff'],['connect','Analytics','🔌','#f08a24'],['social','Social listening','👂','#ec4899'],['recordings','Recordings','🎥','#e5484d'],['problems','Problems','🧩','#8b5cf6'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4']];
+const NAV=[['home','Home','🏠','#2f6bff'],['problems','Problems','🧩','#8b5cf6'],['studio','Studio','🎨','#ec4899'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4'],['settings','Settings','⚙️','#6a7282']];
 const shell=(on,body)=>{
   const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?3:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
   return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="mark">kae.do</span></div>
-  ${NAV.map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="nav" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''}>${tile(n[2],n[3])}${n[1]}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>`).join('')}
-  <div style="padding:14px 6px 8px"><label class="f">Viewing as<select data-change="role">${[['admin','Danielle · Admin'],['maya','Maya · Designer'],['raj','Raj · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>
+  ${NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="nav" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''}>${tile(n[2],n[3])}${n[1]}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>`).join('')}
+  <div style="padding:14px 6px 8px"><label class="f">Viewing as<select data-change="role">${[['admin','Jonah · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>
   ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<button class="nav" data-act="reset">↺ Reset workspace</button>`}
   </aside><main>${body}</main></div>`;
 };
@@ -419,97 +495,183 @@ const needData=()=>`<div class="card col" style="align-items:center;text-align:c
   ${busy?`<div style="width:240px" class="bar"><i style="width:${busy}%"></i></div><span class="small soft">Looking for friction…</span>`:hasData()?btn('Find my problems','analyze'):btn('Connect analytics','nav','connect')}</div>`;
 
 const V={};
+const aHead=on=>head('Settings','Set up where kae.do learns from.')+sTabs('sources')+
+  `<div class="seg" role="group" aria-label="Data sources">${[['connect','Tools',Object.keys(S.conn).length],['social','Social listening',Object.keys(S.social).length],['recordings','Recordings',S.recs.length]].map(t=>`<button class="${on===t[0]?'on':''}" ${on===t[0]?'aria-current="page"':''} data-act="nav" data-arg="${t[0]}">${t[1]}${t[2]?' · '+t[2]:''}</button>`).join('')}</div>`;
+const CARDS=['perf','problems','say','todo'];
+// yearly totals are from the data document; the split into months is made up for this prototype
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const split=(weights,total)=>{const sum=weights.reduce((a,b)=>a+b,0);return weights.map(w=>w/sum*total)};
+const M_ORD=split([7.9,7.3,8,7.9,8.4,8.1,8,8.3,8.4,9,11.4,7.3],822322);
+const M_REV=split(M_ORD.map((o,i)=>o*[47.6,47.5,47.9,48,48.1,48.3,48.2,48.4,48.5,48.6,48.5,48.8][i]),39.7e6);
+const M_SES=split(M_ORD.map((o,i)=>o/[2.06,2.05,2.07,2.1,2.11,2.12,2.12,2.13,2.14,2.15,2.17,2.16][i]),38.7e6);
+function periods(kind){
+  if(kind==='year') return [{name:'2025',rev:39.1e6,ord:815000,aov:47.97,ses:39e6,rpv:1},{name:'2026 to Dec 21',rev:39.7e6,ord:822322,aov:48.28,ses:38.7e6,rpv:1.03}];
+  const size=kind==='quarter'?3:1, sum=(a,i)=>a.slice(i,i+size).reduce((x,y)=>x+y,0);
+  return Array.from({length:12/size},(_,n)=>{const i=n*size,rev=sum(M_REV,i),ord=sum(M_ORD,i),ses=sum(M_SES,i),last=n===12/size-1;
+    return {name:(size===3?'Q'+(n+1):MONTHS[i])+' 2026'+(last?' to Dec 21':''),short:size===3?'Q'+(n+1):MONTHS[i],rev,ord,ses,aov:rev/ord,rpv:rev/ses}});
+}
+function perf(){
+  const kind=S.period||'year', list=periods(kind), at=list[S.pick]?S.pick:list.length-1, cur=list[at], prev=list[at-1];
+  const money=v=>v>=1e6?'$'+(v/1e6).toFixed(1)+'M':'$'+v.toFixed(2), big=v=>v>=1e6?(v/1e6).toFixed(1)+'M':Math.round(v).toLocaleString('en-US');
+  const was=(k,f)=>prev?prev.name+': '+f(prev[k]):'No earlier period';
+  const controls=`<div class="row wrap between"><div class="seg" role="group" aria-label="Show performance by">${[['month','Monthly'],['quarter','Quarterly'],['year','Annual']].map(x=>`<button class="${kind===x[0]?'on':''}" aria-pressed="${kind===x[0]}" data-act="period" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <select style="width:auto" aria-label="Period" data-change="pickPeriod">${list.map((p,i)=>`<option value="${i}" ${i===at?'selected':''}>${p.name}</option>`).join('')}</select></div>`;
+  const values=kind==='year'?[.98,1,1.03]:list.map(p=>+p.rpv.toFixed(3));
+  const axis=kind==='year'?['2024','2025','2026 to Dec 21']:list.map(p=>p.short);
+  return controls+`<div class="metric"><div><div class="soft">Online revenue per visit (north star)</div><div class="big">$${cur.rpv.toFixed(2)}</div><div class="small mid">${was('rpv',v=>'$'+v.toFixed(2))}. Target $1.25 by end of 2027.</div></div>
+    <div>${chart(values,'#155dfc',110)}<div class="row between small soft">${axis.map(a=>`<span>${a}</span>`).join('')}</div></div></div>
+  <div class="stats">${[['Online revenue','rev',money],['Orders','ord',big],['Average order','aov',money],['Sessions','ses',big]].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[2](cur[x[1]])}</b><span class="small mid">${was(x[1],x[2])}</span></div>`).join('')}</div>
+  ${kind==='year'?'':'<p class="small soft">Monthly and quarterly figures are sample splits of the 2026 totals, not taken from your data.</p>'}`;
+}
+const layout=()=>S.layout?.length===CARDS.length?S.layout:CARDS;
+function placeCard(from,to){
+  if(!from||!to||from===to) return;
+  const list=[...layout()], at=list.indexOf(to);
+  list.splice(list.indexOf(from),1); list.splice(at,0,from); S.layout=list; render();
+}
 V.home=()=>{
-  const steps=[['Connect analytics',Object.keys(S.conn).length,'connect'],['Add social pages',Object.keys(S.social).length,'social'],['Upload recordings',S.recs.length,'recordings'],['Assign a fix',S.tasks.length,'tasks']];
-  const done=steps.filter(s=>s[1]).length;
-  const setup=`<div class="card"><div class="row between"><h2>Finish setup</h2><span class="small soft">${done} of 4</span></div><div class="bar" style="margin:8px 0"><i style="width:${done*25}%;--c:var(--green)"></i></div>
-    ${steps.map(s=>`<button class="line" data-act="nav" data-arg="${s[2]}"><span class="soft">${s[1]?'✓':'○'}</span><span class="grow">${s[0]}</span><span class="soft">›</span></button>`).join('')}</div>`;
-  if(!S.analyzed) return head('Welcome','Three steps to your first problems.')+`<div class="two">${needData()}${setup}</div>`;
-  const stats=S.mode==='demo'?`<div class="metric"><div><div class="soft">Checkout completion</div><div class="big"><span class="mark">46%</span></div><div class="small mid">Up 5 points. Goal is 55%.</div></div>
-      <div>${chart(SERIES[S.range],'#155dfc',110)}<div class="seg" style="justify-content:flex-end">${Object.keys(SERIES).map(r=>`<button class="${S.range===r?'on':''}" data-act="range" data-arg="${r}">${r}</button>`).join('')}</div></div></div>
-    <div class="stats">${[['Revenue','$3.3M','+4% vs last month'],['Orders','68.8K','+2% vs last month'],['Average order','$48','Same as last month'],['Repeat buyers','31%','+1 point']].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[1]}</b><span class="small mid">${x[2]}</span></div>`).join('')}</div>`:'';
-  return head(S.mode==='demo'?'Good afternoon, Danielle':'Your problems are in',S.mode==='demo'?'Hearth and Co. · sample data · last 30 days':'Sample findings, to show how results will look with your data.')+
-   stats+`<div class="row between"><h2>Top 3 problems holding back your KPIs</h2>${btn('See all details','nav','problems','alt sm')}</div>
-   <div class="plist">${PROBLEMS.map(probRow).join('')}</div>
-   <div class="two">${mentionsCard(3)}${setup}</div>`;
+  if(!S.analyzed) return head('Welcome','Three steps to your first problems.')+needData();
+  // a KPI needs attention if a top problem hits it, or it is 15% or more from its target
+const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
+  if(PROBLEMS.some(p=>k[0].toLowerCase().includes(p.kpi.toLowerCase()))) return 'Top problem';
+  return Math.abs(num(k[4])-num(k[5]))/num(k[5])>=.15?'Far from target':''};
+  const flagged=KPIS.filter(attention).length;
+  const stats=S.mode==='demo'&&access(myRole()).features.sales?perf()+`
+    <div class="kpibar"><button class="row between wrap" style="width:100%" aria-expanded="${!!S.kpiOpen}" data-act="kpi"><span class="row wrap"><b>KPI scorecard</b>${pill(flagged+' of '+KPIS.length+' need attention','#e5484d')}</span><span class="small brand">${S.kpiOpen?'Hide ▴':'Show all ▾'}</span></button>
+      ${S.kpiOpen?`<div style="overflow-x:auto;margin-top:12px"><table><tr><th>KPI</th><th>2024</th><th>2025</th><th>2026</th><th>Target 2027</th><th>Status</th></tr>${KPIS.map(k=>`<tr><td>${k[0]}<div class="small soft">${k[1]}</div></td><td>${k[2]}</td><td>${k[3]}</td><td><b>${k[4]}</b></td><td>${k[5]}</td><td>${attention(k)?pill(attention(k),'#e5484d'):''}</td></tr>`).join('')}</table></div><p class="small soft" style="margin-top:8px">Needs attention: a top problem affects it, or it is 15% or more from its 2027 target.</p>`:''}</div>`:'';
+  const cards={
+    perf:['Performance',stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
+    problems:['Top 3 problems',`<section class="card panel"><div class="row between wrap"><h2>Top 3 problems holding back your KPIs</h2>${btn('See all details','nav','problems','alt sm')}</div>
+      <div class="plist">${PROBLEMS.map(probRow).join('')}</div></section>`],
+    say:['What customers say',mentionsCard(3)],
+    todo:['Action items',todoCard()]};
+  const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='say'||k==='todo';
+  // the two small cards share a row only when they sit next to each other
+  const span=(k,i)=>half(k)&&(half(shown[i-1]||'')||half(shown[i+1]||''))?(k==='say'?'s3':'s2'):'s5';
+  return head(S.mode==='demo'?'Good afternoon, Jonah':'Your problems are in',S.mode==='demo'?'Hearth and Co. · invented data pack · through Dec 21, 2026':'Sample findings, to show how results will look with your data.',
+    `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+
+    `${edit?'<p class="small mid">Drag a card to a new spot, or use the arrows.</p>':''}
+    <div class="homegrid ${edit?'editing':''}">${shown.map((k,i)=>`<div class="slot ${span(k,i)}" ${edit?`draggable="true" data-card="${k}"`:''}>
+      ${edit?`<div class="movebar row"><span class="grow">⠿ ${cards[k][0]}</span><button class="btn alt sm" data-act="moveCard" data-arg="${k}|-1" aria-label="Move ${cards[k][0]} up" ${i?'':'disabled'}>↑</button><button class="btn alt sm" data-act="moveCard" data-arg="${k}|1" aria-label="Move ${cards[k][0]} down" ${i<shown.length-1?'':'disabled'}>↓</button></div>`:''}${cards[k][1]}</div>`).join('')}</div>`;
 };
 
 const mentions=()=>MENTIONS.filter(m=>S.social[m[0]]);
 const mentionLine=m=>{const s=SOCIAL.find(x=>x[0]===m[0]);const tone={pos:['Happy','#10a85c'],neg:['Frustrated','#e5484d'],neu:['Asking','#f08a24']}[m[3]];
   return `<div class="line">${tile(s[2],s[3])}<div class="grow">“${m[1]}”<div class="small soft">${s[1]} · ${m[2]}</div></div>${pill(tone[0],tone[1])}</div>`};
-const mentionsCard=n=>`<div class="card"><h2>What customers say</h2>${mentions().length?mentions().slice(0,n).map(mentionLine).join('')+btn('Open social listening','nav','social','alt sm'):`<p class="mid" style="margin:8px 0">No social pages connected yet.</p>${btn('Add pages','nav','social','sm')}`}</div>`;
-
-V.connect=()=>head('Analytics tools','Read-only. Connect the ones you use.')+
- `<div class="three">${ANALYTICS.map(a=>{const on=S.conn[a[0]];return `<div class="card lift col" style="align-items:flex-start">${tile(a[2],a[3],1)}<div><h2>${a[1]}</h2><p class="small soft">${a[4]}</p></div>${on?`<div class="row">${pill('✓ Connected','#10a85c')}${btn('Disconnect','unconn',a[0],'alt sm')}</div>`:btn('Connect','openConn',a[0],'sm')}</div>`}).join('')}</div>
- ${Object.keys(S.conn).length&&!S.analyzed?needData():''}`;
-
-V.social=()=>{
-  const all=mentions(), themes={};all.forEach(m=>themes[m[2]]=(themes[m[2]]||0)+1);
-  const list=all.filter(m=>S.filter==='All'||m[2]===S.filter);
-  const cols=['#e5484d','#f08a24','#8b5cf6','#2f6bff','#10a85c','#ec4899'];
-  return head('Social listening','Add your pages and we collect what people say about friction.')+
-  `<div class="three">${SOCIAL.map(s=>{const on=S.social[s[0]];return `<form class="card col" data-form="social" data-id="${s[0]}" novalidate><div class="row">${tile(s[2],s[3])}<h3 class="grow">${s[1]}</h3>${on?pill('✓ Listening','#10a85c'):''}</div>${on?`<span class="small soft" style="overflow-wrap:anywhere">${esc(on)}</span><div>${btn('Remove','unsocial',s[0],'alt sm').replace('class=','type="button" class=')}</div>`:`<input name="url" aria-label="${s[1]} page link" placeholder="${s[4]}"><div><button class="btn sm">Add page</button></div>`}</form>`}).join('')}</div>
-  ${all.length?`<div class="two"><div class="card"><div class="seg">${['All',...Object.keys(themes)].map(t=>`<button class="${S.filter===t?'on':''}" data-act="filter" data-arg="${t}">${t}</button>`).join('')}</div>${list.map(mentionLine).join('')}</div>
-   <div class="card col"><h2>Themes people mention</h2>${Object.entries(themes).sort((a,b)=>b[1]-a[1]).map(([t,n],i)=>`<div><div class="row between">${pill(t,cols[i%6])}<span class="small soft">${n} of ${all.length}</span></div><div class="bar" style="margin-top:6px"><i style="width:${n/all.length*100}%;--c:${cols[i%6]}"></i></div></div>`).join('')}<p class="small soft">Sample comments.</p></div></div>`:''}
-  ${all.length&&!S.analyzed?needData():''}`;
+// what the person viewing still has to do
+const todoCard=()=>{
+  const admin=S.role==='admin';
+  const items=S.tasks.filter(t=>t.status!=='done'&&(admin||t.who===S.role)).map(t=>[taskTitle(t),TEAM[t.who].n+' · due '+new Date(t.due+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}),STAT[t.status][0],'tasks']);
+  if(admin) PROBLEMS.filter(p=>!S.tasks.some(t=>t.pid===p.id)).forEach(p=>items.push([(S.chosen[p.id]===undefined?'Pick a solution: ':'Review and assign: ')+p.t,p.kpi+' '+p.now+' → '+p.goal,p.sev,(S.chosen[p.id]===undefined?'problem/':'studio/')+p.id]));
+  return `<div class="card"><div class="row between"><h2>Action items</h2><span class="small soft">${items.length} open</span></div>
+   ${items.map(x=>`<button class="line" data-act="nav" data-arg="${x[3]}"><span class="soft" aria-hidden="true">○</span><span class="grow"><b>${esc(x[0])}</b><br><span class="small soft">${x[1]}</span></span>${pill(x[2])}<span class="soft">›</span></button>`).join('')||'<p class="mid">Nothing to do right now.</p>'}</div>`;
 };
 
+const mentionsCard=n=>{
+  const all=mentions(), themes={};all.forEach(m=>themes[m[2]]=(themes[m[2]]||0)+1);
+  const on=SOCIAL.filter(x=>S.social[x[0]]), open=S.moreSay, filter=themes[S.filter]?S.filter:'All';
+  const manage=label=>can('connect')?btn(label,'nav','social','alt sm'):'';
+  if(!on.length) return `<div class="card col"><h2>What customers say</h2><p class="mid">No social pages connected yet.</p><div>${manage('Add pages')}</div></div>`;
+  const list=open?all.filter(m=>filter==='All'||m[2]===filter):all.slice(0,n);
+  return `<div class="card col"><h2>What customers say</h2>
+    ${open?`${S.mode==='demo'?on.filter(x=>COVERAGE[x[0]]).map(x=>`<div class="row between small"><b>${x[1]}</b><span class="mid">${COVERAGE[x[0]]}</span></div>`).join(''):''}
+    <div class="seg">${['All',...Object.keys(themes)].map(t=>`<button class="${filter===t?'on':''}" data-act="filter" data-arg="${t}">${t}${themes[t]?' · '+themes[t]:''}</button>`).join('')}</div>`:''}
+    <div>${list.map(mentionLine).join('')}</div>
+    ${open?'<p class="small soft">Example comments written for this prototype, not from your data pack.</p>':''}
+    <div class="row wrap">${btn(open?'Show less':'See all comments','moreSay','','alt sm')}${manage('Open social listening')}</div></div>`;
+};
+
+V.connect=()=>aHead('connect')+
+ `<div class="three">${ANALYTICS.map(a=>{const on=S.conn[a[0]];return `<div class="card lift col" style="align-items:flex-start">${tile(a[2],a[3],1)}<div><h2>${a[1]}</h2><p class="small soft">${a[4]}</p>${on&&S.mode==='demo'&&COVERAGE[a[0]]?`<p class="small mid">${COVERAGE[a[0]]}</p>`:''}</div>${on?`<div class="row">${pill('✓ Connected','#10a85c')}${btn('Disconnect','unconn',a[0],'alt sm')}</div>`:btn('Connect','openConn',a[0],'sm')}</div>`}).join('')}</div>
+ ${S.mode==='demo'?`<div class="card"><h2>Known data problems (2025)</h2>${GAPS.map(g=>`<div class="line"><span class="grow">${g[0]}</span><span class="small mid">${g[1]}</span></div>`).join('')}</div>`:''}${Object.keys(S.conn).length&&!S.analyzed?needData():''}`;
+
+V.social=()=>aHead('social')+
+  `<div class="three">${SOCIAL.map(s=>{const on=S.social[s[0]];return `<form class="card col" data-form="social" data-id="${s[0]}" novalidate><div class="row">${tile(s[2],s[3])}<h3 class="grow">${s[1]}</h3>${on?pill('✓ Listening','#10a85c'):''}</div>${on?`<span class="small soft" style="overflow-wrap:anywhere">${esc(on)}</span>${S.mode==='demo'&&COVERAGE[s[0]]?`<b class="small">${COVERAGE[s[0]]}</b>`:''}<div>${btn('Remove','unsocial',s[0],'alt sm').replace('class=','type="button" class=')}</div>`:`<input name="url" aria-label="${s[1]} page link" placeholder="${s[4]}"><div><button class="btn sm">Add page</button></div>`}</form>`}).join('')}</div>
+  <p class="small mid">What customers say shows on ${btn('Home','nav','home','alt sm')}</p>
+  ${mentions().length&&!S.analyzed?needData():''}`;
+
+const screen=r=>`<div class="screen">${r.url?`<video src="${r.url}" controls></video>`:r.sample?`<div class="ghost" style="left:6%;top:8%;width:44%;height:62%"></div><div class="ghost" style="left:56%;top:12%;width:36%;height:9%"></div><div class="ghost" style="left:56%;top:28%;width:28%;height:6%"></div><div class="ghost" style="left:56%;top:64%;width:30%;height:12%;background:#e2a288"></div><div class="ring"></div><div class="cursor">↖</div>`:`<div style="display:grid;place-items:center;height:100%" class="mid">Add this file again to play it</div>`}</div>`;
+const clips=id=>{const list=S.recs.filter(r=>r.problem===id&&r.marks);
+  return list.map(r=>`<details id="clip" class="col"><summary class="row" style="cursor:pointer">▶ <b class="grow">Watch the recording</b><span class="small soft">${esc(r.name)} · ${esc(r.len||'')}</span></summary>
+   <div class="col" style="margin-top:12px">${screen(r)}<div class="timeline">${r.marks.map(m=>`<button style="left:${m[0]}%" data-act="mark" data-arg="${m[0]}|${m[1]}" aria-label="${m[1]}"></button>`).join('')}</div>${r.marks.map(m=>`<div class="row">${pill(''+m[0]+'%','#e5484d')}<span>${m[1]}</span></div>`).join('')}</div></details>`).join('')};
 V.recordings=()=>{
-  const r=S.recs[S.rec]||S.recs[0];
   const drop=`<div class="drop" data-drop>${tile('🎬','#2f6bff',1)}<h2>Drop session recordings here</h2><p class="small soft">MP4, WebM or MOV. Videos stay in your browser; re-add them after a reload.</p><label class="btn">Choose files<input type="file" accept="video/*" multiple hidden data-change="files"></label></div>`;
-  if(!r) return head('Session recordings','Upload recordings to spot where people struggle.')+drop;
-  const p=r.problem&&P(r.problem);
-  const player=r.url?`<video src="${r.url}" controls></video>`:r.sample?`<div class="ghost" style="left:6%;top:8%;width:44%;height:62%"></div><div class="ghost" style="left:56%;top:12%;width:36%;height:9%"></div><div class="ghost" style="left:56%;top:28%;width:28%;height:6%"></div><div class="ghost" style="left:56%;top:64%;width:30%;height:12%;background:#e2a288"></div><div class="ring"></div><div class="cursor">↖</div>`:`<div style="display:grid;place-items:center;height:100%" class="mid">Add this file again to play it</div>`;
-  return head('Session recordings','Red dots mark friction points.')+drop+
-  `<div class="two"><div class="card col"><div class="row between"><h2>${esc(r.name)}</h2><span class="small soft">${esc(r.len||'')}</span></div><div class="screen">${player}</div>
-   ${r.marks?`<div class="timeline">${r.marks.map(m=>`<button style="left:${m[0]}%" data-act="mark" data-arg="${m[0]}|${m[1]}" aria-label="${m[1]}"></button>`).join('')}</div>${r.marks.map(m=>`<div class="row">${pill(''+m[0]+'%','#e5484d')}<span>${m[1]}</span></div>`).join('')}${p?`<button class="fix" data-act="solution" data-arg="${p.id}"><span class="grow"><span class="small mid">These point to: ${p.t}</span><br><b>Fix: ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</b></span><span class="btn">See solution →</span></button>`:''}`:`<p class="mid">Not analyzed. This prototype does not read video content; sample recordings show what friction marks look like.</p>`}</div>
-   <div class="card"><h2>All recordings (${S.recs.length})</h2>${S.recs.map((x,i)=>`<div class="line"><button class="row grow" data-act="rec" data-arg="${i}">${tile(x===r?'▶️':'🎞️',x===r?'#2f6bff':'#5b6785')}<span class="grow">${esc(x.name)}<br><span class="small soft">${x.marks?x.marks.length+' friction points':'Uploaded'}</span></span></button>${btn('✕','delrec',i,'alt sm')}</div>`).join('')}
-   ${S.analyzed?'':btn('Find my problems','analyze')}</div></div>${busy?needData():''}`;
+  if(!S.recs.length) return aHead('recordings')+drop;
+  return aHead('recordings')+drop+`<div class="card"><h2>All recordings (${S.recs.length})</h2>${S.recs.map((r,i)=>{const p=r.problem&&P(r.problem);return `<div class="col" style="padding:12px 0;border-top:1px solid var(--line)"><div class="row wrap"><span class="grow"><b>${esc(r.name)}</b><br><span class="small soft">${r.marks?r.marks.length+' friction points':'Uploaded, not analyzed. This prototype does not read video content.'}</span></span>${btn('✕','delrec',i,'alt sm')}</div>
+    ${p?`<button class="fix" data-act="solution" data-arg="${p.id}"><span class="grow"><span class="small mid">Points to: ${p.t}</span><br><b>Fix: ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</b></span><span class="btn">See solution →</span></button>`:''}${r.sample?'':`<div style="max-width:520px">${screen(r)}</div>`}</div>`}).join('')}
+    ${S.analyzed?'':btn('Find my problems','analyze')}</div>${busy?needData():''}`;
 };
 
 V.problems=()=>head('Top 3 problems','Ranked by how much they hold back your KPIs.')+
  (S.analyzed?`<div class="plist">${PROBLEMS.map(probRow).join('')}</div>`:needData());
 
 const bars=(rows,color)=>rows.map(r=>`<div><div class="row between"><span>${r[0]}</span><b>${r[1]}%</b></div><div class="bar" style="margin-top:5px"><i style="width:${r[1]}%"></i></div></div>`).join('');
+const IMPACT={
+ size:['Fewer returns, because shoppers see the size before they buy.','Fewer returns, because shoppers can picture the item at real scale.','Fewer returns, because shoppers check the fit in their own space.'],
+ gift:['More finished checkouts, with no surprises at the last step.','More finished checkouts, with everything on one page.','A few more finished checkouts, as shoppers learn gift wrap exists.'],
+ btn:['More phone sales from a button people can actually read.','More phone sales from a button that is easier to see and tap.','A proven button color before changing the whole site.'],
+};
 V.problem=id=>{
   const p=P(id); if(!p||!S.analyzed) return V.problems();
-  const sols=solsOf(id), task=S.tasks.find(t=>t.pid===id), n=task?task.sol:(S.chosen[id]??0), sol=sols[n], T=TECH[id], isA=n===0, log=S.chat[id]||[];
+  const sols=solsOf(id), task=S.tasks.find(t=>t.pid===id), n=task?task.sol:(S.chosen[id]??0), sol=sols[n], T=TECH[id], isA=n===0;
+  const name=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i];
+  const sel=task?task.sol:S.chosen[id];
+  const overview=`<div class="card"><h2>Why this is a problem</h2>${p.evidence.map(e=>`<div class="line">${tile(e[0])}<div class="grow">${e[2]}<div class="small soft">${e[1]} · ${e[3]}</div></div></div>`).join('')}${clips(id)}</div>
+    <div class="card col"><h2>Likely causes</h2><p class="small soft">Estimates for the prototype, not from your file.</p>${bars(p.causes)}</div>
+    <div class="card col"><h2>Where people drop</h2>${p.funnel.length?bars(p.funnel):'<p class="mid">Your file has no step-by-step data for this problem.</p>'}</div>
+    <div class="card col"><div><h2>Suggested solutions</h2><p class="small soft">${task?'This solution is assigned, so the choice is locked.':'Pick the one you want to go with. Then generate its design.'}</p></div>
+      <div class="opts">${sols.map((x,i)=>`<label class="opt ${i===0?'best':''} ${i===sel?'on':''}"><input type="radio" name="sol-${id}" value="${i}" data-change="pick" data-id="${id}" ${i===sel?'checked':''} ${task?'disabled':''}>
+        <span class="col grow" style="gap:6px">${i===0?'<span><span class="recbadge">★ Recommended</span></span>':''}<b>${esc(x.t)}</b>
+        <span style="font-size:15px">${esc(IMPACT[id][i]||x.pro)}</span>
+        <span class="col" style="gap:6px;margin-top:auto;width:100%;border-top:1px solid var(--line);padding-top:10px">
+          <span class="row between"><span class="small mid">Est. business impact</span><b>${esc(x.lift)}</b></span>
+          <span class="row between"><span class="small mid">Confidence</span>${pill(x.conf,x.conf==='High'?'#10a85c':x.conf==='Low'?'#e5484d':'wait')}</span></span></span></label>`).join('')}</div>
+      ${task?'':`<div>${btn('+ Suggest another solution','chat',id,'alt sm')}</div>`}
+      <div class="row wrap" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px">${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel===undefined?'disabled':''}>${task?'Open in Studio →':'Generate + open in Studio →'}</button>`:'<span class="small soft">Your role cannot open Studio.</span>'}</div></div>`;
+
+  return head(p.t,p.sum,btn('← All problems','nav','problems','alt'))+
+  `<div class="row wrap">${pill(p.sev+' priority',sevC(p.sev))}${pill(p.kpi+' '+p.now+' → goal '+p.goal)}${(p.users?pill(p.users+' shoppers affected'):'')}${pill(p.impact,'#e5484d')}</div>`+
+  `<div class="col" style="max-width:1120px">${overview}</div>`;
+};
+
+V.studio=id=>{
+  if(!S.analyzed) return head('Studio','Design and engineering work for your chosen solutions.')+needData();
+  const p=P(id)||P(S.studio)||PROBLEMS[0]; id=p.id; S.studio=id;
+  if(S.chosen[id]===undefined&&!S.tasks.some(t=>t.pid===id)) return head('Studio','Design and engineering work for your chosen solutions.',btn('← Back to problems','nav','problems','alt'))+
+    `<div class="seg" role="group" aria-label="Problem">${PROBLEMS.map(x=>`<button class="${x.id===id?'on':''}" data-act="studio" data-arg="${x.id}">${x.t}</button>`).join('')}</div>
+    <div class="card col" style="align-items:center;text-align:center;padding:48px"><h2>Pick a solution first</h2><p class="mid">${p.t}</p>${btn('See suggested solutions','nav','problem/'+id)}</div>`;
+  const sols=solsOf(id), task=S.tasks.find(t=>t.pid===id), n=task?task.sol:(S.chosen[id]??0), sol=sols[n], T=TECH[id], isA=n===0;
   const name=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i];
   const prompt=`${sol.t}. Problem: ${p.sum} ${isA?'Change: '+T.el+' on '+T.page+'. ':''}Keep checkout logic unchanged. Add a tracking event so the result can be measured.`;
-  const overview=`<div class="card"><h2>Why this is a problem</h2>${p.evidence.map(e=>`<div class="line">${tile(e[0])}<div class="grow">${e[2]}<div class="small soft">${e[1]} · ${e[3]}</div></div></div>`).join('')}</div>
-    <div class="card col"><h2>Likely causes</h2>${bars(p.causes)}</div>
-    <div class="card col"><h2>Where people drop</h2>${bars(p.funnel)}</div>
-    <div class="card" style="overflow-x:auto"><h2>Compare options</h2><table><tr><th scope="col"></th>${sols.map((x,i)=>`<th scope="col">${name(i)}${i===0?' · recommended':''}</th>`).join('')}</tr>
-      ${[['Solution','t'],['Expected change','lift'],['Days','days'],['Effort','eff'],['Cost','cost'],['Confidence','conf'],['Trade-off','con']].map(r=>`<tr><th scope="row">${r[0]}</th>${sols.map(x=>`<td>${esc(x[r[1]])}</td>`).join('')}</tr>`).join('')}
-      <tr><th></th>${sols.map((x,i)=>`<td>${task?(i===n?pill('Assigned','#10a85c'):''):btn(i===n?'Selected':'Choose','choose',id+'|'+i,i===n?'sm':'alt sm')}</td>`).join('')}</tr></table></div>`;
-
   const other=`<div class="card col"><h2>What to build</h2><p>${esc(sol.t)}</p><p class="mid">${sol.pro}. Trade-off: ${sol.con.toLowerCase()}.</p><p class="small soft">Detailed change notes are written for Option A only in this prototype.</p></div>`;
   const eng=!isA?other:`<div class="card col"><h2>Where to change</h2><dl class="kv"><dt>Page</dt><dd>${T.page}</dd><dt>Element</dt><dd>${T.el}</dd><dt>What we found</dt><dd>${T.found}</dd><dt>How we know</dt><dd>${T.how}</dd></dl></div>
     <div class="card col"><div class="row wrap between"><h2>Suggested change (a starting point, review before using)</h2>${pill('Not applied to your site','#e5484d')}</div>
       <div class="diff">${T.diff.map(d=>`<div>${pill(d[0],d[0]==='+'?'#10a85c':'#e5484d')}<code>${esc(d[1])}</code></div>`).join('')}</div><p class="small soft">kae.do never edits or deploys your site.</p></div>
     <div class="card col"><h2>How to check it works</h2><ol class="steps">${T.checks.map(c=>`<li>${c}</li>`).join('')}</ol></div>`;
   const D=DESIGN[id];
-  const design=!isA?other:`${designCard(id)}<div class="card col"><h2>Specs for the designer, or for whoever builds it</h2>${S.design[id]?'<p class="small soft">These specs were written for the original design.</p>':''}<dl class="kv">${T.specs.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl></div>`;
-  const role=S.tab==='For design'?'Designer':S.tab==='For engineering'?'Engineer':sol.who;
+  const design=!isA?optCard(id,n,sol)+other:`${designCard(id)}<div class="card col"><h2>Specs for the designer, or for whoever builds it</h2>${S.design[id]?'<p class="small soft">These specs were written for the original design.</p>':''}<dl class="kv">${T.specs.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl></div>`;
+  const tab=S.tab==='For engineering'||(S.tab!=='For design'&&S.role==='raj')?'For engineering':'For design';
+  const role=tab==='For design'?'Designer':'Engineer';
   const best=Object.keys(TEAM).find(k=>TEAM[k].r===role);
   const approval=task?`<div class="card col">${pill('Sent to '+TEAM[task.who].n,'#10a85c')}<p>${esc(taskTitle(task))}</p>${btn('View tasks','nav','tasks','alt')}</div>`
-   :S.role!=='admin'?`<div class="card col">${pill('Waiting for admin approval')}<p class="mid">Only an admin can assign this. Switch “Viewing as” to Danielle.</p></div>`
+   :S.role!=='admin'?`<div class="card col">${pill('Waiting for admin approval')}<p class="mid">Only an admin can assign this. Switch “Viewing as” to Jonah.</p></div>`
    :`<form class="card col" data-form="assign" data-id="${id}">${pill('Waiting for your approval','wait')}<h2>Review before sending</h2>
-      <div><div class="small soft">Will create</div>1 task in kae.do with ${S.tab==='For design'?'the before and after and specs':'the proposal, change notes and prompt'} attached</div>
+      <div><div class="small soft">Will create</div>1 task in kae.do with ${tab==='For design'?'the before and after and specs':'the proposal, change notes and prompt'} attached</div>
       <label class="f">Assignee<select name="who">${Object.entries(TEAM).map(([k,w])=>`<option value="${k}" ${k===best?'selected':''}>${w.n} · ${w.r}</option>`).join('')}</select></label>
       <label class="f">Due date<input type="date" name="due" required value="2027-01-08"></label>
-      <div class="row wrap"><button class="btn">Approve and send</button>${S.tab==='Overview'?'':btn('Edit with AI','chat',id,'alt').replace('class=','type="button" class=')}</div>
+      <div class="row wrap"><button class="btn">Approve and send</button>${btn('Edit with AI','chat',id,'alt').replace('class=','type="button" class=')}</div>
       <div><div class="small soft">Status sync</div>On. The status updates here when the task moves.</div>
-      <div><div class="small soft">Sent by</div>kae.do on behalf of Danielle</div>
+      <div><div class="small soft">Sent by</div>kae.do on behalf of Jonah</div>
       <p class="small soft">Direct deployment to your live site is not offered.</p></form>`;
 
-  return head(p.t,p.sum,btn('← All problems','nav','problems','alt'))+
-  `<div class="row wrap">${pill(p.sev+' priority',sevC(p.sev))}${pill(p.kpi+' '+p.now+' → goal '+p.goal)}${pill(p.users+' shoppers affected')}${pill(p.impact,'#e5484d')}</div>
-  <div class="tabs" role="tablist">${['Overview','For design','For engineering'].map(t=>`<button role="tab" aria-selected="${S.tab===t}" class="${S.tab===t?'on':''}" data-act="tab" data-arg="${t}">${t}</button>`).join('')}</div>
-  <div class="sol"><div class="col">${S.tab==='For design'?design:S.tab==='For engineering'?eng+`<div class="card col"><h2>Prompt for your coding tool</h2><div class="box">${esc(prompt)}</div><div>${btn('Copy prompt','copy','','alt sm')}</div></div>`:overview}</div>
+  return head('Studio','Design and engineering work for your chosen solutions.',btn('← Back to problems','nav','problems','alt'))+
+  `<div class="seg" role="group" aria-label="Problem">${PROBLEMS.map(x=>`<button class="${x.id===id?'on':''}" data-act="studio" data-arg="${x.id}">${x.t}</button>`).join('')}</div>
+  <div class="card row wrap between"><span class="grow"><span class="small soft">${name(n)}${task?' · assigned':''}</span><br><b>${esc(sol.t)}</b></span>${btn('See the problem','nav','problem/'+id,'alt sm')}${task?'':btn('Change solution','nav','problem/'+id,'alt sm')}</div>
+  <div class="tabs" role="tablist">${['For design','For engineering'].map(t=>`<button role="tab" aria-selected="${tab===t}" class="${tab===t?'on':''}" data-act="tab" data-arg="${t}">${t}</button>`).join('')}</div>
+  <div class="sol"><div class="col">${tab==='For design'?design:eng+`<div class="card col"><h2>Prompt for your coding tool</h2><div class="box">${esc(prompt)}</div><div>${btn('Copy prompt','copy','','alt sm')}</div></div>`}</div>
   <div class="col">
-    ${S.tab==='For design'&&isA?`<div class="card col"><h2>Why this design</h2>${D.why.map(w=>`<div class="row" style="align-items:flex-start"><span class="up">✓</span><span>${w}</span></div>`).join('')}
-      <div class="row wrap">${btn('▶ Watch clip','clip',D.clip,'alt sm')}${btn('All evidence','tab','Overview','alt sm')}</div></div>
+    ${tab==='For design'&&isA?`<div class="card col"><h2>Why this design</h2>${D.why.map(w=>`<div class="row" style="align-items:flex-start"><span class="up">✓</span><span>${w}</span></div>`).join('')}
+      <div class="row wrap">${btn('▶ Watch clip','clip',D.clip,'alt sm')}${btn('All evidence','nav','problem/'+id,'alt sm')}</div></div>
     <div class="card col"><span class="small soft">Design effort</span><div class="row">${pill(sol.eff,'#10a85c')}<span>${D.effort}</span></div><p class="small soft">No designer on the team? Skip to “For engineering”.</p></div>`:`    <div class="card col"><h2>Estimate</h2>${[['Effort',sol.eff+' · '+sol.days+(sol.days>1?' days':' day')],['Risk',isA?T.risk:sol.eff==='High'?'Higher · larger change':'Not assessed'],['Confidence',sol.conf]].map(x=>`<div class="row between"><span class="mid">${x[0]}</span>${pill(x[1])}</div>`).join('')}</div>
     <div class="card col"><h2>Guardrails</h2>${T.guard.map(g=>`<div class="row"><span class="up">✓</span><span class="mid">${g}</span></div>`).join('')}</div>`}
     <div class="card col"><h2>Notes</h2><textarea data-note="${id}" rows="4" aria-label="Notes on this problem" placeholder="Add context or what done looks like…">${esc(task?task.note:S.notes[id]||'')}</textarea><p class="small soft">Saved as you type and sent with the task.</p></div>
@@ -527,14 +689,94 @@ V.tasks=()=>{
 
 V.results=()=>{
   const done=S.tasks.filter(t=>t.status==='done');
+  const log=S.mode==='demo'?`<div class="card" style="overflow-x:auto"><h2>What changed in 2026</h2><table><tr><th>Date</th><th>Change</th><th>Where it shows</th></tr>${CHANGES.map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('')}</table></div>`:'';
   return head('Results','What changed after each fix shipped.')+(done.length?done.map(t=>{
     const r=t.result;
     if(!r) return `<div class="card row wrap">${tile('⏳','#f08a24',1)}<div class="grow"><h2>${esc(taskTitle(t))}</h2><span class="soft">Measuring. Results usually take two weeks.</span></div>${btn('Simulate 2 weeks','measure',t.id,'alt')}</div>`;
     const a=r.before,b=r.after,series=[0,.04,-.03,.02,0,.2,.48,.67,.84,.95,1].map(f=>+(a+(b-a)*f).toFixed(2));
     return `<div class="card col"><div class="row wrap between"><h2>${esc(taskTitle(t))}</h2>${pill('Measured','#10a85c')}</div>
      <div class="three">${[['Before',r.before+r.unit],['After',r.after+r.unit],['Predicted → actual',r.pred+' → '+r.actual]].map((x,i)=>`<div><div class="small soft">${x[0]}</div><div class="big ${i===1?'up':''}" style="font-size:24px">${x[1]}</div></div>`).join('')}</div>
-     <div class="small soft">${r.kpi}</div>${chart(series,'#155dfc',120)}</div>`}).join('')
-    :`<div class="card col" style="align-items:center;padding:40px">${tile('🏁','#0ea5a4',1)}<p class="mid">Results appear once a task is marked shipped.</p>${btn('Go to tasks','nav','tasks')}</div>`);
+     <div class="small soft">${r.kpi}</div>${r.nochart?'':chart(series,'#155dfc',120)}</div>`}).join('')
+    :`<div class="card col" style="align-items:center;padding:40px">${tile('🏁','#0ea5a4',1)}<p class="mid">Results appear once a task is marked shipped.</p>${btn('Go to tasks','nav','tasks')}</div>`)+log;
+};
+
+// ---------- settings ----------
+const ROLES={Admin:'Full access to everything','Product manager':'Problems, designs and numbers',Designer:'Problems and designs','Engineer':'Problems and tasks','Data analyst':'Numbers and data sources',Marketer:'Customer feedback and numbers',Viewer:'Can look, cannot change'};
+const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','Problems and proposed solutions'],['studio','Studio','Designs and engineering notes'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams','Seats and team context'],['roles','Roles and access','Roles and who can do what']];
+const FEATURES=[['sales','See sales numbers',1],['comments','See customer comments'],['assign','Assign a problem to a teammate'],['design','Create fixes and designs'],['export','Export designs'],['connect','Connect data sources'],['docs','Upload documents'],['invite','Invite people'],['seats','Change seats'],['edit','Edit roles']];
+function access(role){
+  const admin=role==='Admin', none=['people','teams','roles'];
+  if(role==='Designer') none.push('connect'); if(role==='Viewer') none.push('tasks');
+  const base={pages:Object.fromEntries(PAGES.map(p=>[p[0],admin?'edit':none.includes(p[0])?'none':role==='Viewer'?'view':'edit'])),
+    features:Object.fromEntries(FEATURES.map(f=>[f[0],admin||['comments','design','export','docs','assign'].includes(f[0])]))};
+  const saved=S.access[role]||{};
+  return {pages:{...base.pages,...saved.pages},features:{...base.features,...saved.features}};
+}
+const myRole=()=>S.role==='admin'?'Admin':TEAM[S.role].r;
+const can=page=>page==='settings'?['connect','people','teams','roles'].some(can):access(myRole()).pages[page]!=='none';
+
+const used=i=>S.people.filter(p=>p.team===i).length;
+const initials=n=>esc(n.split(' ').map(x=>x[0]).slice(0,2).join(''));
+const teamSelect=(name,v)=>`<select name="${name}">${S.teams.map((t,i)=>`<option value="${i}" ${v===i?'selected':''} ${used(i)>=t.seats?'disabled':''}>${esc(t.name)} · ${t.seats-used(i)} seats left</option>`).join('')}</select>`;
+const levelSelect=(role,page,v,label)=>`<select aria-label="${label} access" data-change="access" data-role="${role}" data-page="${page}" ${role==='Admin'?'disabled':''}>${[['edit','Can edit'],['view','Can view'],['none','No access']].map(o=>`<option value="${o[0]}" ${v===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+
+function wizard(){
+  const w=S.wiz, names=['Person','Team','Role','Access','Review'], a=access(w.role);
+  const nav=(next)=>`<div class="row between">${btn(w.step?'Back':'Cancel','wizBack','','alt').replace('class=','type="button" class=')}<button class="btn">${next}</button></div>`;
+  const body=[
+   `<h2>Who are you adding?</h2><label class="f">Full name<input name="name" value="${esc(w.name)}" autocomplete="off"></label><label class="f">Work email<input name="email" value="${esc(w.email)}" placeholder="name@hearthandco.com" autocomplete="off"></label>`,
+   `<h2>Which team?</h2><label class="f">Team${teamSelect('team',w.team)}</label><p class="small soft">This uses 1 seat from the team.</p>`,
+   `<h2>Pick a role</h2><div class="three">${Object.entries(ROLES).map(([r,d])=>`<button type="button" class="pick ${w.role===r?'on':''}" aria-pressed="${w.role===r}" data-act="wizRole" data-arg="${r}"><b>${r}</b><br><span class="small soft">${d}</span></button>`).join('')}</div>`,
+   `<h2>Access</h2><p class="small soft">Access comes from the ${w.role} role. To change it, edit the role.</p>${PAGES.map(p=>`<div class="line"><span class="grow">${p[1]}</span>${pill({edit:'Can edit',view:'Can view',none:'No access'}[a.pages[p[0]]])}</div>`).join('')}`,
+   `<h2>Review</h2><dl class="kv"><dt>Name</dt><dd>${esc(w.name)}</dd><dt>Email</dt><dd>${esc(w.email)}</dd><dt>Team</dt><dd>${esc(S.teams[w.team].name)}</dd><dt>Role</dt><dd>${w.role}</dd></dl>`][w.step];
+  return head('Add a person','Step '+(w.step+1)+' of 5')+`<div class="steps-bar">${names.map((n,i)=>`<span class="${i===w.step?'on':''}">${i<w.step?'✓':i+1} ${n}</span>`).join('')}</div>
+    <form class="card col" data-form="wiz" style="max-width:640px" novalidate>${body}${nav(w.step===4?'Send invite':'Continue')}</form>`;
+}
+const sTabs=on=>`<nav class="tabs" aria-label="Settings sections">${[['people','People'],['teams','Teams'],['roles','Roles and access'],['sources','Data sources'],['documents','Documents']].filter(t=>can({sources:'connect',documents:'teams'}[t[0]]||t[0])).map(t=>`<button class="${on===t[0]?'on':''}" data-act="nav" data-arg="settings/${t[0]}">${t[1]}</button>`).join('')}</nav>`;
+
+function peopleView(){
+  if(S.wiz) return wizard();
+  return head('Settings',S.people.length+' people',btn('Add a person','addPerson'))+sTabs('people')+
+  `<div class="card" style="overflow-x:auto"><table><tr><th>Name</th><th>Team</th><th>Role</th><th>Status</th><th></th></tr>${S.people.map((p,i)=>`<tr><td><b>${esc(p.name)}</b><div class="small soft">${esc(p.title||'')}</div></td><td>${esc(S.teams[p.team].name)}</td><td>${p.role}</td><td>${pill(p.status,p.status==='Active'?'#10a85c':'wait')}</td><td>${i?btn('Remove','rmPerson',i,'alt sm'):''}</td></tr>`).join('')}</table></div>`;
+}
+function teamsView(){
+  const t=S.teams[S.team];
+  if(!t) return head('Settings',S.people.length+' of '+S.teams.reduce((n,x)=>n+x.seats,0)+' seats used')+sTabs('teams')+
+    `<div class="three">${S.teams.map((x,i)=>`<button class="card col lift" data-act="openTeam" data-arg="${i}"><h2>${esc(x.name)}</h2><span class="row between small"><span class="soft">Seats</span><b>${used(i)} of ${x.seats} used</b></span><span class="bar"><i style="display:block;width:${used(i)/x.seats*100}%"></i></span><span class="small mid">${S.people.filter(p=>p.team===i).map(p=>esc(p.name)).join(', ')||'No one yet'}</span></button>`).join('')}</div>
+     <form class="card row wrap" data-form="team" style="max-width:640px"><input class="grow" name="name" aria-label="New team name" placeholder="New team name" style="width:auto"><button class="btn">Add team</button></form>`;
+  const members=S.people.filter(p=>p.team===S.team), kpis=KPIS.filter(k=>S.mode==='demo'&&members.some(m=>m.name===k[1]));
+  const tabs=`<nav class="tabs">${['Context','Members'].map(x=>`<button class="${S.teamTab===x?'on':''}" data-act="teamTab" data-arg="${x}">${x}</button>`).join('')}</nav>`;
+  const body=S.teamTab==='Members'?`<div class="card">${members.map(p=>`<div class="line"><span class="avatar" style="--c:#8896ab">${initials(p.name)}</span><span class="grow"><b>${esc(p.name)}</b><br><span class="small soft">${esc(p.title||p.role)}</span></span>${pill(p.role)}</div>`).join('')||'<p class="mid">No one in this team yet.</p>'}</div>`
+   :`<div class="two"><div class="col"><div class="card col"><h2>What this team does</h2><textarea data-about="${S.team}" rows="3" aria-label="What this team does" placeholder="Describe the team’s work…">${esc(t.about)}</textarea></div>
+       <div class="card col"><h2>Documents</h2><label class="drop" style="cursor:pointer"><b class="brand">Browse files</b><span class="small soft">Plans, briefs, reports. Only file names are kept in this prototype.</span><input type="file" multiple hidden data-change="docs"></label>${t.docs.map((d,i)=>`<div class="line"><span class="grow">${esc(d)}</span>${btn('✕','rmDoc',i,'alt sm')}</div>`).join('')}</div></div>
+     <div class="card"><h2>Goals and KPIs</h2>${kpis.map(k=>`<div class="line"><span class="grow"><b>${k[0]}</b><br><span class="small soft">${k[4]} now</span></span>${pill('Goal '+k[5],'brand')}</div>`).join('')}${Object.entries(t.goals).map(([k,v])=>`<div class="line"><span class="grow"><b>${esc(k)}</b></span>${pill('Goal '+esc(v),'brand')}</div>`).join('')}
+       <form class="row wrap" data-form="goal" style="margin-top:12px"><input name="kpi" aria-label="KPI name" placeholder="KPI" style="width:auto" class="grow"><input name="goal" aria-label="Goal" placeholder="Goal" style="width:90px"><button class="btn sm">Add a KPI</button></form></div></div>`;
+  return head(esc(t.name),used(S.team)+' of '+t.seats+' seats used',btn('← All teams','openTeam',-1,'alt'))+tabs+body;
+}
+function docsView(){
+  const all=S.teams.flatMap((t,ti)=>t.docs.map((name,di)=>({name,ti,di,team:t.name})));
+  const f=S.docFilter??'', shown=f===''?all:all.filter(d=>d.ti===+f);
+  return head('Settings',all.length+' document'+(all.length===1?'':'s')+' uploaded')+sTabs('documents')+
+  `<label class="f" style="max-width:320px">Filter by team<select data-change="docFilter"><option value="">All teams (${all.length})</option>${S.teams.map((t,i)=>`<option value="${i}" ${f===String(i)?'selected':''}>${esc(t.name)} (${t.docs.length})</option>`).join('')}</select></label>
+   <div class="card" style="overflow-x:auto">${shown.length?`<table><tr><th>Document</th><th>Team</th><th></th></tr>${shown.map(d=>`<tr><td><b>${esc(d.name)}</b></td><td>${esc(d.team)}</td><td>${btn('Remove','rmAnyDoc',d.ti+'|'+d.di,'alt sm')}</td></tr>`).join('')}</table>`:`<p class="mid">${all.length?'This team has no documents yet.':'No documents yet. Upload your business files to get sharper answers.'}</p>`}</div>
+   <div class="card col" style="max-width:640px"><h2>Upload business files</h2><label class="f">Team<select data-change="docTeam">${S.teams.map((t,i)=>`<option value="${i}" ${(S.docTeam||0)===i?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
+     <label class="drop" style="cursor:pointer"><b class="brand">Browse files</b><span class="small soft">Plans, briefs, reports. Only file names are kept in this prototype.</span><input type="file" multiple hidden data-change="allDocs"></label></div>`;
+}
+function rolesView(){
+  const r=S.roleSel, a=access(r), locked=r==='Admin';
+  const tabs=`<nav class="tabs">${['Pages','Features','People'].map(x=>`<button class="${S.roleTab===x?'on':''}" data-act="roleTab" data-arg="${x}">${x}</button>`).join('')}</nav>`;
+  const body=S.roleTab==='Pages'?`<div class="card" style="overflow-x:auto"><table><tr><th>Page</th><th>What it has</th><th>Access</th></tr>${PAGES.map(p=>`<tr><td><b>${p[1]}</b></td><td class="mid">${p[2]}</td><td>${levelSelect(r,p[0],a.pages[p[0]],p[1])}</td></tr>`).join('')}</table></div>`
+   :S.roleTab==='Features'?`<div class="card">${FEATURES.map(f=>`<div class="line"><span class="grow">${f[1]}</span>${f[2]?pill('Sensitive'):''}<button class="sw" role="switch" aria-checked="${a.features[f[0]]}" aria-label="${f[1]}" data-act="toggle" data-arg="${f[0]}" ${locked?'disabled':''}></button></div>`).join('')}</div>`
+   :`<div class="card">${S.people.filter(p=>p.role===r).map(p=>`<div class="line"><span class="grow"><b>${esc(p.name)}</b></span><span class="small soft">${esc(S.teams[p.team].name)}</span></div>`).join('')||'<p class="mid">No one has this role yet.</p>'}</div>`;
+  return head('Settings',locked?'Admin always has full access.':'Changes save as you make them.')+sTabs('roles')+
+   `<div class="seg" role="group" aria-label="Role">${Object.keys(ROLES).map(x=>`<button class="${r===x?'on':''}" data-act="roleSel" data-arg="${x}">${x}</button>`).join('')}</div>${tabs}${body}
+    <p class="small soft">In this prototype, “No access” hides pages and the sales switch hides Home numbers. Try it with “Viewing as” (Designer or Engineer). Other switches are saved but not enforced.</p>`;
+}
+V.settings=id=>{
+  if(can('connect')&&(id==='sources'||!['people','teams','roles'].some(can)||(!id&&!can('people')))) return V.connect();
+  if(id==='documents'&&can('teams')) return docsView();
+  const want=['people','teams','roles'].includes(id)&&can(id)?id:['people','teams','roles'].find(can);
+  return want==='teams'?teamsView():want==='roles'?rolesView():peopleView();
 };
 
 // ---------- modals ----------
@@ -546,38 +788,89 @@ function modalHTML(){
   return `<div class="overlay"><div class="card modal" role="dialog" aria-modal="true">${body}</div></div>`;
 }
 
+// ---------- sample documents ----------
+function seedDocs(){
+  if(S.mode!=='demo'||S.docsSeeded) return;
+  const t=S.teams[0]; S.docsSeeded=true;
+  t.docs=[...new Set([...t.docs,'How to USE.docx','Checkout redesign brief.pdf'])];
+}
+
+// ---------- data freshness ----------
+const touch=()=>{S.updated=Date.now()};
+function updatedBar(sec){
+  const bar=inner=>`<div class="row wrap small mid" style="justify-content:flex-end;position:relative">${inner}${bell()}</div>`;
+  if(!['home','connect','problems','results'].includes(sec)||!hasData()) return bar('');
+  if(!S.updated) touch();
+  const when=new Date(S.updated).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+  return bar(`<span class="up" aria-hidden="true">●</span><span>Data last updated <b>${when}</b></span>${btn('Refresh','refresh','','alt sm')}`);
+}
+
+// ---------- notifications ----------
+function notes(){
+  const list=[];
+  if(can('connect')) [['Connect analytics',Object.keys(S.conn).length,'connect'],['Add social pages',Object.keys(S.social).length,'social'],['Upload recordings',S.recs.length,'recordings'],['Assign a fix',S.tasks.length,S.analyzed?'problems':'home']].filter(x=>!x[1]).forEach(x=>list.push(['Finish setup',x[0],x[2]]));
+  if(can('tasks')) S.tasks.forEach(t=>list.push(t.status==='done'?['Shipped',taskTitle(t),'results']:[STAT[t.status][0],taskTitle(t),'tasks']));
+  return list;
+}
+function bell(){
+  const list=notes(), n=list.filter(x=>x[0]!=='Shipped').length;
+  return `<button class="btn alt sm" aria-label="Notifications, ${n} need attention" aria-expanded="${!!S.bell}" data-act="bell">🔔${n?` <span class="badge">${n}</span>`:''}</button>
+  ${S.bell?`<div class="card col notes" role="region" aria-label="Notifications"><h2>Notifications</h2>${list.map(x=>`<button class="line" data-act="nav" data-arg="${x[2]}"><span class="grow"><span class="small soft">${x[0]}</span><br>${esc(x[1])}</span><span class="soft">›</span></button>`).join('')||'<p class="mid">You are all caught up.</p>'}</div>`:''}`;
+}
+
 // ---------- render ----------
 function render(){
+  seedDocs();
   if(!S.mode){root.innerHTML=welcome();return}
   const [page,id]=location.hash.replace(/^#\/?/,'').split('/');
   const view=V[page]?page:'home';
-  root.innerHTML=shell(view==='problem'?'problems':view,V[view](id))+modalHTML()+agentHTML();
+  const sec=view==='problem'?'problems':view==='social'||view==='recordings'?'connect':view;
+  const setup=sec==='connect'||(view==='settings'&&(id==='sources'||(!id&&!can('people'))));
+  root.innerHTML=shell(sec==='connect'?'settings':sec,can(sec)?updatedBar(setup?'connect':sec)+V[view](id):head('No access','Your role cannot open this page. Ask an admin.'))+modalHTML()+agentHTML();
   save();
 }
 function analyze(){
   if(busy) return; busy=10; render();
-  const h=setInterval(()=>{busy+=18;if(busy>=100){clearInterval(h);busy=null;S.analyzed=true;toast('Found your top 3 problems');go('home')}else render()},300);
+  const h=setInterval(()=>{busy+=18;if(busy>=100){clearInterval(h);busy=null;S.analyzed=true;touch();toast('Found your top 3 problems');go('home')}else render()},300);
 }
 const start=s=>{S=s;save();go('home')};
 const ACT={
   startDemo:()=>start(demo()), startReal:()=>start({...blank(),mode:'real'}),
   exit:()=>{S=blank();save();location.hash='';render()},
   reset:()=>{if(confirm('Reset this workspace? Connections, recordings and tasks will be removed.'))ACT.exit()},
-  nav:a=>{S.tab='Overview';go(a);window.scrollTo(0,0)}, range:a=>{S.range=a;render()}, filter:a=>{S.filter=a;render()},
+  bell:()=>{S.bell=!S.bell;render()},
+  nav:a=>{S.editHome=false;S.bell=false;S.tab='Overview';S.wiz=null;if(a.startsWith('settings'))S.team=-1;go(a);window.scrollTo(0,0)}, range:a=>{S.range=a;render()}, filter:a=>{S.filter=a;render()},
   openConn:a=>{modal={type:'conn',id:a};render();root.querySelector('.modal input').focus()},
   unconn:a=>{delete S.conn[a];render()}, unsocial:a=>{delete S.social[a];S.filter='All';render()},
   close:()=>{modal=null;render()}, analyze,
   rec:a=>{S.rec=+a;render()}, delrec:a=>{S.recs.splice(+a,1);S.rec=0;render()},
   mark:a=>{const [pc,label]=a.split('|');const v=root.querySelector('video');if(v&&v.duration)v.currentTime=v.duration*pc/100;toast(label)},
+  show:a=>{const [id,i]=a.split('|');if(!S.tasks.some(t=>t.pid===id))S.chosen[id]=+i;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
+  openStudio:id=>{if(S.chosen[id]===undefined&&!S.tasks.some(t=>t.pid===id))return;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
+  kpi:()=>{S.kpiOpen=!S.kpiOpen;render()}, moreSay:()=>{S.moreSay=!S.moreSay;render()},
+  period:k=>{S.period=k;S.pick=null;render()},
+  editHome:()=>{S.editHome=!S.editHome;render()}, resetLayout:()=>{S.layout=null;render()},
+  moveCard:a=>{const [k,d]=a.split('|'),seen=[...root.querySelectorAll('[data-card]')].map(x=>x.dataset.card);placeCard(k,seen[seen.indexOf(k)+ +d]);
+    const b=root.querySelector(`[data-arg="${a}"]:not([disabled])`)||root.querySelector(`[data-card="${k}"] button:not([disabled])`);b?.focus()},
   choose:a=>{const [id,i]=a.split('|');if(S.tasks.some(t=>t.pid===id))return toast('Already assigned. The decision is locked.');S.chosen[id]=+i;render()},
   version:a=>{const [id,i]=a.split('|');S.design[id]=+i;render()},
-  solution:id=>{if(!S.analyzed)return toast('Run the analysis first to see solutions');S.tab='For design';go('problem/'+id);window.scrollTo(0,0)},
+  solution:id=>{if(!S.analyzed)return toast('Run the analysis first to see solutions');S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
+  studio:id=>{go('studio/'+id)},
+  addPerson:()=>{S.wiz={step:0,name:'',email:'',team:0,role:'Viewer'};render()},
+  wizBack:()=>{if(S.wiz.step)S.wiz.step--;else S.wiz=null;render()}, wizRole:a=>{S.wiz.role=a;render()},
+  rmPerson:i=>{if(confirm('Remove '+S.people[i].name+'?')){S.people.splice(+i,1);render()}},
+  openTeam:i=>{S.team=+i;S.teamTab='Context';render()}, teamTab:a=>{S.teamTab=a;render()},
+  rmAnyDoc:a=>{const [t,d]=a.split('|');S.teams[t].docs.splice(+d,1);render()},
+  rmDoc:i=>{S.teams[S.team].docs.splice(+i,1);render()},
+  roleSel:a=>{S.roleSel=a;render()}, roleTab:a=>{S.roleTab=a;render()},
+  toggle:f=>{const r=S.roleSel,v=!access(r).features[f],o=S.access[r]=S.access[r]||{};o.features={...o.features,[f]:v};render()},
+  refresh:()=>{touch();toast('Refreshed (simulated). No new data found.');render()},
   tab:a=>{S.tab=a;render();window.scrollTo(0,0)},
-  clip:a=>{const i=S.recs.findIndex(r=>r.name===RECS[a].name);if(i<0)return toast('That sample recording was removed');S.rec=i;go('recordings');window.scrollTo(0,0)},
+  clip:a=>{if(!S.recs.some(r=>r.name===RECS[a].name))return toast('That sample recording was removed');S.tab='Overview';history.pushState(null,'','#/problem/'+RECS[a].problem);render();const d=document.getElementById('clip');if(d){d.open=true;d.scrollIntoView({block:'center'})}},
   agent:()=>{S.agent=!S.agent;render();root.querySelector('.agent [name=msg]')?.focus()},
   chat:()=>{S.agent=true;render();root.querySelector('.agent [name=msg]').focus()},
   ask,
-  seeDesign:a=>{const [id,n]=a.split('|');S.design[id]=+n;S.tab='For design';S.agent=false;go('problem/'+id);window.scrollTo(0,0)},
+  seeDesign:a=>{const [id,n]=a.split('|');if(!S.tasks.some(t=>t.pid===id))S.chosen[id]=0;S.design[id]=+n;S.tab='For design';S.agent=false;go('studio/'+id);window.scrollTo(0,0)},
   useAI:i=>{const m=S.msgs[+i];S.custom[m.id]=m.sol;S.chosen[m.id]=3;S.tab='Overview';toast('Proposal updated');go('problem/'+m.id)},
   copy:()=>{const t=root.querySelector('h2+.box').textContent;navigator.clipboard?.writeText(t).then(()=>toast('Prompt copied'),()=>toast('Copy is blocked in this browser'))||toast('Copy is blocked in this browser')},
   move:a=>{const [id,st]=a.split('|');S.tasks.find(t=>t.id==id).status=st;toast(st==='done'?'Shipped Now measuring':'Work started');render()},
@@ -589,15 +882,29 @@ function addFiles(files){
   const vids=[...files].filter(f=>f.type.startsWith('video/'));
   if(!vids.length) return toast('Please add video files (MP4, WebM or MOV)');
   vids.forEach(f=>S.recs.unshift({name:f.name,len:(f.size/1048576).toFixed(1)+' MB',url:URL.createObjectURL(f)}));
-  S.rec=0;toast(vids.length+' recording'+(vids.length>1?'s':'')+' added');render();
+  S.rec=0;touch();toast(vids.length+' recording'+(vids.length>1?'s':'')+' added');render();
 }
 root.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)ACT[a.dataset.act](a.dataset.arg);else if(e.target.classList.contains('overlay'))ACT.close()});
-root.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='role'){S.role=e.target.value;render()}else if(c==='files')addFiles(e.target.files)});
+root.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='role'){S.role=e.target.value;render()}else if(c==='files')addFiles(e.target.files);
+  else if(c==='access'){const {role,page}=e.target.dataset,o=S.access[role]=S.access[role]||{};o.pages={...o.pages,[page]:e.target.value};render()}
+  else if(c==='pick'){S.chosen[e.target.dataset.id]=+e.target.value;render();root.querySelector('input[data-change=pick]:checked')?.focus({preventScroll:true})}
+  else if(c==='pickPeriod'){S.pick=+e.target.value;render()}
+  else if(c==='docFilter'){S.docFilter=e.target.value;if(S.docFilter!=='')S.docTeam=+S.docFilter;render()}
+  else if(c==='docTeam'){S.docTeam=+e.target.value;save()}
+  else if(c==='allDocs'){S.teams[S.docTeam||0].docs.push(...[...e.target.files].map(f=>f.name));render()}
+  else if(c==='docs'){S.teams[S.team].docs.push(...[...e.target.files].map(f=>f.name));render()}});
 root.addEventListener('input',e=>{const id=e.target.dataset.note;if(!id)return;S.notes[id]=e.target.value;const t=S.tasks.find(x=>x.pid===id);if(t)t.note=e.target.value;save()});
+root.addEventListener('input',e=>{const i=e.target.dataset.about;if(i===undefined)return;S.teams[i].about=e.target.value;save()});
 root.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
-  if(f.dataset.form==='social'){const v=(d.url||'').trim();if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v))return toast('Enter a page link, like instagram.com/yourbrand');S.social[f.dataset.id]=v;render()}
-  else if(f.dataset.form==='conn'){if(!d.v.trim())return void(document.getElementById('err').textContent='Enter a value to connect.');S.conn[modal.id]=1;modal=null;toast('Connected, read-only (simulated)');render()}
+  if(f.dataset.form==='wiz'){const w=S.wiz;
+    if(w.step===0){w.name=d.name.trim();w.email=d.email.trim();if(!w.name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(w.email))return toast('Enter a name and a valid work email')}
+    if(w.step===1){if(d.team===undefined)return toast('That team has no seats left');w.team=+d.team}
+    if(w.step<4){w.step++;render()}else{S.people.push({name:w.name,title:'',role:w.role,team:w.team,status:'Invited'});S.wiz=null;toast('Invite sent (simulated)');render()}}
+  else if(f.dataset.form==='team'){const n=(d.name||'').trim();if(!n)return toast('Enter a team name');S.teams.push({name:n,seats:5,about:'',docs:[],goals:{}});render()}
+  else if(f.dataset.form==='goal'){const k=d.kpi.trim(),g=d.goal.trim();if(!k||!g)return toast('Enter a KPI and a goal');S.teams[S.team].goals[k]=g;render()}
+  else if(f.dataset.form==='social'){const v=(d.url||'').trim();if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v))return toast('Enter a page link, like instagram.com/yourbrand');S.social[f.dataset.id]=v;touch();render()}
+  else if(f.dataset.form==='conn'){if(!d.v.trim())return void(document.getElementById('err').textContent='Enter a value to connect.');S.conn[modal.id]=1;touch();modal=null;toast('Connected, read-only (simulated)');render()}
   else if(f.dataset.form==='agent'){const v=(d.msg||'').trim();if(v)ask(v)}
   else{const id=f.dataset.id;S.tasks.push({id:Date.now(),pid:id,sol:S.chosen[id]??0,who:d.who,due:d.due,note:(S.notes[id]||'').trim(),status:'todo'});toast('Assigned to '+TEAM[d.who].n);go('tasks')}
 });
@@ -606,7 +913,12 @@ root.addEventListener('submit',e=>{
   const z=e.target.closest&&e.target.closest('[data-drop]');if(!z)return;
   z.classList.toggle('over',n==='dragover');if(n==='drop')addFiles(e.dataTransfer.files);
 }));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modal)ACT.close();else if(S.agent)ACT.agent()}});
+let dragging=null;
+root.addEventListener('dragstart',e=>{const c=e.target.closest?.('[data-card]');if(!c)return;dragging=c.dataset.card;e.dataTransfer.setData('text/plain',dragging);e.dataTransfer.effectAllowed='move'});
+root.addEventListener('dragover',e=>{const c=e.target.closest?.('[data-card]');root.querySelectorAll('.slot.over').forEach(x=>x!==c&&x.classList.remove('over'));if(c&&dragging){e.preventDefault();c.classList.add('over')}});
+root.addEventListener('drop',e=>{const c=e.target.closest?.('[data-card]');if(c&&dragging){e.preventDefault();const from=dragging;dragging=null;placeCard(from,c.dataset.card)}});
+root.addEventListener('dragend',()=>{dragging=null;root.querySelectorAll('.slot.over').forEach(x=>x.classList.remove('over'))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.bell)ACT.bell();else if(modal)ACT.close();else if(S.agent)ACT.agent()}});
 window.addEventListener('hashchange',()=>{modal=null;render()});
 render();
 })();
