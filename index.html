@@ -1049,10 +1049,30 @@ function useData(){
   });
 }
 const readable=/\.(csv|tsv|txt|md|json|docx?|rtf|odt|html?|pdf|png|jpe?g|webp|gif)$/i, video=/\.(mp4|webm|mov|m4v)$/i;
-function addOwn(list){
+// a dropped folder arrives as one entry, so walk into it and collect every file inside
+async function dropped(dt){
+  const entries=[...(dt.items||[])].map(i=>i.webkitGetAsEntry?.()).filter(Boolean);  // must be read before any await
+  if(!entries.length) return [...dt.files];
+  const out=[];
+  const walk=async e=>{
+    if(e.name.startsWith('.')) return;
+    if(e.isFile) return void out.push(await new Promise((ok,bad)=>e.file(ok,bad)));
+    const reader=e.createReader();
+    for(;;){  // the browser hands over a folder's contents in batches
+      const batch=await new Promise((ok,bad)=>reader.readEntries(ok,bad));
+      if(!batch.length) break;
+      for(const child of batch) await walk(child);
+    }
+  };
+  for(const e of entries) await walk(e);
+  return out;
+}
+function addOwn(input){
+  const list=[...input].filter(f=>!f.name.startsWith('.'));  // skips hidden files such as .DS_Store
   const ok=[...list].filter(f=>readable.test(f.name)||video.test(f.name)), no=list.length-ok.length;
   ok.forEach(f=>{if(!FILES.some(x=>x.name===f.name&&x.size===f.size))FILES.push(f)});
   if(no) toast(no+' file(s) skipped. Use CSV, PDF, Word, text, images or video. Save Excel files as CSV.');
+  if(FILES.length>80) toast('Only the first 80 files are read. Remove the ones that matter least.');
   render();
 }
 const b64=blob=>new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=bad;r.readAsDataURL(blob)});
@@ -1129,7 +1149,7 @@ function ownSources(){
   return head('Settings','Add your own files. Claude reads them and finds the top problems.')+sTabs('sources')+
   gaCard()+`<section class="card panel"><h2>Your files</h2>
     <p class="small mid">Analytics exports (CSV or PDF), business documents, customer comments or reviews, screenshots and session recordings.</p>
-    <div class="drop srcdrop" data-drop><span class="grow"><b>Drop files here</b><br><span class="small soft">CSV, PDF, Word, text, images, MP4 or WebM. Save Excel files as CSV.</span></span><label class="btn sm">Choose files<input type="file" multiple hidden data-change="own"></label></div>
+    <div class="drop srcdrop" data-drop><span class="grow"><b>Drop files or a folder here</b><br><span class="small soft">CSV, PDF, Word, text, images, MP4 or WebM. Save Excel files as CSV.</span></span><label class="btn sm">Choose files<input type="file" multiple hidden data-change="own"></label><label class="btn sm alt">Choose folder<input type="file" webkitdirectory multiple hidden data-change="own"></label></div>
     ${FILES.map((f,i)=>`<div class="line"><span class="grow">${esc(f.name)}</span><span class="small soft">${size(f)}${video.test(f.name)?' · still frames are sent':''}</span>${btn('✕','rmOwn',i,'alt sm')}</div>`).join('')}
     <label class="f">What are you trying to improve? <span class="soft">(optional)</span><textarea rows="2" data-goal placeholder="Example: more people finishing checkout on phones">${esc(S.goalText||'')}</textarea></label>
     <p class="small soft">Your files and Google Analytics reports are sent to Claude to be analyzed, then deleted once the analysis finishes. Remove anything private about your customers first.</p>
@@ -1144,7 +1164,7 @@ const ownEng=(id,n)=>{const t=TECH[id][n]||TECH[id][0],list=(a,c)=>a.map(x=>`<di
 root.addEventListener('change',e=>{if(e.target.dataset.change==='own')addOwn(e.target.files)});
 root.addEventListener('input',e=>{if(e.target.dataset.goal!==undefined){S.goalText=e.target.value;save()}});
 root.addEventListener('dragover',e=>{if(real()&&e.target.closest?.('[data-drop]'))e.preventDefault()});
-root.addEventListener('drop',e=>{if(real()&&e.target.closest?.('[data-drop]')){e.preventDefault();e.stopImmediatePropagation();addOwn(e.dataTransfer.files)}},true);
+root.addEventListener('drop',e=>{if(real()&&e.target.closest?.('[data-drop]')){e.preventDefault();e.stopImmediatePropagation();e.target.closest('[data-drop]').classList.remove('over');dropped(e.dataTransfer).then(addOwn).catch(()=>toast('That folder could not be read. Try Choose folder.'))}},true);
 
 // ---------- render ----------
 function render(){
