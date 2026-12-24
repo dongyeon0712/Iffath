@@ -14,6 +14,7 @@ if os.path.exists(ENV_FILE):
                 os.environ.setdefault(key, value)
 PORT = int(os.environ.get("KAEDO_PORT", "8930"))
 PUBLIC_HOST = os.environ.get("KAEDO_HOST", "")          # e.g. name.tailnet.ts.net:8443
+OLD_PASSWORD = os.environ.get("KAEDO_PASSWORD", "")      # only used once, to carry over a workspace from before companies
 DAILY_LIMIT = int(os.environ.get("KAEDO_DAILY_LIMIT", "10"))
 COUNT_FILE = os.path.expanduser("~/.kaedo-count.json")
 # other websites whose copy of the page may use this server (an account is still required)
@@ -28,11 +29,12 @@ MAX_BYTES = 150 * 1024 * 1024
 jobs, lock = {}, threading.Lock()
 
 
-# ---------- accounts and the shared workspace (saved on the computer running kae.do) ----------
+# ---------- accounts and one workspace for each company (saved on the computer running kae.do) ----------
 DATA_DIR = os.path.expanduser(os.environ.get("KAEDO_DATA", "~/.kaedo-data"))
 DB_FILE = os.path.join(DATA_DIR, "db.json")
 db_lock = threading.RLock()
-ROLES = ("Designer", "Engineer", "Viewer")
+ROLES = ("Designer", "Engineer", "Viewer", "Admin")
+MORE_ROLES = ("Product manager", "Data analyst", "Marketer")  # an admin can also give these
 failed = {}  # who -> times of wrong attempts
 
 
@@ -43,9 +45,24 @@ def empty_ws():
 def load_db():
     try:
         with open(DB_FILE) as f:
-            return json.load(f)
+            db = json.load(f)
     except FileNotFoundError:
-        return {"members": {}, "sessions": {}, "ws": empty_ws(), "version": 0}
+        return {"companies": {}, "members": {}, "sessions": {}}
+    if "companies" not in db:  # saved before there were companies: everyone in it stays together
+        cid = secrets.token_hex(8)
+        code = OLD_PASSWORD if len(OLD_PASSWORD) >= 8 else new_code()
+        db["companies"] = {cid: {"code": code, "ws": db.pop("ws", empty_ws()), "version": db.pop("version", 0)}}
+        for m in db["members"].values():
+            m["company"] = cid
+        save_db(db)
+        if os.path.exists(os.path.join(DATA_DIR, "ga.json")):
+            os.replace(os.path.join(DATA_DIR, "ga.json"), ga_file(cid))
+    return db
+
+
+def new_code():
+    """A company's team password. Made by kae.do, so two companies can never share one."""
+    return "-".join(secrets.token_hex(2) for _ in range(3))
 
 
 def save_db(db):
@@ -73,6 +90,37 @@ def new_session(db, email):
     return token
 
 
+def company_for(db, body, role):
+    """Which company a new person belongs to. Returns (company id, None) or (None, (status, reply))."""
+    code = str(body.get("code", "")).strip()
+    if not code:
+        if role != "Admin":
+            return None, (400, {"error": "Enter your company’s team password. Your admin has it."})
+        if len(db["companies"]) >= 50:
+            return None, (400, {"error": "kae.do cannot take more companies."})
+        cid = secrets.token_hex(8)
+        db["companies"][cid] = {"code": new_code(), "ws": empty_ws(), "version": 0}
+        return cid, None
+    if too_many("code", 20):
+        return None, (429, {"error": "Too many wrong team passwords. Try again in an hour."})
+    for cid, company in db["companies"].items():
+        if hmac.compare_digest(code.encode(), company["code"].encode()):
+            if sum(m["company"] == cid for m in db["members"].values()) >= 50:
+                return None, (400, {"error": "This workspace is full."})
+            return cid, None
+    failed["code"].append(time.time())
+    return None, (401, {"error": "That team password is not right. Ask your admin for it."})
+
+
+def about_member(db, email):
+    """What a signed-in person is told about themselves. Only admins see the team password."""
+    m = db["members"][email]
+    out = {"email": email, "name": m["name"], "role": m["role"], "company": db["companies"][m["company"]]["ws"]["company"]}
+    if m["role"] == "Admin":
+        out["teamPassword"] = db["companies"][m["company"]]["code"]
+    return out
+
+
 def account(body, create):
     """Returns (status code, reply)."""
     email = str(body.get("email", "")).strip().lower()[:120]
@@ -87,15 +135,16 @@ def account(body, create):
                 return 409, {"error": "That email already has an account. Sign in instead."}
             if len(password) < 8:
                 return 400, {"error": "Choose a password of 8 characters or more."}
-            if len(db["members"]) >= 50:
-                return 400, {"error": "This workspace is full."}
             role = body.get("role") if body.get("role") in ROLES else "Viewer"
+            cid, refused = company_for(db, body, role)
+            if refused:
+                return refused
             salt = secrets.token_hex(16)
             first = re.split(r"[._+-]", email.split("@")[0])[0]
             member = db["members"][email] = {"name": first.capitalize() or email, "salt": salt,
                                              "hash": scramble(password, salt),
-                                             "role": "Admin" if not db["members"] else role}
-            db["version"] += 1
+                                             "role": role, "company": cid}
+            db["companies"][cid]["version"] += 1
         else:
             if too_many(email, 10):
                 return 429, {"error": "Too many wrong passwords. Try again in an hour."}
@@ -104,8 +153,7 @@ def account(body, create):
                 return 401, {"error": "That email or password is not right."}
         token = new_session(db, email)
         save_db(db)
-    return 200, {"token": token, "created": create,
-                 "user": {"email": email, "name": member["name"], "role": member["role"]}}
+        return 200, {"token": token, "created": create, "user": about_member(db, email)}
 
 
 def google_person(credential):
@@ -136,34 +184,41 @@ def google_account(body):
         db = load_db()
         member, created = db["members"].get(email), False
         if not member:
-            if len(db["members"]) >= 50:
-                return 400, {"error": "This workspace is full."}
+            if not body.get("role"):  # ask for their job first
+                return 200, {"needsCode": True, "email": email}
             role = body.get("role") if body.get("role") in ROLES else "Viewer"
+            cid, refused = company_for(db, body, role)
+            if refused:
+                return refused
             member = db["members"][email] = {"name": name or email.split("@")[0], "salt": secrets.token_hex(16),
-                                             "hash": "", "role": "Admin" if not db["members"] else role}
-            db["version"] += 1
+                                             "hash": "", "role": role, "company": cid}
+            db["companies"][cid]["version"] += 1
             created = True
         token = new_session(db, email)
         save_db(db)
-    return 200, {"token": token, "created": created,
-                 "user": {"email": email, "name": member["name"], "role": member["role"]}}
+        return 200, {"token": token, "created": created, "user": about_member(db, email)}
 
 
 def who_is(token, db):
     s = db["sessions"].get(hashlib.sha256(token.encode("latin-1", "replace")).hexdigest())
     if not s or s["until"] < time.time() or s["email"] not in db["members"]:
         return None
-    return {"email": s["email"], **{k: db["members"][s["email"]][k] for k in ("name", "role")}}
+    return {"email": s["email"], **{k: db["members"][s["email"]][k] for k in ("name", "role", "company")}}
 
 
 def view(db, user):
-    members = [{"email": e, "name": m["name"], "role": m["role"]} for e, m in db["members"].items()]
-    return {"version": db["version"], "user": user, "members": members, "data": db["ws"]}
+    cid = user["company"]
+    members = [{"email": e, "name": m["name"], "role": m["role"], "team": m.get("team", 0)}
+               for e, m in db["members"].items() if m["company"] == cid]
+    company = db["companies"][cid]
+    return {"version": company["version"], "user": about_member(db, user["email"]), "members": members, "data": company["ws"]}
 
 
 def change(db, user, body):
     """One small change to the shared workspace. Returns an error message, or None."""
-    ws, op, admin = db["ws"], body.get("op"), user["role"] == "Admin"
+    company = db["companies"][user["company"]]
+    ws, op, admin = company["ws"], body.get("op"), user["role"] == "Admin"
+    colleague = lambda email: db["members"].get(str(email), {}).get("company") == user["company"]
     pid = str(body.get("pid", ""))[:10]
     task = next((t for t in ws["tasks"] if t["id"] == body.get("id")), None)
     assigned = any(t["pid"] == pid for t in ws["tasks"])
@@ -175,25 +230,40 @@ def change(db, user, body):
         for t in ws["tasks"]:
             if t["pid"] == pid:
                 t["note"] = ws["notes"][pid]
-    elif op == "assign" and admin and not assigned and body.get("who") in db["members"] and body.get("sol") in (0, 1, 2):
+    elif op == "assign" and admin and not assigned and colleague(body.get("who")) and body.get("sol") in (0, 1, 2):
         ws["tasks"].append({"id": int(time.time() * 1000), "pid": pid, "sol": body["sol"], "who": body["who"],
                             "due": str(body.get("due", ""))[:10], "note": ws["notes"].get(pid, ""), "status": "todo"})
     elif op == "status" and task and (admin or task["who"] == user["email"]) and body.get("status") in ("todo", "doing", "done"):
         task["status"] = body["status"]
+    elif op == "settings" and admin and isinstance(body.get("settings"), dict):
+        # goals, teams and roles. Refused if a colleague saved since this person last loaded them
+        if body.get("base") != ws.get("settingsVersion", 0):
+            return "Someone else changed the settings just now. Showing theirs: make your change again."
+        new = {k: body["settings"].get(k) for k in ("north", "teams", "access", "customRoles", "personAccess")}
+        if not isinstance(new["teams"], list) or len(json.dumps(new)) > 200000:
+            return "Those settings cannot be saved. They may be too large."
+        ws["settings"], ws["settingsVersion"] = new, ws.get("settingsVersion", 0) + 1
+    elif op == "member" and admin and colleague(body.get("email")) and body["email"] != user["email"]:
+        # nobody can change their own role, so a company always keeps an admin
+        member, role, team = db["members"][body["email"]], body.get("role"), body.get("team")
+        if role not in ROLES + MORE_ROLES and role not in ((ws.get("settings") or {}).get("customRoles") or {}):
+            return "That role does not exist."
+        if not isinstance(team, int) or not 0 <= team < 100:
+            return "That team does not exist."
+        member["role"], member["team"] = role, team
     elif op == "company" and admin:
         ws["company"] = str(body.get("text", ""))[:120]
-    elif op == "remove" and admin and body.get("email") in db["members"] and body["email"] != user["email"]:
+    elif op == "remove" and admin and colleague(body.get("email")) and body["email"] != user["email"]:
         gone = body["email"]
         del db["members"][gone]
         db["sessions"] = {k: v for k, v in db["sessions"].items() if v["email"] != gone}
         ws["tasks"] = [t for t in ws["tasks"] if t["who"] != gone]
     else:
         return "You cannot make that change."
-    db["version"] += 1
+    company["version"] += 1
 
 
-# ---------- Google Analytics (read-only). One connection for the workspace, made by the admin ----------
-GA_FILE = os.path.join(DATA_DIR, "ga.json")  # holds Google's access pass; never sent to the browser
+# ---------- Google Analytics (read-only). One connection for each company, made by its admin ----------
 GA_SCOPE = "https://www.googleapis.com/auth/analytics.readonly"
 ga_states = {}  # one-time codes that tie Google's answer to the admin who asked
 # file name, what is counted, what is measured (the last 90 days)
@@ -234,19 +304,23 @@ def google_http(url, form=None, body=None, token=None):
         raise GaError("Google could not be reached. Try again.")
 
 
-def ga_load():
+def ga_file(cid):  # holds Google's access pass; never sent to the browser
+    return os.path.join(DATA_DIR, f"ga-{cid}.json")
+
+
+def ga_load(cid):
     try:
-        with open(GA_FILE) as f:
+        with open(ga_file(cid)) as f:
             return json.load(f)
     except (FileNotFoundError, ValueError):
         return {}
 
 
-def ga_save(data):
+def ga_save(cid, data):
     os.makedirs(DATA_DIR, mode=0o700, exist_ok=True)
-    with os.fdopen(os.open(GA_FILE + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+    with os.fdopen(os.open(ga_file(cid) + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
         json.dump(data, f)
-    os.replace(GA_FILE + ".new", GA_FILE)
+    os.replace(ga_file(cid) + ".new", ga_file(cid))
 
 
 def ga_redirect(host):
@@ -305,15 +379,15 @@ def ga_finish(query):
         properties = ga_properties(reply["access_token"])
     except (GaError, KeyError) as e:
         return f"Google Analytics did not connect: {e}"
-    ga_save({"refresh": reply["refresh_token"], "properties": properties,
+    ga_save(member["company"], {"refresh": reply["refresh_token"], "properties": properties,
              "property": properties[0]["id"] if len(properties) == 1 else ""})
     if not properties:
         return "Connected, but that Google account has no Analytics properties."
     return "Google Analytics is connected. Close this tab and go back to kae.do."
 
 
-def ga_status():
-    ga = ga_load()
+def ga_status(cid):
+    ga = ga_load(cid)
     return {"configured": bool(GOOGLE_ID and GOOGLE_SECRET), "connected": bool(ga.get("refresh")),
             "properties": ga.get("properties", []), "property": ga.get("property", "")}
 
@@ -321,34 +395,35 @@ def ga_status():
 def ga_change(path, body, user, host):
     """Returns (status code, reply) for a signed-in person."""
     if path == "/api/ga/status":
-        return 200, ga_status()
+        return 200, ga_status(user["company"])
     if user["role"] != "Admin":
         return 403, {"error": "Only the admin can change the Google Analytics connection."}
     if path == "/api/ga/start":
         if not (GOOGLE_ID and GOOGLE_SECRET):
             return 400, {"error": "Google Analytics is not set up on the kae.do computer yet. See the README."}
         return 200, {"url": ga_start(user["email"], host)}
-    ga = ga_load()
+    cid = user["company"]
+    ga = ga_load(cid)
     if path == "/api/ga/property":
         if body.get("id") not in [p["id"] for p in ga.get("properties", [])]:
             return 400, {"error": "Choose a property from the list."}
         ga["property"] = body["id"]
-        ga_save(ga)
-        return 200, ga_status()
+        ga_save(cid, ga)
+        return 200, ga_status(cid)
     if path == "/api/ga/disconnect":
         if ga.get("refresh"):
             try:
                 google_http("https://oauth2.googleapis.com/revoke", form={"token": ga["refresh"]})
             except GaError:
                 pass  # forgotten here either way
-        ga_save({})
-        return 200, ga_status()
+        ga_save(cid, {})
+        return 200, ga_status(cid)
     return 404, {"error": "Not found"}
 
 
-def ga_export(folder):
+def ga_export(folder, cid):
     """Write the chosen property's reports into folder/files as CSV. Returns their names."""
-    ga = ga_load()
+    ga = ga_load(cid)
     if not (ga.get("refresh") and ga.get("property")):
         return []
     token = ga_token(ga["refresh"])
@@ -538,7 +613,7 @@ def chart_data(folder):
     return {"performance": best[1] if best else None, "kpis": list(kpis.values())}
 
 
-def analyse(job_id, folder, context):
+def analyse(job_id, folder, context, cid):
     job = jobs[job_id]
     try:
         cmd = [find_claude(), "-p", PROMPT.replace("{context}", context), "--output-format", "json",
@@ -559,9 +634,9 @@ def analyse(job_id, folder, context):
         result.update(chart_data(folder))
         with db_lock:
             db = load_db()
-            db["ws"].update(findings=result, chosen={}, notes={}, tasks=[], updated=int(time.time() * 1000),
-                            goalText=job.pop("goal", ""))
-            db["version"] += 1
+            db["companies"][cid]["ws"].update(findings=result, chosen={}, notes={}, tasks=[], updated=int(time.time() * 1000),
+                                              goalText=job.pop("goal", ""))
+            db["companies"][cid]["version"] += 1
             save_db(db)
         job.update(status="done", result=result)
     except subprocess.TimeoutExpired:
@@ -650,7 +725,7 @@ class Handler(SimpleHTTPRequestHandler):
     def account_post(self):
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 <= size <= 20000:
+            if not 0 <= size <= (400000 if self.path == "/api/workspace" else 20000):
                 return self.reply(413, {"error": "Too large."})
             body = json.loads(self.rfile.read(size) or b"{}")
             token = self.headers.get("X-Kaedo-Session", "")
@@ -711,7 +786,7 @@ class Handler(SimpleHTTPRequestHandler):
                 folder = tempfile.mkdtemp(prefix="kaedo-")
                 names, skipped = prepare(body.get("files", []), folder)
                 try:
-                    names += ga_export(folder)
+                    names += ga_export(folder, user["company"])
                 except (GaError, KeyError) as e:
                     shutil.rmtree(folder, ignore_errors=True)
                     return self.reply(502, {"error": f"Google Analytics: {e} Reconnect it or disconnect it, then try again."})
@@ -725,7 +800,7 @@ class Handler(SimpleHTTPRequestHandler):
                 job_id = uuid.uuid4().hex
                 count_one()
                 jobs[job_id] = {"status": "running", "started": time.time(), "skipped": skipped, "goal": about["goal"]}
-            threading.Thread(target=analyse, args=(job_id, folder, context), daemon=True).start()
+            threading.Thread(target=analyse, args=(job_id, folder, context, user["company"]), daemon=True).start()
             self.reply(200, {"job": job_id, "skipped": skipped})
         except Exception as e:
             if folder:

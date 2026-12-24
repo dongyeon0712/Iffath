@@ -268,6 +268,21 @@ aside .demo{margin-top:0}
 .ob-demo:hover{background:var(--blue);color:#fff}
 .co{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:12px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}.co span{width:24px;height:24px;flex:none;border-radius:7px;background:#eff6ff;color:var(--blue);display:grid;place-items:center;font-weight:600}.co b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:780px){.co{width:100%}}
+.nav.sub{padding-left:26px;font-size:13px}@media(max-width:780px){.nav.sub{padding-left:8px}}
+.back{background:none;border:0;padding:0;color:var(--blue);font-weight:600;cursor:pointer}
+.crumbs{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.crumbs button{background:none;border:0;padding:0;color:var(--soft);cursor:pointer}.crumbs button:hover{color:var(--blue)}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.chip.on{border-color:var(--blue);background:#eff6ff;color:var(--blue)}
+.rows tr[data-act]{cursor:pointer}.rows tr[data-act]:hover{background:#f9fafb}.rows tr.main{background:#f9fafb}.rows .name{background:none;border:0;padding:0;font-weight:600;cursor:pointer;text-align:left;color:inherit}
+.stepper{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:999px;padding:4px 10px}.stepper button{background:none;border:0;font-size:18px;cursor:pointer;width:24px}.stepper button:disabled{opacity:.3}
+.add-card{border-style:dashed;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.note{background:#eff6ff}.note-ok{background:#f0fdf4;color:#008236}
+.big-num{font-size:20px}
+.choice{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:12px}.choice.on{border-color:var(--blue);background:#eff6ff}
+.link{background:none;border:0;padding:0;color:var(--blue);font-weight:600;cursor:pointer;align-self:flex-start}
+select.level{width:auto}
+.menu{position:relative}.menu summary{list-style:none;cursor:pointer}.menu>div{position:absolute;right:0;z-index:5;min-width:240px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(16,24,40,.12);padding:6px}.menu>div button{display:flex;justify-content:space-between;width:100%;background:none;border:0;padding:8px 10px;cursor:pointer;text-align:left}.menu>div button:hover{background:#f9fafb}
+form.modal{max-height:90vh;overflow:auto}
+.preview-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--blue);color:#fff;border-radius:10px;padding:10px 16px}.preview-bar button{background:#fff;color:var(--blue);border:0;border-radius:999px;padding:5px 14px;font-weight:600;cursor:pointer}
 .joberr{color:#c10007;background:#fef2f2;border-radius:8px;padding:10px 12px}
 </style>
 </head>
@@ -543,12 +558,18 @@ const shell=(on,body)=>{
   const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?openProblems().length:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
   return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="klogo" aria-hidden="true">k</span><span class="mark">kae.do</span>${bell()}</div>
   ${S.company?`<div class="co" title="${esc(S.company)}"><span aria-hidden="true">${esc(S.company[0].toUpperCase())}</span><b>${esc(S.company)}</b></div>`:''}
-  ${NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="nav" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''}>${tile(n[2],n[3])}${n[1]}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>`).join('')}
+  ${NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="nav" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''}>${tile(n[2],n[3])}${n[1]}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>${n[0]==='settings'?subNav():''}`).join('')}
   ${S.mode==='demo'?`<div style="margin-top:auto;padding:0 0 10px"><label class="f">Viewing as<select data-change="role">${[['admin',(S.mode==='demo'?'Jonah':esc(S.people[0]?.name||'You'))+' · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`:''}
   ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(myself().name)}</span><span class="grow"><b>${esc(myself().name)}</b><br><span class="small soft">${esc(myself().role)}</span></span>
     <button data-act="signOut" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div>`}
-  </aside><main>${body}</main></div>`;
+  </aside><main>${S.preview?`<div class="preview-bar"><span>Previewing as ${esc(S.preview)}.</span><button data-act="exitPreview">Exit preview</button></div>`:''}${backBar()}${body}</main></div>`;
 };
+// a Back button on every page you can go back from
+let depth=history.state?.d||0;
+const parentOf=()=>{const [page,sub,x]=location.hash.replace(/^#\/?/,'').split('/');
+  if(page==='settings') return x?(sub==='goals'?'settings/goals':sub==='roles'?'settings/roles':sub==='team'?'settings/people/teams':'settings/people'):['person','add','team'].includes(sub)?'settings/people':'home';
+  return page==='problem'?'problems':!page||page==='home'?'':'home'};
+const backBar=()=>depth>0||parentOf()?'<div><button class="back" data-act="back">← Back</button></div>':'';
 const head=(t,sub,right='')=>`<header><div class="grow"><h1>${t}</h1><p class="soft">${sub}</p></div>${right}</header>`;
 
 const probRow=(p,i)=>`<button class="prow" data-act="nav" data-arg="problem/${p.id}"><span class="num">${i+1}</span>
@@ -702,7 +723,7 @@ V.connect=V.social=V.recordings=()=>{
     ${p?`<button class="fix" data-act="solution" data-arg="${p.id}"><span class="grow"><span class="small mid">Points to: ${p.t}</span><br><b>Fix: ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</b></span><span class="btn">See solution →</span></button>`:''}${r.sample?'':`<div style="max-width:520px">${screen(r)}</div>`}</div>`}).join('');
   const drop=`<div class="drop srcdrop" data-drop><span class="grow"><b>Drop session recordings here</b><br><span class="small soft">MP4, WebM or MOV. Videos stay in your browser; re-add them after a reload.</span></span><label class="btn sm">Choose files<input type="file" accept="video/*" multiple hidden data-change="files"></label></div>`;
   const nt=Object.keys(S.conn).length, ns=Object.keys(S.social).length;
-  return head('Settings','Set up where kae.do learns from.')+sTabs('sources')+
+  return head('Data sources','Set up where kae.do learns from.')+
     srcSection('connect','Tools',nt+' of '+ANALYTICS.length+' connected',`<div>${tools}</div>`)+
     srcSection('social','Social listening',ns+' of '+SOCIAL.length+' listening',`<div>${social}</div>`)+
     srcSection('recordings','Recordings',S.recs.length+' uploaded',drop+(recs?`<div>${recs}</div>`:''))+
@@ -816,91 +837,204 @@ V.results=()=>{
 
 // ---------- settings ----------
 const ROLES={Admin:'Full access to everything','Product manager':'Problems, designs and numbers',Designer:'Problems and designs','Engineer':'Problems and tasks','Data analyst':'Numbers and data sources',Marketer:'Customer feedback and numbers',Viewer:'Can look, cannot change'};
-const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','Problems and proposed solutions'],['studio','Studio','Designs and engineering notes'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams','Seats and team context'],['roles','Roles and access','Roles and who can do what']];
-const FEATURES=[['sales','See sales numbers',1],['comments','See customer comments'],['assign','Assign a problem to a teammate'],['design','Create fixes and designs'],['export','Export designs'],['connect','Connect data sources'],['docs','Upload documents'],['invite','Invite people'],['seats','Change seats'],['edit','Edit roles']];
+const roleList=()=>({...ROLES,...S.customRoles});
+const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','The list of problems and their details'],['studio','Studio','Fixes and designs'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams and goals','Seats, goals and team context'],['roles','Roles and access','Roles and who can do what']];
+const FEATURE_GROUPS=[['Home',[['sales','See sales numbers',1],['comments','See customer comments']]],['Problems',[['resolve','Mark a problem as resolved'],['assign','Assign a problem to a teammate'],['impact','See the sales impact in dollars',1]]],['Studio',[['design','Create fixes and designs'],['export','Export designs'],['publish','Publish changes']]],['Data',[['connect','Connect data sources'],['docs','Upload documents']]],['Admin',[['invite','Invite people'],['seats','Change seats'],['edit','Edit roles']]]];
+const FEATURES=FEATURE_GROUPS.flatMap(g=>g[1]);
 function access(role){
   const admin=role==='Admin', none=['people','teams','roles'];
   if(role==='Designer') none.push('connect'); if(role==='Viewer') none.push('tasks');
   const base={pages:Object.fromEntries(PAGES.map(p=>[p[0],admin?'edit':none.includes(p[0])?'none':role==='Viewer'?'view':'edit'])),
-    features:Object.fromEntries(FEATURES.map(f=>[f[0],admin||['comments','design','export','docs','assign'].includes(f[0])]))};
-  const saved=S.access[role]||{};
-  return {pages:{...base.pages,...saved.pages},features:{...base.features,...saved.features}};
+    features:Object.fromEntries(FEATURES.map(f=>[f[0],admin||['comments','design','export','docs','assign','resolve'].includes(f[0])])),scope:admin?'all':'own'};
+  const saved=(!admin&&S.access[role])||{};
+  return {pages:{...base.pages,...saved.pages},features:{...base.features,...saved.features},scope:saved.scope||base.scope};
 }
-const myRole=()=>S.role==='admin'?'Admin':TEAM[S.role].r;
+const myRole=()=>S.preview||(S.role==='admin'?'Admin':TEAM[S.role].r);
 const can=page=>page==='settings'?['connect','people','teams','roles'].some(can):access(myRole()).pages[page]!=='none';
 
 const used=i=>S.people.filter(p=>p.team===i).length;
 const initials=n=>esc(n.split(' ').map(x=>x[0]).slice(0,2).join(''));
-const teamSelect=(name,v)=>`<select name="${name}">${S.teams.map((t,i)=>`<option value="${i}" ${v===i?'selected':''} ${used(i)>=t.seats?'disabled':''}>${esc(t.name)} · ${t.seats-used(i)} seats left</option>`).join('')}</select>`;
-const levelSelect=(role,page,v,label)=>`<select aria-label="${label} access" data-change="access" data-role="${role}" data-page="${page}" ${role==='Admin'?'disabled':''}>${[['edit','Can edit'],['view','Can view'],['none','No access']].map(o=>`<option value="${o[0]}" ${v===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+const ava=n=>`<span class="avatar" style="--c:#8896ab">${initials(n)}</span>`;
+const LEVELS={edit:'Can edit',view:'Can view',none:'No access'};
+const levels=(v,attrs,off)=>`<select class="level" ${attrs} ${off?'disabled':''}>${Object.entries(LEVELS).map(o=>`<option value="${o[0]}" ${v===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+const isAdmin=()=>myRole()==='Admin';
+const crumbs=(...list)=>`<nav class="crumbs" aria-label="Breadcrumb">${list.map(c=>c[1]?`<button data-act="nav" data-arg="${c[1]}">${esc(c[0])}</button><span aria-hidden="true">›</span>`:`<span>${esc(c[0])}</span>`).join('')}</nav>`;
+const tabBar=(on,list)=>`<nav class="tabs">${list.map(t=>`<button class="${on===t[0]?'on':''}" data-act="nav" data-arg="${t[1]}">${esc(t[0])}</button>`).join('')}</nav>`;
 
-function wizard(){
-  const w=S.wiz, names=['Person','Team','Role','Access','Review'], a=access(w.role);
-  const nav=(next)=>`<div class="row between">${btn(w.step?'Back':'Cancel','wizBack','','alt').replace('class=','type="button" class=')}<button class="btn">${next}</button></div>`;
-  const body=[
-   `<h2>Who are you adding?</h2><label class="f">Full name<input name="name" value="${esc(w.name)}" autocomplete="off"></label><label class="f">Work email<input name="email" value="${esc(w.email)}" placeholder="name@hearthandco.com" autocomplete="off"></label>`,
-   `<h2>Which team?</h2><label class="f">Team${teamSelect('team',w.team)}</label><p class="small soft">This uses 1 seat from the team.</p>`,
-   `<h2>Pick a role</h2><div class="three">${Object.entries(ROLES).map(([r,d])=>`<button type="button" class="pick ${w.role===r?'on':''}" aria-pressed="${w.role===r}" data-act="wizRole" data-arg="${r}"><b>${r}</b><br><span class="small soft">${d}</span></button>`).join('')}</div>`,
-   `<h2>Access</h2><p class="small soft">Access comes from the ${w.role} role. To change it, edit the role.</p>${PAGES.map(p=>`<div class="line"><span class="grow">${p[1]}</span>${pill({edit:'Can edit',view:'Can view',none:'No access'}[a.pages[p[0]]])}</div>`).join('')}`,
-   `<h2>Review</h2><dl class="kv"><dt>Name</dt><dd>${esc(w.name)}</dd><dt>Email</dt><dd>${esc(w.email)}</dd><dt>Team</dt><dd>${esc(S.teams[w.team].name)}</dd><dt>Role</dt><dd>${w.role}</dd></dl>`][w.step];
-  return head('Add a person','Step '+(w.step+1)+' of 5')+`<div class="steps-bar">${names.map((n,i)=>`<span class="${i===w.step?'on':''}">${i<w.step?'✓':i+1} ${n}</span>`).join('')}</div>
-    <form class="card col" data-form="wiz" style="max-width:640px" novalidate>${body}${nav(w.step===4?'Send invite':'Continue')}</form>`;
+// the pages under Settings in the sidebar
+Object.assign(I,{people:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7.5M18 14.3a6 6 0 0 1 4 5.7v1',
+  target:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h.01',
+  shield:'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4',
+  data:'M12 3c4.400 0 8 1.300 8 3s-3.600 3-8 3-8-1.300-8-3 3.600-3 8-3zM4 6v12c0 1.700 3.600 3 8 3s8-1.300 8-3V6M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3'});
+const SUBS=[['people','People','people','people'],['goals','Goals','target','teams'],['roles','Roles and access','shield','roles'],['sources','Data sources','data','connect']];
+function settingsSection(){
+  const [page,sub]=location.hash.replace(/^#\/?/,'').split('/');
+  if(['connect','social','recordings'].includes(page)) return 'sources';
+  if(page!=='settings') return '';
+  if(['team','person','add'].includes(sub)) return 'people';
+  if(sub==='documents') return 'goals';
+  return SUBS.some(s=>s[0]===sub)?sub:can('people')?'people':'sources';
 }
-const sTabs=on=>`<nav class="tabs" aria-label="Settings sections">${[['people','People'],['roles','Roles and access'],['teams','Teams'],['sources','Data sources'],['documents','Documents']].filter(t=>can({sources:'connect',documents:'teams'}[t[0]]||t[0])).map(t=>`<button class="${on===t[0]?'on':''}" data-act="nav" data-arg="settings/${t[0]}">${t[1]}</button>`).join('')}</nav>`;
+const subNav=()=>{const on=settingsSection();return on?SUBS.filter(s=>can(s[3])).map(s=>`<button class="nav sub ${on===s[0]?'on':''}" data-act="nav" data-arg="settings/${s[0]}" ${on===s[0]?'aria-current="page"':''}><span class="tile" aria-hidden="true">${svg(s[2])}</span>${s[1]}</button>`).join(''):''};
 
+// ----- people -----
+const peopleTabs=on=>can('teams')?tabBar(on,[['Everyone','settings/people'],['Teams','settings/people/teams']]):'';
+const peopleTable=(rows,withTeam)=>`<div class="card" style="overflow-x:auto"><table class="rows"><tr><th>Name</th>${withTeam?'<th>Team</th>':''}<th>Role</th><th>Status</th><th></th></tr>${rows.map(([p,i])=>`<tr data-act="nav" data-arg="settings/person/${i}"><td><span class="row">${ava(p.name)}<button class="name">${esc(p.name)}</button></span></td>${withTeam?`<td>${esc(S.teams[p.team].name)}</td>`:''}<td>${esc(p.role)}</td><td>${pill(p.status,p.status==='Active'?'#10a85c':'wait')}</td><td class="soft">›</td></tr>`).join('')||'<tr><td colspan="5" class="mid">No one here yet.</td></tr>'}</table></div>`;
+const flash=()=>{const m=S.flash;delete S.flash;return m?`<div class="card note-ok" role="status">${esc(m)}</div>`:''};
 function peopleView(){
-  if(S.wiz) return wizard();
-  return head('Settings',S.people.length+' people',btn('Add a person','addPerson'))+sTabs('people')+(S.mode==='real'&&(!shared()||SESSION?.user.role==='Admin')?`<form class="card col" data-form="company"><label class="ob-field"><b>Company name</b><input name="company" value="${esc(S.company||'')}" maxlength="120" autocomplete="off"></label><div><button class="btn">Save name</button></div></form>`:'')+(shared()&&teamCode()?`<div class="card">${teamCode()}</div>`:'')+
-  `<div class="card" style="overflow-x:auto"><table><tr><th>Name</th><th>Team</th><th>Role</th><th>Status</th><th></th></tr>${S.people.map((p,i)=>`<tr><td><b>${esc(p.name)}</b><div class="small soft">${esc(p.title||'')}</div></td><td>${esc(S.teams[p.team].name)}</td><td>${p.role}</td><td>${pill(p.status,p.status==='Active'?'#10a85c':'wait')}</td><td>${i?btn('Remove','rmPerson',i,'alt sm'):''}</td></tr>`).join('')}</table></div>`;
+  const filter=S.peopleFilter||'All', rows=S.people.map((p,i)=>[p,i]);
+  const set=S.teams.reduce((n,t)=>n+t.seats,0), count=f=>rows.filter(r=>f==='All'||r[0].status===f).length;
+  const own=S.mode==='real'&&(!shared()||SESSION?.user.role==='Admin');
+  return head('People',S.people.length+' '+(S.people.length===1?'person':'people'),can('people')?btn('Add people','addPerson'):'')+peopleTabs('Everyone')+flash()+
+    `<div class="card row wrap between"><div><h2>Seats</h2><p class="small soft">${set} of ${OB_SEATS} are set aside for teams. ${Math.max(0,OB_SEATS-set)} are left.</p></div><span class="bar" style="width:220px"><i style="display:block;width:${Math.min(100,set/OB_SEATS*100)}%"></i></span></div>
+    <div class="row wrap">${['All','Active','Invited'].map(f=>`<button class="chip ${filter===f?'on':''}" aria-pressed="${filter===f}" data-act="peopleFilter" data-arg="${f}">${f} ${count(f)}</button>`).join('')}</div>`+
+    peopleTable(rows.filter(r=>filter==='All'||r[0].status===filter),true)+
+    (own?`<form class="card col" data-form="company"><label class="ob-field"><b>Company name</b><input name="company" value="${esc(S.company||'')}" maxlength="120" autocomplete="off"></label><div><button class="btn">Save name</button></div></form>`:'')+(shared()&&teamCode()?`<div class="card">${teamCode()}</div>`:'');
 }
+const contextCount=t=>(t.context||[]).length;
 function teamsView(){
-  const t=S.teams[S.team];
-  if(!t) return head('Settings',S.people.length+' of '+S.teams.reduce((n,x)=>n+x.seats,0)+' seats used')+sTabs('teams')+
-    `<div class="three">${S.teams.map((x,i)=>`<button class="card col lift" data-act="openTeam" data-arg="${i}"><h2>${esc(x.name)}</h2><span class="row between small"><span class="soft">Seats</span><b>${used(i)} of ${x.seats} used</b></span><span class="bar"><i style="display:block;width:${used(i)/x.seats*100}%"></i></span><span class="small mid">${S.people.filter(p=>p.team===i).map(p=>esc(p.name)).join(', ')||'No one yet'}</span></button>`).join('')}</div>
-     <form class="card row wrap" data-form="team" style="max-width:640px"><input class="grow" name="name" aria-label="New team name" placeholder="New team name" style="width:auto"><button class="btn">Add team</button></form>`;
-  const members=S.people.filter(p=>p.team===S.team), kpis=KPIS.filter(k=>S.mode==='demo'&&members.some(m=>m.name===k[1]));
-  const tabs=`<nav class="tabs">${['Context','Members'].map(x=>`<button class="${S.teamTab===x?'on':''}" data-act="teamTab" data-arg="${x}">${x}</button>`).join('')}</nav>`;
-  const body=S.teamTab==='Members'?`<div class="card">${members.map(p=>`<div class="line"><span class="avatar" style="--c:#8896ab">${initials(p.name)}</span><span class="grow"><b>${esc(p.name)}</b><br><span class="small soft">${esc(p.title||p.role)}</span></span>${pill(p.role)}</div>`).join('')||'<p class="mid">No one in this team yet.</p>'}</div>`
-   :`<div class="two"><div class="col"><div class="card col"><h2>What this team does</h2><textarea data-about="${S.team}" rows="3" aria-label="What this team does" placeholder="Describe the team’s work…">${esc(t.about)}</textarea></div>
-       <div class="card col"><h2>Documents</h2><label class="drop" style="cursor:pointer"><b class="brand">Browse files</b><span class="small soft">Plans, briefs, reports. Only file names are kept in this prototype.</span><input type="file" multiple hidden data-change="docs"></label>${t.docs.map((d,i)=>`<div class="line"><span class="grow">${esc(d)}</span>${btn('✕','rmDoc',i,'alt sm')}</div>`).join('')}</div></div>
-     <div class="card"><h2>Goals and KPIs</h2>${kpis.map(k=>`<div class="line"><span class="grow"><b>${k[0]}</b><br><span class="small soft">${k[4]} now</span></span>${pill('Goal '+k[5],'brand')}</div>`).join('')}${Object.entries(t.goals).map(([k,v])=>`<div class="line"><span class="grow"><b>${esc(k)}</b></span>${pill('Goal '+esc(v),'brand')}</div>`).join('')}
-       <form class="row wrap" data-form="goal" style="margin-top:12px"><input name="kpi" aria-label="KPI name" placeholder="KPI" style="width:auto" class="grow"><input name="goal" aria-label="Goal" placeholder="Goal" style="width:90px"><button class="btn sm">Add a KPI</button></form></div></div>`;
-  return head(esc(t.name),used(S.team)+' of '+t.seats+' seats used',btn('← All teams','openTeam',-1,'alt'))+tabs+body;
+  return head('People',S.teams.length+' teams',btn('Add team','addTeam'))+peopleTabs('Teams')+
+    `<div class="three">${S.teams.map((t,i)=>{const lead=S.people.find(p=>p.team===i);return `<button class="card col lift" data-act="nav" data-arg="settings/team/${i}"><h2>${esc(t.name)}</h2><span class="row between small"><span class="soft">Seats</span><b>${used(i)} of ${t.seats} used</b></span><span class="bar"><i style="display:block;width:${Math.min(100,used(i)/t.seats*100)}%"></i></span>
+      ${lead?`<span class="row">${ava(lead.name)}<span><b>${esc(lead.name)}</b><br><span class="small soft">Team lead</span></span></span>`:'<span class="small soft">No one yet</span>'}
+      <span>${contextCount(t)?pill(contextCount(t)+' context file'+(contextCount(t)===1?'':'s'),'brand'):pill('No context yet')}</span></button>`}).join('')}
+    <button class="card col add-card" data-act="addTeam"><b class="brand">+ Add a team</b><span class="small soft">Pick from the list or type a name</span></button></div>`;
 }
-function docsView(){
-  const all=S.teams.flatMap((t,ti)=>t.docs.map((name,di)=>({name,ti,di,team:t.name})));
-  const f=S.docFilter??'', shown=f===''?all:all.filter(d=>d.ti===+f);
-  return head('Settings',all.length+' document'+(all.length===1?'':'s')+' uploaded')+sTabs('documents')+
-  `<label class="f" style="max-width:320px">Filter by team<select data-change="docFilter"><option value="">All teams (${all.length})</option>${S.teams.map((t,i)=>`<option value="${i}" ${f===String(i)?'selected':''}>${esc(t.name)} (${t.docs.length})</option>`).join('')}</select></label>
-   <div class="card" style="overflow-x:auto">${shown.length?`<table><tr><th>Document</th><th>Team</th><th></th></tr>${shown.map(d=>`<tr><td><b>${esc(d.name)}</b></td><td>${esc(d.team)}</td><td>${btn('Remove','rmAnyDoc',d.ti+'|'+d.di,'alt sm')}</td></tr>`).join('')}</table>`:`<p class="mid">${all.length?'This team has no documents yet.':'No documents yet. Upload your business files to get sharper answers.'}</p>`}</div>
-   <div class="card col" style="max-width:640px"><h2>Upload business files</h2><label class="f">Team<select data-change="docTeam">${S.teams.map((t,i)=>`<option value="${i}" ${(S.docTeam||0)===i?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
-     <label class="drop" style="cursor:pointer"><b class="brand">Browse files</b><span class="small soft">Plans, briefs, reports. Only file names are kept in this prototype.</span><input type="file" multiple hidden data-change="allDocs"></label></div>`;
+function teamView(i){
+  const t=S.teams[i]; if(!t) return teamsView();
+  const set=S.teams.reduce((n,x)=>n+x.seats,0);
+  return crumbs(['People','settings/people'],['Teams','settings/people/teams'],[t.name])+head(esc(t.name),used(i)+' of '+t.seats+' seats used',can('people')?btn('Add people','addPerson',i):'')+
+    tabBar('Members',[['Members','settings/team/'+i]])+
+    `<div class="card row between wrap"><div><h2>Seats for this team</h2><p class="small soft">${used(i)} are used. ${t.seats-used(i)} are free.</p></div><span class="stepper"><button data-act="seats" data-arg="${i}|-1" aria-label="Fewer seats" ${t.seats<=Math.max(1,used(i))?'disabled':''}>−</button><b>${t.seats}</b><button data-act="seats" data-arg="${i}|1" aria-label="More seats" ${set>=OB_SEATS?'disabled':''}>+</button></span></div>`+
+    peopleTable(S.people.map((p,n)=>[p,n]).filter(r=>r[0].team===i),false);
 }
+
+// ----- one person -----
+const personKey=p=>p.email||p.name;
+const personPages=p=>({...access(p.role).pages,...(S.personAccess?.[personKey(p)]||{})});
+function personView(i){
+  const p=S.people[i]; if(!p) return peopleView();
+  const from=access(p.role).pages, mine=personPages(p), changed=PAGES.filter(x=>mine[x[0]]!==from[x[0]]).length, locked=p.role==='Admin';
+  return crumbs(['People','settings/people'],[p.name])+head(esc(p.name),esc(p.title||p.role),shared()&&(!isAdmin()||p.email===SESSION?.user.email)?'':btn('Change role or team','changeRole',i,'alt'))+
+    `<div class="card row wrap">${ava(p.name)}<span class="grow"><b>${esc(p.name)}</b><br><span class="small soft">${esc(S.teams[p.team].name)} · ${esc(p.role)}${p.email?' · '+esc(p.email):''}</span></span>${pill(p.status,p.status==='Active'?'#10a85c':'wait')}${(shared()?isAdmin()&&p.email!==SESSION?.user.email:i)?btn('Remove','rmPerson',i,'alt sm'):''}</div>
+    ${changed?`<div class="card row between wrap note"><span>${changed} change${changed===1?'':'s'} from the ${esc(p.role)} role.</span>${btn('Reset to role','resetPerson',i,'alt sm')}</div>`:''}
+    <div class="card" style="overflow-x:auto"><table><tr><th>Page</th><th>From the role</th><th>For them</th><th></th></tr>${PAGES.map(x=>`<tr><td><b>${x[1]}</b></td><td class="mid">${LEVELS[from[x[0]]]}</td><td>${levels(mine[x[0]],`data-set="person" data-id="${i}" data-page="${x[0]}" aria-label="${x[1]} for ${esc(p.name)}"`,locked)}</td><td>${mine[x[0]]!==from[x[0]]?pill('Custom','brand'):''}</td></tr>`).join('')}</table></div>
+    <p class="small soft">Page changes for one person are saved, but not enforced yet.</p>`;
+}
+
+// ----- add a person (five steps) -----
+const WIZ=['Person','Team','Role','Access','Review'];
+const newWiz=team=>({step:0,name:'',email:'',title:'',team:team||0,role:'Viewer',pages:{},flags:{},bulk:false,emails:''});
+function wizard(){
+  const w=S.wiz=S.wiz||newWiz(), a=access(w.role), pages={...a.pages,...w.pages}, flags={sales:a.features.sales,invite:a.features.invite,...w.flags};
+  const nav=next=>`<div class="row between">${btn(w.step?'Back':'Cancel','wizBack','','alt').replace('class=','type="button" class=')}<button class="btn">${next}</button></div>`;
+  const custom=PAGES.filter(p=>pages[p[0]]!==a.pages[p[0]]);
+  const body=[
+   `<h2>Who are you adding?</h2>${w.bulk?`<label class="f">Work emails<textarea name="emails" rows="5" placeholder="Paste emails, separated by commas or new lines">${esc(w.emails)}</textarea></label>`:`<label class="f">Name<input name="name" value="${esc(w.name)}" autocomplete="off"></label><label class="f">Work email<input name="email" value="${esc(w.email)}" placeholder="name@company.com" autocomplete="off"></label><label class="f">Job title (optional)<input name="title" value="${esc(w.title)}" autocomplete="off"></label>`}
+    <button type="button" class="link" data-act="wizBulk">${w.bulk?'Add one person instead':'Adding many people? Paste a list of emails.'}</button>`,
+   `<h2>Which team?</h2>${S.teams.map((t,i)=>{const left=t.seats-used(i);return `<label class="choice ${w.team===i?'on':''}"><input type="radio" name="team" value="${i}" ${w.team===i?'checked':''} ${left<1?'disabled':''} data-set="wizTeam"><span class="grow">${esc(t.name)}</span><span class="small soft">${left} seats left</span></label>`}).join('')}
+    <button type="button" class="link" data-act="addTeam">+ Add a new team</button>`,
+   `<h2>Pick a role</h2><div class="three">${Object.entries(roleList()).map(([r,d])=>`<button type="button" class="pick ${w.role===r?'on':''}" aria-pressed="${w.role===r}" data-act="wizRole" data-arg="${esc(r)}"><b>${esc(r)}</b><br><span class="small soft">${esc(d)}</span></button>`).join('')}</div>`,
+   `<h2>Fine-tune access</h2><p class="small soft">Starts from the ${esc(w.role)} role. Change only what you need.</p>${PAGES.map(p=>`<div class="line"><span class="grow">${p[1]}</span>${pages[p[0]]!==a.pages[p[0]]?pill('Custom','brand'):''}${levels(pages[p[0]],`data-set="wizPage" data-page="${p[0]}" aria-label="${p[1]}"`,w.role==='Admin')}</div>`).join('')}
+    ${[['sales','See sales numbers'],['invite','Invite people']].map(f=>`<div class="line"><span class="grow">${f[1]}</span><button type="button" class="sw" role="switch" aria-checked="${flags[f[0]]}" aria-label="${f[1]}" data-act="wizFlag" data-arg="${f[0]}" ${w.role==='Admin'?'disabled':''}></button></div>`).join('')}`,
+   `<h2>Review and send</h2><dl class="kv"><dt>Person</dt><dd>${w.bulk?esc(w.emails):esc(w.name)+', '+esc(w.email)}</dd><dt>Team</dt><dd>${esc(S.teams[w.team].name)}</dd><dt>Role</dt><dd>${esc(w.role)}</dd><dt>Access</dt><dd>${custom.length?'Same as the role, plus: '+custom.map(p=>p[1]+' '+LEVELS[pages[p[0]]].toLowerCase()).join(', '):'Same as the role'}</dd><dt>Seat</dt><dd>Uses a seat from ${esc(S.teams[w.team].name)}. ${S.teams[w.team].seats-used(w.team)} left before this.</dd></dl>`][w.step];
+  return crumbs(['People','settings/people'],['Add a person'])+head('Add a person','Step '+(w.step+1)+' of 5')+`<div class="steps-bar">${WIZ.map((n,i)=>`<span class="${i===w.step?'on':''}">${i<w.step?'✓':i+1} ${n}</span>`).join('')}</div>
+    <form class="card col" data-form="wiz2" style="max-width:640px" novalidate>${body}${nav(w.step===4?'Send invite':'Continue')}</form>`;
+}
+const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const emailList=v=>v.split(/[\s,;]+/).filter(Boolean);
+function wizNext(d){
+  const w=S.wiz;
+  if(w.step===0){
+    if(w.bulk){w.emails=d.emails.trim();const l=emailList(w.emails);if(!l.length||!l.every(emailOk))return toast('Enter work emails, separated by commas or new lines')}
+    else{w.name=d.name.trim();w.email=d.email.trim();w.title=d.title.trim();if(!w.name||!emailOk(w.email))return toast('Enter a name and a valid work email')}}
+  const need=w.bulk?emailList(w.emails).length:1, left=S.teams[w.team].seats-used(w.team);
+  if(w.step===1&&left<need) return toast(left<1?'That team has no seats left':'That team has only '+left+' seats left');
+  if(w.step<4){w.step++;return render()}
+  const list=w.bulk?emailList(w.emails).map(e=>({name:e,email:e,title:''})):[{name:w.name,email:w.email,title:w.title}];
+  S.personAccess=S.personAccess||{};
+  list.forEach(x=>{S.people.push({...x,role:w.role,team:w.team,status:'Invited'});if(Object.keys(w.pages).length)S.personAccess[x.email]={...w.pages}});
+  S.flash=(list.length===1?'Invite sent to '+list[0].name+'. They show as Invited until they join.':list.length+' invites sent.')+' (Simulated in this prototype.)';
+  S.wiz=null;go('settings/people');
+}
+
+// ----- goals -----
+const CTX_TYPES=['Product requirements','Design files','User research','Market research','Brand and voice','Other'];
+const TEMPLATES={'North Star':'Name,Now,Target,By when,Owner\n','OKRs':'Objective,Key result,Now,Target,Owner\n','KPI tree':'KPI,Metric,Guardrail,Now,Target,Owner\n','KPI list':'KPI,Now,Target,Owner\n','Metrics and guardrails':'Type,Name,Now,Target,Owner\n',
+  'Product requirements (PRD)':'# Product requirements\n\n## Problem\n\n## Users\n\n## Requirements\n\n## Success measures\n','Business requirements (BRD)':'# Business requirements\n\n## Goal\n\n## Scope\n\n## Requirements\n','Market requirements (MRD)':'# Market requirements\n\n## Market\n\n## Customers\n\n## Competitors\n','Business case':'# Business case\n\n## Problem\n\n## Options\n\n## Costs and returns\n','Go-to-market plan':'# Go-to-market plan\n\n## Audience\n\n## Message\n\n## Channels\n','Research brief':'# Research brief\n\n## Questions\n\n## Method\n\n## Timing\n'};
+const templates=names=>`<details class="menu"><summary class="btn alt sm">Templates ▾</summary><div>${names.map(n=>`<button data-act="template" data-arg="${n}">${n}<span aria-hidden="true">↓</span></button>`).join('')}</div></details>`;
+// fill the example goals once for the demo; carry over what was saved before
+function seedGoals(){
+  if(S.goalsSeeded===S.mode) return; S.goalsSeeded=S.mode;
+  const k=(kind,name,now,target,owner,source)=>({kind,name,now,target,owner,source:source||''});
+  S.teams.forEach(t=>{
+    t.kpis=t.kpis||Object.entries(t.goals||{}).map(([n,v])=>k('KPI',n,'',v,''));
+    t.context=t.context||(t.docs||[]).map(n=>({name:n,type:'Other',by:'',added:''}));
+  });
+  if(S.mode!=='demo') return;
+  S.north={name:'Online revenue per visit',now:'$1.03',target:'$1.25',by:'End of 2027',owner:'Jonah Whitfield'};
+  const [a,b,c]=S.teams;
+  a.kpis=[k('KPI','Phone conversion rate','1.62%','2.1%','Danielle Okafor','Tableau'),k('Metric','Mobile category page load time','3.7 sec','2.5 sec','Victor Chen','Tableau'),k('Guardrail','Open accessibility issues','68','No more than 68','Hannah Lindqvist'),k('KPI','Checkout completion','47.1%','52%','Danielle Okafor','Tableau'),k('Metric','Carts that start checkout','48.4%','','Danielle Okafor','Google Analytics')];
+  if(b) b.kpis=[k('KPI','Cost per new customer','No data yet','$13','Elena Torres','Your document'),k('Metric','First-time customers’ share of orders','43.6%','','Elena Torres','Tableau'),k('KPI','Questions answered','30%','','Elena Torres','Instagram and YouTube')];
+  if(c) c.kpis=[k('KPI','Average order value','$48.28','$52','Grace Nwosu','Tableau'),k('Guardrail','Gross margin','46%','At least 45%','Susan Roman'),k('KPI','Online return rate','6.3%','5.5%','Grace Nwosu','Tableau')];
+  const doc=(name,type,kind,by,added)=>({name,type,kind,by,added});
+  a.context=[doc('Mobile category page speed PRD','Product requirements','PDF','Victor Chen','Dec 8'),doc('Checkout redesign PRD','Product requirements','Word','Danielle Okafor','Nov 18'),doc('Checkout redesign in Figma','Design files','Link','Hannah Lindqvist','Nov 12'),doc('Phone checkout usability report','User research','PDF','Hannah Lindqvist','Sep 25')];
+}
+function goalsView(i){
+  seedGoals();
+  const t=S.teams[i], tabs=tabBar(t?t.name:'Goals',[['Goals','settings/goals'],...S.teams.map((x,n)=>[x.name,'settings/goals/'+n])]);
+  return head('Goals',t?'KPIs and context for '+esc(t.name):'The company goal, then each team’s goals')+tabs+(t?teamGoals(t,i):companyGoals());
+}
+function companyGoals(){
+  const n=S.north, cell=(label,v)=>`<div><span class="small soft">${label}</span><br><b class="big-num">${esc(v||'—')}</b></div>`;
+  return `<div class="card row wrap between">${n?`<div class="grow">${pill('North Star','brand')}<h2>${esc(n.name)}</h2></div>${cell('Now',n.now)}${cell('Target',n.target)}${cell('By when',n.by)}${cell('Owner',n.owner)}`:`<div class="grow"><h2>No North Star yet</h2><p class="small soft">One number for the whole company.</p></div>`}${isAdmin()?btn(n?'Edit':'Add the North Star','editNorth','','alt'):''}</div>
+    <div class="card row wrap between note"><div class="grow"><h2>Add goals from one document</h2><p class="small soft">The document is saved as context for the teams you pick. Filling in goals from it is not built yet.</p></div>${btn('Upload a document','goalDoc','file')}${btn('Paste text','goalDoc','text','alt')}${templates(['North Star','OKRs','KPI tree'])}</div>
+    <h2>Team goals</h2><div class="three">${S.teams.map((t,i)=>{const list=t.kpis.filter(x=>x.kind==='KPI');return `<button class="card col lift" data-act="nav" data-arg="settings/goals/${i}"><h2>${esc(t.name)}</h2>${list.map(x=>`<span class="row between small"><span>${esc(x.name)}</span><b>${esc(x.now||'—')} → ${esc(x.target||'set target')}</b></span>`).join('')||'<span class="small soft">No goals yet</span>'}</button>`}).join('')}</div>`;
+}
+function teamGoals(t,i){
+  const groups=CTX_TYPES.map(type=>[type,t.context.map((c,n)=>[c,n]).filter(x=>x[0].type===type)]).filter(g=>g[1].length);
+  return `<div class="card col"><div class="row between wrap"><h2>KPIs, metrics and guardrails</h2><span class="row">${templates(['KPI list','Metrics and guardrails'])}${btn('Add a KPI','editKpi',i+'|-1','alt sm')}</span></div>
+    <div style="overflow-x:auto"><table class="rows"><tr><th>Type</th><th>Name</th><th>Now</th><th>Target</th><th>Owner</th></tr>${t.kpis.map((k,n)=>`<tr class="${k.kind==='KPI'?'main':''}" data-act="editKpi" data-arg="${i}|${n}"><td>${pill(k.kind,k.kind==='KPI'?'brand':k.kind==='Guardrail'?'wait':'')}</td><td><button class="name">${esc(k.name)}</button>${k.source?`<div class="small soft">From ${esc(k.source)}</div>`:''}</td><td>${esc(k.now||'—')}</td><td>${k.target?esc(k.target):'<span class="brand">Add a target</span>'}</td><td>${esc(k.owner||'Not set')}</td></tr>`).join('')||'<tr><td colspan="5" class="mid">No KPIs yet.</td></tr>'}</table></div></div>
+  <div class="card col"><div class="row between wrap"><div><h2>Context</h2><p class="small soft">Documents, links and notes for this team.</p></div><span class="row">${templates(['Product requirements (PRD)','Business requirements (BRD)','Market requirements (MRD)','Business case','Go-to-market plan','Research brief'])}${btn('Add context','addContext',i+'|file','alt sm')}</span></div>
+    ${groups.map(g=>`<div><span class="small soft">${g[0]}</span>${g[1].map(([c,n])=>`<div class="line">${pill(c.kind||'File')}<span class="grow"><b>${c.kind==='Link'&&/^https?:\/\//i.test(c.url||'')?`<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.name)}</a>`:esc(c.name)}</b>${c.text?`<br><span class="small mid">${esc(c.text.slice(0,200))}</span>`:''}<br><span class="small soft">${esc([c.by,c.added&&'Added '+c.added].filter(Boolean).join(' · '))}</span></span>${btn('Remove','rmContext',i+'|'+n,'alt sm')}</div>`).join('')}</div>`).join('')||'<p class="mid">Nothing added yet.</p>'}
+    <div class="row wrap">${btn('Browse files','addContext',i+'|file','alt sm')}${btn('Add a link','addContext',i+'|link','alt sm')}${btn('Write a note','addContext',i+'|note','alt sm')}</div>
+    <p class="small soft">${shared()?'Everyone in your company sees these. Only admins can change them.':'Saved in this browser.'} Only file names are kept, not the files.</p></div>`;
+}
+
+// ----- roles -----
 function rolesView(){
-  const r=S.roleSel, a=access(r), locked=r==='Admin';
-  const count=x=>S.people.filter(p=>p.role===x).length;
-  const list=`<div class="card rolelist" role="group" aria-label="Choose a role"><span class="small soft">1. Choose a role</span>${Object.keys(ROLES).map(x=>`<button class="${r===x?'on':''}" aria-pressed="${r===x}" data-act="roleSel" data-arg="${x}"><span class="grow"><b>${x}</b><span class="small soft">${ROLES[x]}</span></span><span class="small soft">${count(x)} ${count(x)===1?'person':'people'}</span></button>`).join('')}</div>`;
-  const open=PAGES.filter(p=>a.pages[p[0]]!=='none').length;
-  const tabs=`<nav class="tabs">${['Pages','Features','People'].map(x=>`<button class="${S.roleTab===x?'on':''}" data-act="roleTab" data-arg="${x}">${x}</button>`).join('')}</nav>`;
-  const body=S.roleTab==='Pages'?`<div style="overflow-x:auto"><table><tr><th>Page</th><th>What it has</th><th>Access</th></tr>${PAGES.map(p=>`<tr><td><b>${p[1]}</b></td><td class="mid">${p[2]}</td><td>${levelSelect(r,p[0],a.pages[p[0]],p[1])}</td></tr>`).join('')}</table></div>`
-   :S.roleTab==='Features'?`<div>${FEATURES.map(f=>`<div class="line"><span class="grow">${f[1]}</span>${f[2]?pill('Sensitive'):''}<button class="sw" role="switch" aria-checked="${a.features[f[0]]}" aria-label="${f[1]}" data-act="toggle" data-arg="${f[0]}" ${locked?'disabled':''}></button></div>`).join('')}</div>`
-   :`<div>${S.people.filter(p=>p.role===r).map(p=>`<div class="line"><span class="grow"><b>${esc(p.name)}</b></span><span class="small soft">${esc(S.teams[p.team].name)}</span></div>`).join('')||'<p class="mid">No one has this role yet.</p>'}</div>`;
-  return head('Settings','Pick a role to see which pages and features it gets.')+sTabs('roles')+
-   `<div class="roles">${list}<section class="card panel" aria-live="polite">
-      <div><span class="small soft">2. Set what they can do</span><h2>What ${r==='Admin'?'an Admin':r==='Engineer'?'an Engineer':'a '+r} can access</h2>
-        <p class="small mid">${open} of ${PAGES.length} pages. ${locked?'Admin always has full access, so these are locked.':'Changes save as you make them.'}</p></div>${tabs}${body}</section></div>
-    <p class="small soft">In this prototype, “No access” hides pages and the sales switch hides Home numbers. Try it with “Viewing as” (Designer or Engineer). Other switches are saved but not enforced.</p>`;
+  const sees=r=>PAGES.filter(p=>access(r).pages[p[0]]!=='none').length, count=r=>S.people.filter(p=>p.role===r).length;
+  return head('Roles and access','Pick a role to see what it can do',btn('Create a role','createRole'))+
+    `<div class="three">${Object.entries(roleList()).map(([r,d])=>`<button class="card col lift" data-act="nav" data-arg="settings/roles/${encodeURIComponent(r)}"><span class="row between"><h2>${esc(r)}</h2>${r==='Admin'?pill('Fixed'):'<span class="soft">›</span>'}</span><span class="small soft">${esc(d)}</span><span class="small mid">${count(r)} ${count(r)===1?'person':'people'}</span><span>${pill('Sees '+sees(r)+' of '+PAGES.length+' pages','brand')}</span></button>`).join('')}</div>`;
 }
-V.settings=id=>{
-  if(can('connect')&&(id==='sources'||!['people','teams','roles'].some(can)||(!id&&!can('people')))) return V.connect();
-  if(id==='documents'&&can('teams')) return docsView();
-  const want=['people','teams','roles'].includes(id)&&can(id)?id:['people','teams','roles'].find(can);
-  return want==='teams'?teamsView():want==='roles'?rolesView():peopleView();
+function roleView(r){
+  if(!roleList()[r]) return rolesView();
+  const a=access(r), locked=r==='Admin', tab=S.roleTab||'Pages';
+  const body=tab==='Pages'?`<div class="row wrap"><b class="small">Data this role can see</b>${[['own','Own teams only'],['all','All teams']].map(o=>`<button class="chip ${a.scope===o[0]?'on':''}" aria-pressed="${a.scope===o[0]}" data-act="scope" data-arg="${esc(r)}|${o[0]}" ${locked?'disabled':''}>${o[1]}</button>`).join('')}</div>
+      <div style="overflow-x:auto"><table><tr><th>Page</th><th>What it has</th><th>Access</th></tr>${PAGES.map(p=>`<tr><td><b>${p[1]}</b></td><td class="mid">${p[2]}</td><td>${levels(a.pages[p[0]],`data-set="role" data-role="${esc(r)}" data-page="${p[0]}" aria-label="${p[1]} access"`,locked)}</td></tr>`).join('')}</table></div>`
+    :tab==='Features'?`<div class="two">${FEATURE_GROUPS.map(g=>`<div class="group"><span class="small soft">${g[0]}</span>${g[1].map(f=>`<div class="line"><span class="grow">${f[1]}</span>${f[2]?pill('Sensitive'):''}<button class="sw" role="switch" aria-checked="${a.features[f[0]]}" aria-label="${f[1]}" data-act="toggle" data-arg="${esc(r)}|${f[0]}" ${locked?'disabled':''}></button></div>`).join('')}</div>`).join('')}</div>`
+    :`<div>${S.people.map((p,i)=>[p,i]).filter(x=>x[0].role===r).map(([p,i])=>`<button class="line" data-act="nav" data-arg="settings/person/${i}">${ava(p.name)}<span class="grow"><b>${esc(p.name)}</b></span><span class="small soft">${esc(S.teams[p.team].name)} ›</span></button>`).join('')||'<p class="mid">No one has this role yet.</p>'}</div>`;
+  return crumbs(['Roles and access','settings/roles'],[r])+head(esc(r),locked?'Admin always has full access, so this is locked.':'Changes save as you make them.',(locked?'':btn('Preview as '+esc(r),'preview',esc(r),'alt'))+btn('Save','saveRole'))+
+    `<nav class="tabs">${['Pages','Features','People'].map(x=>`<button class="${tab===x?'on':''}" data-act="roleTab" data-arg="${x}">${x}</button>`).join('')}</nav><div class="card col">${body}</div>
+    <p class="small soft">In this prototype, “No access” hides pages and the sales switch hides Home numbers. Other switches are saved but not enforced.</p>`;
+}
+V.settings=sub=>{
+  const extra=decodeURIComponent(location.hash.replace(/^#\/?/,'').split('/')[2]||'');
+  const need={person:'people',add:'people',team:'teams',goals:'teams',documents:'teams',roles:'roles',people:'people',sources:'connect'}[sub];
+  if(need&&!can(need)) return head('No access','Your role cannot open this page. Ask an admin.');
+  if(sub==='sources') return V.connect();
+  if(sub==='goals'||sub==='documents') return goalsView(extra===''?-1:+extra);
+  if(sub==='roles') return extra?roleView(extra):rolesView();
+  if(sub==='team') return teamView(+extra);
+  if(sub==='person') return personView(+extra);
+  if(sub==='add') return wizard();
+  if(!can('people')) return V.connect();
+  return extra==='teams'&&can('teams')?teamsView():peopleView();
 };
 
 // ---------- modals ----------
 function modalHTML(){
   if(!modal) return '';
+  if(modal.type==='set') return modal.body;
   let body='';
   if(modal.type==='obGoogle'){const email=S.ob.email||'danielle.okafor@hearthandco.com';
     return `<div class="overlay"><div class="card modal" role="dialog" aria-modal="true"><span class="small soft">Sign in with Google (simulated)</span><h2>Choose an account</h2><p class="small mid">to continue to kae.do</p>
@@ -1201,7 +1335,7 @@ function sizeWarning(){
 function ownSources(){
   const size=f=>f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB';
   const last=S.findings?.files||[];
-  return head('Settings','Add your own files. Claude reads them and finds the top problems.')+sTabs('sources')+
+  return head('Data sources','Add your own files. Claude reads them and finds the top problems.')+
   gaCard()+`<section class="card panel"><h2>Your files</h2>
     <p class="small mid">Analytics exports (CSV or PDF), business documents, customer comments or reviews, screenshots and session recordings.</p>
     <div class="drop srcdrop" data-drop><span class="grow"><b>Drop files or a folder here</b><br><span class="small soft">CSV, PDF, Word, text, images, MP4 or WebM. Save Excel files as CSV.</span></span><label class="btn sm">Choose files<input type="file" multiple hidden data-change="own"></label><label class="btn sm alt">Choose folder<input type="file" webkitdirectory multiple hidden data-change="own"></label></div>
@@ -1230,6 +1364,7 @@ function render(){
   if((!S.mode||S.out)&&!S.ob) S.ob=obNew();
   if(S.ob){root.innerHTML=obView()+modalHTML();save();return}
   const [page,id]=location.hash.replace(/^#\/?/,'').split('/');
+  if(page==='settings') seedGoals();
   const view=V[page]?page:'home';
   const sec=view==='problem'?'problems':view==='social'||view==='recordings'?'connect':view;
   const setup=sec==='connect'||(view==='settings'&&(id==='sources'||(!id&&!can('people'))));
@@ -1260,7 +1395,8 @@ const ACT={
   exit:()=>{S=S.kept?{...S.kept,out:true}:blank();save();location.hash='';render()},
   signOut:()=>{S.out=true;S.bell=false;S.ob=obNew();location.hash='';render();window.scrollTo(0,0)},
   bell:()=>{S.bell=!S.bell;render()},
-  nav:a=>{S.editHome=false;S.bell=false;S.tab='Overview';S.wiz=null;if(a.startsWith('settings'))S.team=-1;go(a);window.scrollTo(0,0)}, range:a=>{S.range=a;render()}, filter:a=>{S.filter=a;render()},
+  back:()=>{S.bell=false;if(S.wiz?.step&&location.hash==='#/settings/add'){S.wiz.step--;return render()}if(depth>0)history.back();else go(parentOf()||'home')},
+  nav:a=>{S.editHome=false;S.bell=false;S.tab='Overview';if(a!=='settings/add')S.wiz=null;go(a);window.scrollTo(0,0)}, range:a=>{S.range=a;render()}, filter:a=>{S.filter=a;render()},
   openConn:a=>{modal={type:'conn',id:a};render();root.querySelector('.modal input').focus()},
   unconn:a=>{delete S.conn[a];render()}, unsocial:a=>{delete S.social[a];S.filter='All';render()},
   close:()=>{modal=null;render()}, analyze,
@@ -1277,14 +1413,7 @@ const ACT={
   version:a=>{const [id,i]=a.split('|');S.design[id]=+i;render()},
   solution:id=>{if(!S.analyzed)return toast('Run the analysis first to see solutions');S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
   studio:id=>{go('studio/'+id)},
-  addPerson:()=>{S.wiz={step:0,name:'',email:'',team:0,role:'Viewer'};render()},
-  wizBack:()=>{if(S.wiz.step)S.wiz.step--;else S.wiz=null;render()}, wizRole:a=>{S.wiz.role=a;render()},
-  rmPerson:i=>{if(confirm('Remove '+S.people[i].name+'?')){S.people.splice(+i,1);render()}},
-  openTeam:i=>{S.team=+i;S.teamTab='Context';render()}, teamTab:a=>{S.teamTab=a;render()},
-  rmAnyDoc:a=>{const [t,d]=a.split('|');S.teams[t].docs.splice(+d,1);render()},
-  rmDoc:i=>{S.teams[S.team].docs.splice(+i,1);render()},
-  roleSel:a=>{S.roleSel=a;render()}, roleTab:a=>{S.roleTab=a;render()},
-  toggle:f=>{const r=S.roleSel,v=!access(r).features[f],o=S.access[r]=S.access[r]||{};o.features={...o.features,[f]:v};render()},
+  addPerson:()=>{}, rmPerson:()=>{},
   refresh:()=>{touch();toast('Refreshed (simulated). No new data found.');render()},
   tab:a=>{S.tab=a;render();window.scrollTo(0,0)},
   clip:a=>{if(!S.recs.some(r=>r.name===RECS[a].name))return toast('That sample recording was removed');S.tab='Overview';history.pushState(null,'','#/problem/'+RECS[a].problem);render();const d=document.getElementById('clip');if(d){d.open=true;d.scrollIntoView({block:'center'})}},
@@ -1305,17 +1434,78 @@ function addFiles(files){
   vids.forEach(f=>S.recs.unshift({name:f.name,len:(f.size/1048576).toFixed(1)+' MB',url:URL.createObjectURL(f)}));
   S.rec=0;touch();toast(vids.length+' recording'+(vids.length>1?'s':'')+' added');render();
 }
+// ----- settings pop-ups, actions and forms -----
+const pop=body=>{modal={type:'set',body};render();root.querySelector('.modal input:not([type=hidden]),.modal textarea,.modal select')?.focus()};
+const popForm=(form,title,inner,ok='Save',extra='')=>`<div class="overlay"><form class="card modal col" role="dialog" aria-modal="true" data-form="${form}" novalidate><div class="row between"><h2>${title}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${inner}<div class="row between"><span>${extra}</span><span class="row"><button type="button" class="btn alt" data-act="close">Cancel</button><button class="btn">${ok}</button></span></div></form></div>`;
+const field=(label,name,value,ph='')=>`<label class="f">${label}<input name="${name}" value="${esc(value||'')}" placeholder="${ph}" autocomplete="off"></label>`;
+const pickOne=(label,name,list,value)=>`<label class="f">${label}<select name="${name}">${list.map(x=>`<option value="${esc(x[0])}" ${x[0]===value?'selected':''}>${esc(x[1])}</option>`).join('')}</select></label>`;
+function contextPop(i,tab){
+  pop(popForm('context','Add context',`<input type="hidden" name="team" value="${i}"><input type="hidden" name="tab" value="${tab}"><nav class="tabs">${[['file','Upload a file'],['link','Add a link'],['note','Write a note']].map(x=>`<button type="button" class="${tab===x[0]?'on':''}" data-act="addContext" data-arg="${i}|${x[0]}">${x[1]}</button>`).join('')}</nav>
+    ${tab==='file'?'<label class="f">File<input type="file" name="file" multiple></label>':tab==='link'?field('Link','url','','https://…')+field('Name','name',''):field('Title','name','')+'<label class="f">Note<textarea name="text" rows="5"></textarea></label>'}
+    ${pickOne('Type','type',CTX_TYPES.map(x=>[x,x]),'Product requirements')}`,'Add'));
+}
+Object.assign(ACT,{
+  peopleFilter:f=>{S.peopleFilter=f;render()},
+  addPerson:t=>{if(S.teams.length){S.wiz=newWiz(+t||0);go('settings/add')}},
+  wizBack:()=>{if(S.wiz.step){S.wiz.step--;render()}else{S.wiz=null;go('settings/people')}},
+  wizRole:r=>{S.wiz.role=r;S.wiz.pages={};S.wiz.flags={};render()}, wizBulk:()=>{S.wiz.bulk=!S.wiz.bulk;render()},
+  wizFlag:f=>{const w=S.wiz;w.flags[f]=!(w.flags[f]??access(w.role).features[f]);render()},
+  rmPerson:i=>{if(confirm('Remove '+S.people[i].name+'?')){S.people.splice(+i,1);go('settings/people')}},
+  resetPerson:i=>{delete S.personAccess[personKey(S.people[i])];render()},
+  changeRole:i=>pop(popForm('role','Change role or team',`<input type="hidden" name="id" value="${i}">${pickOne('Role','role',Object.keys(roleList()).map(r=>[r,r]),S.people[i].role)}${pickOne('Team','team',S.teams.map((t,n)=>[String(n),t.name]),String(S.people[i].team))}`)),
+  addTeam:()=>pop(popForm('newteam','Add a team',`${pickOne('Pick from the list','pick',[['','Type a name instead'],...OB_TEAMS.filter(n=>!S.teams.some(t=>t.name===n)).map(n=>[n,n])],'')}${field('Or type a name','name','')}`,'Add team')),
+  seats:a=>{const [i,d]=a.split('|');S.teams[i].seats+=+d;render()},
+  editNorth:()=>pop(popForm('north','North Star',(n=>field('Name','name',n.name,'Online revenue per visit')+field('Now','now',n.now)+field('Target','target',n.target)+field('By when','by',n.by)+field('Owner','owner',n.owner))(S.north||{}))),
+  editKpi:a=>{const [i,n]=a.split('|'),k=S.teams[i].kpis[n]||{kind:'KPI'};
+    pop(popForm('kpi',S.teams[i].kpis[n]?'Edit KPI':'Add a KPI',`<input type="hidden" name="team" value="${i}"><input type="hidden" name="n" value="${n}">${field('Name','name',k.name)}${pickOne('Type','kind',[['KPI','KPI'],['Metric','Metric'],['Guardrail','Guardrail']],k.kind)}${field('Now','now',k.now)}${field('Target','target',k.target)}${field('Owner','owner',k.owner)}`,'Save',S.teams[i].kpis[n]?btn('Remove','rmKpi',a,'alt sm').replace('class=','type="button" class='):''))},
+  rmKpi:a=>{const [i,n]=a.split('|');S.teams[i].kpis.splice(+n,1);modal=null;render()},
+  addContext:a=>{const [i,tab]=a.split('|');contextPop(i,tab)},
+  rmContext:a=>{const [i,n]=a.split('|');if(confirm('Remove '+S.teams[i].context[n].name+'?')){S.teams[i].context.splice(+n,1);render()}},
+  goalDoc:tab=>pop(popForm('goaldoc','Add goals from a document',`<input type="hidden" name="tab" value="${tab}">${tab==='file'?'<label class="f">File<input type="file" name="file"></label>':'<label class="f">Text<textarea name="text" rows="7"></textarea></label>'}${pickOne('Save for','team',[['all','All teams'],...S.teams.map((t,i)=>[String(i),t.name])],'all')}`,'Add')),
+  template:n=>{const a=document.createElement('a'),md=TEMPLATES[n].startsWith('#');a.href=URL.createObjectURL(new Blob([TEMPLATES[n]],{type:md?'text/markdown':'text/csv'}));a.download=n.replace(/[^\w ]/g,'').trim()+(md?'.md':'.csv');a.click();URL.revokeObjectURL(a.href)},
+  createRole:()=>pop(popForm('newrole','Create a role',`${field('Role name','name','')}${pickOne('Start from','from',Object.keys(roleList()).filter(r=>r!=='Admin').map(r=>[r,r]),'Viewer')}`,'Create')),
+  roleTab:t=>{S.roleTab=t;render()},
+  scope:a=>{const [r,v]=a.split('|');S.access[r]={...S.access[r],scope:v};render()},
+  toggle:a=>{const [r,f]=a.split('|'),v=!access(r).features[f],o=S.access[r]=S.access[r]||{};o.features={...o.features,[f]:v};render()},
+  saveRole:()=>{save();toast('Role saved');go('settings/roles')},
+  preview:r=>{S.preview=r;go('home');toast('Previewing as '+r)}, exitPreview:()=>{const r=S.preview;delete S.preview;go('settings/roles/'+encodeURIComponent(r))},
+});
+const today=()=>new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const fileKind=n=>({pdf:'PDF',doc:'Word',docx:'Word',xls:'Excel',xlsx:'Excel',csv:'Excel'}[n.split('.').pop().toLowerCase()]||'File');
+const SETFORMS={
+  wiz2:d=>wizNext(d),
+  role:d=>{const p=S.people[d.id];if(p.role!==d.role)delete S.personAccess?.[personKey(p)];p.role=d.role;p.team=+d.team;modal=null;render();if(shared())send({op:'member',email:p.email,role:p.role,team:p.team})},
+  newteam:d=>{const n=d.name.trim()||d.pick;if(!n)return toast('Pick or type a team name');if(S.teams.some(t=>t.name.toLowerCase()===n.toLowerCase()))return toast('That team already exists');
+    const free=OB_SEATS-S.teams.reduce((s,t)=>s+t.seats,0);if(free<1)return toast('All seats are set aside. Free a seat from another team first.');
+    S.teams.push({name:n,seats:Math.min(5,free),about:'',docs:[],goals:{},kpis:[],context:[]});if(S.wiz)S.wiz.team=S.teams.length-1;modal=null;render()},
+  north:d=>{if(!d.name.trim())return toast('Enter a name');S.north=Object.fromEntries(['name','now','target','by','owner'].map(k=>[k,d[k].trim()]));modal=null;render()},
+  kpi:d=>{if(!d.name.trim())return toast('Enter a name');const list=S.teams[d.team].kpis,k={kind:d.kind,name:d.name.trim(),now:d.now.trim(),target:d.target.trim(),owner:d.owner.trim(),source:list[d.n]?.source||''};
+    if(list[d.n])list[d.n]=k;else list.push(k);modal=null;render()},
+  context:(d,f)=>{const list=S.teams[d.team].context,base={type:d.type,by:myself().name,added:today()};
+    if(d.tab==='file'){const files=[...f.elements.file.files];if(!files.length)return toast('Choose a file');files.forEach(x=>list.push({...base,name:x.name,kind:fileKind(x.name)}))}
+    else if(d.tab==='link'){const url=d.url.trim();if(!/^https?:\/\/\S+\.\S+/i.test(url))return toast('Enter a link starting with https://');list.push({...base,name:d.name.trim()||url,url,kind:'Link'})}
+    else{if(!d.name.trim()||!d.text.trim())return toast('Enter a title and a note');list.push({...base,name:d.name.trim(),text:d.text.trim(),kind:'Note'})}
+    modal=null;render()},
+  goaldoc:(d,f)=>{let item;
+    if(d.tab==='file'){const x=f.elements.file.files[0];if(!x)return toast('Choose a file');item={name:x.name,kind:fileKind(x.name)}}
+    else{if(!d.text.trim())return toast('Paste some text');item={name:'Pasted goals',kind:'Note',text:d.text.trim()}}
+    (d.team==='all'?S.teams:[S.teams[d.team]]).forEach(t=>t.context.push({...item,type:'Other',by:myself().name,added:today()}));modal=null;render();toast('Saved as context')},
+  newrole:d=>{const n=d.name.trim();if(!/^[\w][\w ,&-]{1,30}$/.test(n))return toast('Enter a name of 2 to 30 letters');if(roleList()[n])return toast('That role already exists');
+    S.customRoles={...S.customRoles,[n]:'Custom role'};const a=access(d.from);S.access[n]={pages:{...a.pages},features:{...a.features},scope:a.scope};modal=null;go('settings/roles/'+encodeURIComponent(n))},
+};
+root.addEventListener('submit',e=>{const f=e.target,run=SETFORMS[f.dataset.form];if(!run||S.ob)return;e.preventDefault();e.stopImmediatePropagation();run(Object.fromEntries(new FormData(f)),f)});
+root.addEventListener('change',e=>{const t=e.target,set=t.dataset.set;if(!set||S.ob)return;
+  if(set==='role'){const o=S.access[t.dataset.role]=S.access[t.dataset.role]||{};o.pages={...o.pages,[t.dataset.page]:t.value}}
+  else if(set==='person'){const p=S.people[t.dataset.id],k=personKey(p);S.personAccess=S.personAccess||{};const o={...S.personAccess[k],[t.dataset.page]:t.value};if(t.value===access(p.role).pages[t.dataset.page])delete o[t.dataset.page];S.personAccess[k]=o}
+  else if(set==='wizPage'){const w=S.wiz;w.pages[t.dataset.page]=t.value;if(t.value===access(w.role).pages[t.dataset.page])delete w.pages[t.dataset.page]}
+  else if(set==='wizTeam'){S.wiz.team=+t.value}
+  render()});
+
 root.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)ACT[a.dataset.act](a.dataset.arg);else if(e.target.classList.contains('overlay'))ACT.close()});
 root.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='role'){S.role=e.target.value;render()}else if(c==='files')addFiles(e.target.files);
-  else if(c==='access'){const {role,page}=e.target.dataset,o=S.access[role]=S.access[role]||{};o.pages={...o.pages,[page]:e.target.value};render()}
   else if(c==='pick'){S.chosen[e.target.dataset.id]=+e.target.value;render();root.querySelector('input[data-change=pick]:checked')?.focus({preventScroll:true})}
-  else if(c==='pickPeriod'){S.pick=+e.target.value;render()}
-  else if(c==='docFilter'){S.docFilter=e.target.value;if(S.docFilter!=='')S.docTeam=+S.docFilter;render()}
-  else if(c==='docTeam'){S.docTeam=+e.target.value;save()}
-  else if(c==='allDocs'){S.teams[S.docTeam||0].docs.push(...[...e.target.files].map(f=>f.name));render()}
-  else if(c==='docs'){S.teams[S.team].docs.push(...[...e.target.files].map(f=>f.name));render()}});
+  else if(c==='pickPeriod'){S.pick=+e.target.value;render()}});
 root.addEventListener('input',e=>{const id=e.target.dataset.note;if(!id)return;S.notes[id]=e.target.value;const t=S.tasks.find(x=>x.pid===id);if(t)t.note=e.target.value;save()});
-root.addEventListener('input',e=>{const i=e.target.dataset.about;if(i===undefined)return;S.teams[i].about=e.target.value;save()});
 // set-up flow fields: keep answers while typing, without redrawing
 root.addEventListener('input',e=>{const t=e.target,o=S.ob;if(!o)return;
   if(t.dataset.ob){o[t.dataset.ob]=t.value}
@@ -1333,13 +1523,7 @@ root.addEventListener('keydown',e=>{if(S.ob&&e.key==='Enter'&&e.target.matches('
 root.addEventListener('submit',e=>{if(S.ob&&e.target.dataset.form==='ob'){e.preventDefault();e.stopImmediatePropagation();const d=Object.fromEntries(new FormData(e.target));if(ACCOUNTS&&S.ob.step==='password')return enter(d);if(S.ob.step==='gjoin')return withGoogle({credential:GCRED,code:d.code,role:d.jobrole});obSubmit[S.ob.step]?.(d)}});
 root.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
-  if(f.dataset.form==='wiz'){const w=S.wiz;
-    if(w.step===0){w.name=d.name.trim();w.email=d.email.trim();if(!w.name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(w.email))return toast('Enter a name and a valid work email')}
-    if(w.step===1){if(d.team===undefined)return toast('That team has no seats left');w.team=+d.team}
-    if(w.step<4){w.step++;render()}else{S.people.push({name:w.name,title:'',role:w.role,team:w.team,status:'Invited'});S.wiz=null;toast('Invite sent (simulated)');render()}}
-  else if(f.dataset.form==='team'){const n=(d.name||'').trim();if(!n)return toast('Enter a team name');S.teams.push({name:n,seats:5,about:'',docs:[],goals:{}});render()}
-  else if(f.dataset.form==='goal'){const k=d.kpi.trim(),g=d.goal.trim();if(!k||!g)return toast('Enter a KPI and a goal');S.teams[S.team].goals[k]=g;render()}
-  else if(f.dataset.form==='social'){const v=(d.url||'').trim();if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v))return toast('Enter a page link, like instagram.com/yourbrand');S.social[f.dataset.id]=v;touch();render()}
+  if(f.dataset.form==='social'){const v=(d.url||'').trim();if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v))return toast('Enter a page link, like instagram.com/yourbrand');S.social[f.dataset.id]=v;touch();render()}
   else if(f.dataset.form==='conn'){if(!d.v.trim())return void(document.getElementById('err').textContent='Enter a value to connect.');S.conn[modal.id]=1;touch();modal=null;toast('Connected, read-only (simulated)');render()}
   else if(f.dataset.form==='agent'){const v=(d.msg||'').trim();if(v)ask(v)}
   else{const id=f.dataset.id;S.tasks.push({id:Date.now(),pid:id,sol:S.chosen[id]??0,who:d.who,due:d.due,note:(S.notes[id]||'').trim(),status:'todo'});toast('Assigned to '+TEAM[d.who].n);go('tasks')}
@@ -1365,7 +1549,7 @@ root.addEventListener('dragover',e=>{const c=e.target.closest?.('[data-card]');r
 root.addEventListener('drop',e=>{const c=e.target.closest?.('[data-card]');if(c&&dragging){e.preventDefault();const from=dragging;dragging=null;placeCard(from,c.dataset.card)}});
 root.addEventListener('dragend',()=>{dragging=null;root.querySelectorAll('.slot.over').forEach(x=>x.classList.remove('over'))});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.bell)ACT.bell();else if(modal)ACT.close();else if(S.agent)ACT.agent()}});
-window.addEventListener('hashchange',()=>{modal=null;render();const to=location.hash.slice(2);if(to==='social'||to==='recordings')document.getElementById('src-'+to)?.scrollIntoView()});
+window.addEventListener('hashchange',()=>{if(!history.state)history.replaceState({d:depth+1},'');depth=history.state.d;modal=null;render();const to=location.hash.slice(2);if(to==='social'||to==='recordings')document.getElementById('src-'+to)?.scrollIntoView()});
 // ---------- accounts and the shared workspace ----------
 const SKEY='kaedo-session';
 let ACCOUNTS=false, VER=null, SESSION=null;
@@ -1378,17 +1562,36 @@ async function call(path,body){
   if(!r.ok){const e=new Error(j.error||'The kae.do server did not answer (code '+r.status+').');e.status=r.status;throw e}
   return j;
 }
-function forget(){SESSION=null;VER=null;FILES=[];JOB=null;GA=null;gaAsked=0;localStorage.removeItem(SKEY);S={...blank(),mode:'real',out:true,kept:S.kept};S.ob=obNew();location.hash='';render()}
+function forget(){SESSION=null;VER=null;SYNCED=null;FILES=[];JOB=null;GA=null;gaAsked=0;localStorage.removeItem(SKEY);S={...blank(),mode:'real',out:true,kept:S.kept};S.ob=obNew();location.hash='';render()}
 // copy the shared workspace from the server into this browser
+// goals, teams and roles: kept on the server so the whole company sees the same
+let SYNCED=null, SBASE=0, pushing=false;
+const settingsNow=()=>{seedGoals();return JSON.stringify({north:S.north||null,teams:S.teams.map(t=>({name:t.name,seats:t.seats,about:t.about||'',docs:t.docs||[],goals:t.goals||{},kpis:t.kpis||[],context:t.context||[]})),access:S.access||{},customRoles:S.customRoles||{},personAccess:S.personAccess||{}})};
+const unsaved=()=>SESSION?.user.role==='Admin'&&SYNCED!==null&&settingsNow()!==SYNCED;
+function loadSettings(v){
+  SESSION.user=v.user;
+  if(pushing||unsaved()) return;  // a change here is still on its way
+  const x=v.data.settings;SBASE=v.data.settingsVersion||0;
+  if(x){const c=clean(x);S.north=c.north||null;S.teams=c.teams.length?c.teams:seedTeams();S.access=c.access||{};S.customRoles=c.customRoles||{};S.personAccess=c.personAccess||{};S.goalsSeeded=S.mode;SYNCED=settingsNow()}
+  else SYNCED=v.user.role==='Admin'?'':settingsNow();  // nothing saved yet: the admin’s copy becomes the company’s
+}
+async function pushSettings(){
+  if(pushing||!shared()||!SESSION||S.ob||SYNCED===null||!unsaved()) return;
+  const now=settingsNow();pushing=true;
+  try{const v=await call('/api/workspace',{op:'settings',base:SBASE,settings:JSON.parse(now)});SYNCED=now;SBASE=v.data.settingsVersion;pushing=false;pushSettings()}
+  catch(e){pushing=false;SYNCED=null;toast(e.message);if(e.status===401)forget();else sync(true)}
+}
 function apply(v,force){
   if(!SESSION||S.mode!=='real'||S.ob||(v.version===VER&&!force)) return;
   VER=v.version;
+  loadSettings(v);
   const d=v.data, idx=e=>v.members.findIndex(m=>m.email===e);
   SESSION.user=v.user;localStorage.setItem(SKEY,JSON.stringify(SESSION));
-  S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:'',role:m.role,team:0,status:'Active'}));
+  S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:'',role:m.role,team:S.teams[m.team]?m.team:0,status:'Active'}));
   Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,notes:clean(d.notes),
     tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});
-  if(!typing()) render(); else save();
+  if(!typing()&&!modal) render(); else save();
+  pushSettings();
 }
 async function sync(force){
   if(!ACCOUNTS||!SESSION||S.mode!=='real'||S.ob) return;
@@ -1400,7 +1603,7 @@ async function send(change){
   catch(e){toast(e.message);if(e.status===401)forget();else sync(true)}
 }
 async function arrived(r){
-  SESSION={token:r.token,user:r.user};localStorage.setItem(SKEY,JSON.stringify(SESSION));VER=null;
+  SESSION={token:r.token,user:r.user};localStorage.setItem(SKEY,JSON.stringify(SESSION));VER=null;SYNCED=null;
   if(r.created){S.ob.email=r.user.email;obTo('welcome')}
   else{S={...blank(),mode:'real',email:r.user.email,kept:S.kept};save();go('home');await sync(true);toast('Signed in as '+r.user.name)}
 }
@@ -1444,7 +1647,7 @@ function googleButton(){
   google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',width:Math.min(360,box.clientWidth||360)});
 }
 const plainRender=render;
-render=function(){plainRender();googleButton()};
+render=function(){plainRender();googleButton();pushSettings()};
 async function withGoogle(d){
   if(!S.ob) return;
   try{
@@ -1457,8 +1660,8 @@ OB.gjoin=()=>`<h1>Join your team</h1><p class="ob-sub">${esc(S.ob.email)}</p><la
 ACT.signOut=()=>{if(!shared()) return demoSignOut();call('/api/signout',{}).catch(()=>{});forget()};
 ACT.choose=a=>{demoChoose(a);const [pid,i]=a.split('|');if(shared())send({op:'choose',pid,sol:+i})};
 ACT.move=a=>{demoMove(a);const [id,status]=a.split('|');if(shared())send({op:'status',id:+id,status})};
-ACT.addPerson=()=>shared()?toast('Send them the link and your team password. They create their own account.'):demoAdd();
-ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');if(confirm('Remove '+p.name+'? Their tasks are removed too.'))send({op:'remove',email:p.email})};
+ACT.addPerson=t=>shared()?toast('Send them the link and your team password. They create their own account.'):demoAdd(t);
+ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');if(confirm('Remove '+p.name+'? Their tasks are removed too.')){send({op:'remove',email:p.email});go('settings/people')}};
 root.addEventListener('change',e=>{if(shared()&&e.target.dataset.change==='pick')send({op:'choose',pid:e.target.dataset.id,sol:+e.target.value})});
 let noteTimer;
 root.addEventListener('input',e=>{const pid=e.target.dataset.note;if(!pid||!shared())return;const text=e.target.value;clearTimeout(noteTimer);noteTimer=setTimeout(()=>send({op:'note',pid,text}),800)});
