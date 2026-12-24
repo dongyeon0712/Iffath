@@ -1007,7 +1007,7 @@ function goalsView(i){
 function companyGoals(){
   const n=S.north, cell=(label,v)=>`<div><span class="small soft">${label}</span><br><b class="big-num">${esc(v||'—')}</b></div>`;
   return `<div class="card row wrap between">${n?`<div class="grow">${pill('North Star','brand')}<h2>${esc(n.name)}</h2></div>${cell('Now',n.now)}${cell('Target',n.target)}${cell('By when',n.by)}${cell('Owner',n.owner)}`:`<div class="grow"><h2>No North Star yet</h2><p class="small soft">One number for the whole company.</p></div>`}${isAdmin()?btn(n?'Edit':'Add the North Star','editNorth','','alt'):''}</div>
-    <div class="card row wrap between note"><div class="grow"><h2>Add goals from one document</h2><p class="small soft">The document is saved as context for the teams you pick. Filling in goals from it is not built yet.</p></div>${btn('Upload a document','goalDoc','file')}${btn('Paste text','goalDoc','text','alt')}${templates(['North Star','OKRs','KPI tree'])}</div>
+    ${!isAdmin()?'':real()?filesCard():`<section class="card panel"><h2>Your files</h2><p class="small mid">Analytics exports, business documents, customer comments, screenshots and session recordings.</p><div>${btn('Open Data sources','nav','settings/sources')}</div></section>`}
     <h2>Team goals</h2><div class="three">${S.teams.map((t,i)=>{const list=t.kpis.filter(x=>x.kind==='KPI');return `<button class="card col lift" data-act="nav" data-arg="settings/goals/${i}"><h2>${esc(t.name)}</h2>${list.map(x=>`<span class="row between small"><span>${esc(x.name)}</span><b>${esc(x.now||'—')} → ${esc(x.target||'set target')}</b></span>`).join('')||'<span class="small soft">No goals yet</span>'}</button>`}).join('')}</div>`;
 }
 function teamGoals(t,i){
@@ -1352,17 +1352,20 @@ function sizeWarning(){
   const mb=n=>(n/1048576).toFixed(1)+' MB';
   return `<div class="joberr col" role="alert"><span>Your files add up to ${mb(sendSize(FILES))}. The limit is 150 MB. Remove ${big.length===1?'this file':'these '+big.length+' files'} to fit:</span><span>${big.slice(0,8).map(f=>`${esc(f.name)} (${mb(f.size)})`).join('<br>')}${big.length>8?'<br>and '+(big.length-8)+' more':''}</span><div><button class="btn sm" data-act="trimOwn">Remove ${big.length===1?'it':'them'}</button></div></div>`;
 }
-function ownSources(){
+function filesCard(){
   const size=f=>f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB';
-  const last=S.findings?.files||[];
-  return head('Data sources','Add your own files. Claude reads them and finds the top problems.')+
-  gaCard()+`<section class="card panel"><h2>Your files</h2>
+  return `<section class="card panel"><h2>Your files</h2>
     <p class="small mid">Analytics exports (CSV or PDF), business documents, customer comments or reviews, screenshots and session recordings.</p>
     <div class="drop srcdrop" data-drop><span class="grow"><b>Drop files or a folder here</b><br><span class="small soft">CSV, PDF, Word, text, images, MP4 or WebM. Save Excel files as CSV.</span></span><label class="btn sm">Choose files<input type="file" multiple hidden data-change="own"></label><label class="btn sm alt">Choose folder<input type="file" webkitdirectory multiple hidden data-change="own"></label></div>
     ${FILES.map((f,i)=>`<div class="line"><span class="grow">${esc(f.name)}</span><span class="small soft">${size(f)}${video.test(f.name)?' · still frames are sent':''}</span>${btn('✕','rmOwn',i,'alt sm')}</div>`).join('')}
     <label class="f">What are you trying to improve? <span class="soft">(optional)</span><textarea rows="2" data-goal placeholder="Example: more people finishing checkout on phones">${esc(S.goalText||'')}</textarea></label>
     <p class="small soft">Your files and Google Analytics reports are sent to Claude to be analyzed, then deleted once the analysis finishes. Remove anything private about your customers first.</p>
-    ${sizeWarning()||jobBox()}<div>${S.role!=='admin'?'<span class="small soft">Only your admin can run an analysis.</span>':JOB?.running?'':`<button class="btn" data-act="analyze" ${(FILES.length||gaReady())&&!tooBig().length?'':'disabled'}>Find my problems</button>`}</div></section>
+    ${sizeWarning()||jobBox()}<div>${S.role!=='admin'?'<span class="small soft">Only your admin can run an analysis.</span>':JOB?.running?'':`<button class="btn" data-act="analyze" ${(FILES.length||gaReady())&&!tooBig().length?'':'disabled'}>Find my problems</button>`}</div></section>`;
+}
+function ownSources(){
+  const last=S.findings?.files||[];
+  return head('Data sources','Add your own files. Claude reads them and finds the top problems.')+
+  gaCard()+filesCard()+`
   ${last.length?`<section class="card panel"><h2>Read in the last analysis</h2><div>${last.map(f=>`<div class="line"><span class="grow"><b>${f.name.replace(/^files\/\d+-/,'')}</b><br><span class="small soft">${f.note}</span></span>${pill(f.status,f.status==='Read'?'#10a85c':'#e5484d')}</div>`).join('')}</div></section>`:''}`;
 }
 root.addEventListener('change',e=>{if(e.target.dataset.change==='gaprop')gaCall('/api/ga/property',{id:e.target.value})});
@@ -1486,7 +1489,6 @@ Object.assign(ACT,{
   rmKpi:a=>{const [i,n]=a.split('|');S.teams[i].kpis.splice(+n,1);modal=null;render()},
   addContext:a=>{const [i,tab]=a.split('|');contextPop(i,tab)},
   rmContext:a=>{const [i,n]=a.split('|');if(confirm('Remove '+S.teams[i].context[n].name+'?')){S.teams[i].context.splice(+n,1);render()}},
-  goalDoc:tab=>pop(popForm('goaldoc','Add goals from a document',`<input type="hidden" name="tab" value="${tab}">${tab==='file'?'<label class="f">File<input type="file" name="file"></label>':'<label class="f">Text<textarea name="text" rows="7"></textarea></label>'}${pickOne('Save for','team',[['all','All teams'],...S.teams.map((t,i)=>[String(i),t.name])],'all')}`,'Add')),
   template:n=>{const a=document.createElement('a'),md=TEMPLATES[n].startsWith('#');a.href=URL.createObjectURL(new Blob([TEMPLATES[n]],{type:md?'text/markdown':'text/csv'}));a.download=n.replace(/[^\w ]/g,'').trim()+(md?'.md':'.csv');a.click();URL.revokeObjectURL(a.href)},
   createRole:()=>pop(popForm('newrole','Create a role',`${field('Role name','name','')}${pickOne('Start from','from',Object.keys(roleList()).filter(r=>r!=='Admin').map(r=>[r,r]),'Viewer')}`,'Create')),
   roleTab:t=>{S.roleTab=t;render()},
@@ -1527,10 +1529,6 @@ const SETFORMS={
     else if(d.tab==='link'){const url=d.url.trim();if(!/^https?:\/\/\S+\.\S+/i.test(url))return toast('Enter a link starting with https://');list.push({...base,name:d.name.trim()||url,url,kind:'Link'})}
     else{if(!d.name.trim()||!d.text.trim())return toast('Enter a title and a note');list.push({...base,name:d.name.trim(),text:d.text.trim(),kind:'Note'})}
     modal=null;render()},
-  goaldoc:(d,f)=>{let item;
-    if(d.tab==='file'){const x=f.elements.file.files[0];if(!x)return toast('Choose a file');item={name:x.name,kind:fileKind(x.name)}}
-    else{if(!d.text.trim())return toast('Paste some text');item={name:'Pasted goals',kind:'Note',text:d.text.trim()}}
-    (d.team==='all'?S.teams:[S.teams[d.team]]).forEach(t=>t.context.push({...item,type:'Other',by:myself().name,added:today()}));modal=null;render();toast('Saved as context')},
   newrole:d=>{const n=d.name.trim();if(!/^[\w][\w ,&-]{1,30}$/.test(n))return toast('Enter a name of 2 to 30 letters');if(roleList()[n])return toast('That role already exists');
     S.customRoles={...S.customRoles,[n]:'Custom role'};const a=access(d.from);S.access[n]={pages:{...a.pages},features:{...a.features},scope:a.scope};modal=null;go('settings/roles/'+encodeURIComponent(n))},
 };
