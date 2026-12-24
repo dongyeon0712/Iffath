@@ -1484,6 +1484,9 @@ Object.assign(ACT,{
 const today=()=>new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});
 const fileKind=n=>({pdf:'PDF',doc:'Word',docx:'Word',xls:'Excel',xlsx:'Excel',csv:'Excel'}[n.split('.').pop().toLowerCase()]||'File');
 const SETFORMS={
+  invite:()=>{const box=root.querySelector('.modal textarea'),done=()=>{modal=null;render();toast('Invite copied. Paste it into an email or chat.')};
+    const byHand=()=>{box.focus();box.select();if(document.execCommand('copy'))done();else toast('Press Command and C to copy the selected text')};
+    navigator.clipboard?navigator.clipboard.writeText(box.value).then(done,byHand):byHand()},
   wiz2:d=>wizNext(d),
   role:d=>{const p=S.people[d.id];if(p.role!==d.role)delete S.personAccess?.[personKey(p)];p.role=d.role;p.team=+d.team;modal=null;render();if(shared())send({op:'member',email:p.email,role:p.role,team:p.team})},
   delteam:d=>{const i=+d.team,into=+d.moveTo;
@@ -1684,7 +1687,12 @@ OB.gjoin=()=>`<h1>Join your team</h1><p class="ob-sub">${esc(S.ob.email)}</p><la
 ACT.signOut=()=>{if(!shared()) return demoSignOut();call('/api/signout',{}).catch(()=>{});forget()};
 ACT.choose=a=>{demoChoose(a);const [pid,i]=a.split('|');if(shared())send({op:'choose',pid,sol:+i})};
 ACT.move=a=>{demoMove(a);const [id,status]=a.split('|');if(shared())send({op:'status',id:+id,status})};
-ACT.addPerson=t=>shared()?toast('Send them the link and your team password. They create their own account.'):demoAdd(t);
+// real accounts: people create their own, so hand the admin a ready-made invite to send
+function inviteText(){
+  const code=SESSION?.user.teamPassword;
+  return `Join us on kae.do: ${location.origin+location.pathname}\nChoose “New here? Create an account”, pick your job, and enter the team password${code?': '+code:' (ask your admin for it)'}`;
+}
+ACT.addPerson=t=>shared()?pop(popForm('invite','Add people',`<p class="mid">Copy this invite and send it by email or chat. They create their own account, then show up here. You can set their team and role.</p><label class="f">Invite<textarea readonly rows="7">${esc(inviteText())}</textarea></label>`,'Copy invite')):demoAdd(t);
 ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');if(confirm('Remove '+p.name+'? Their tasks are removed too.')){send({op:'remove',email:p.email});go('settings/people')}};
 root.addEventListener('change',e=>{if(shared()&&e.target.dataset.change==='pick')send({op:'choose',pid:e.target.dataset.id,sol:+e.target.value})});
 let noteTimer;
