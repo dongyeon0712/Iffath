@@ -289,6 +289,28 @@ select.level{width:auto}
 form.modal{max-height:90vh;overflow:auto}
 .preview-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--blue);color:#fff;border-radius:10px;padding:10px 16px}.preview-bar button{background:#fff;color:var(--blue);border:0;border-radius:999px;padding:5px 14px;font-weight:600;cursor:pointer}
 .joberr{color:#c10007;background:#fef2f2;border-radius:8px;padding:10px 12px}
+.an-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.an-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.an-kpi{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.an-kpi .v{font-size:28px;font-weight:700;line-height:1.2}
+.an-chip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 8px;margin-left:8px;vertical-align:middle;background:#f3f4f6;color:#4a5565}
+.an-chip.good{background:#ecfdf3;color:#027a48}.an-chip.bad{background:#fef3f2;color:#b42318}
+.an-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+@media(max-width:780px){.an-two{grid-template-columns:1fr}}
+.an-chart{position:relative;height:190px;display:flex;align-items:flex-end;gap:6px;border-bottom:1px solid var(--line);margin-top:8px}
+.an-chart>div{flex:1;background:#155dfc;border-radius:4px 4px 0 0;position:relative;min-width:0}
+.an-chart>div>span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;white-space:nowrap}
+.an-chart>i{position:absolute;left:0;right:0;border-top:1px dashed #6a7282}
+.an-bar{display:grid;grid-template-columns:minmax(110px,1fr) 2fr auto;gap:12px;align-items:center;padding:7px 0;font-size:14px}
+.an-bar .t{height:6px;border-radius:99px;background:#f3f4f6}.an-bar .t i{display:block;height:100%;border-radius:99px;background:#155dfc}
+.an-bar b{min-width:72px;text-align:right}
+.vf{position:relative}.vf>button{border:1px solid #9ca3af;border-radius:10px;padding:7px 12px;font-size:13px;background:#fff}.vf>button.on{border-color:var(--blue);color:var(--blue);background:#eff6ff}
+.vf>div{position:absolute;left:0;top:calc(100% + 4px);z-index:8;min-width:230px;max-height:340px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(16,24,40,.14);padding:8px}
+.vf>div label{display:flex;align-items:center;gap:10px;padding:7px 8px;font-size:14px;cursor:pointer}.vf>div label span{flex:1}
+.mood{display:flex;gap:2px;height:8px;border-radius:99px;overflow:hidden;background:#f3f4f6;min-width:70px}.mood i{display:block;height:100%}
+.spark{max-width:220px}
+.overlay.drawer{place-items:stretch end;padding:0}.overlay.drawer .modal{width:min(480px,100%);max-height:100vh;height:100vh;border-radius:0}
+.weeks{display:flex;align-items:flex-end;gap:6px;height:100px}.weeks>div{flex:1;display:flex;flex-direction:column-reverse;height:100%}
 </style>
 </head>
 <body>
@@ -556,7 +578,7 @@ const SERIES={'1W':[45,44,45,46,45,46,46],'1M':[41,42,41,43,43,44,43,45,44,46,46
 
 // ---------- screens ----------
 
-const NAV=[['home','Home','🏠','#2f6bff'],['problems','Problems','🧩','#8b5cf6'],['studio','Studio','🎨','#ec4899'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4'],['settings','Settings','⚙️','#6a7282']];
+const NAV=[['home','Home','🏠','#2f6bff'],['problems','Problems','🧩','#8b5cf6'],['analytics','Analytics','📊','#155dfc'],['studio','Studio','🎨','#ec4899'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4'],['settings','Settings','⚙️','#6a7282']];
 const started=p=>S.tasks.some(t=>t.pid===p.id&&t.status!=='todo');
 const openProblems=()=>PROBLEMS.filter(p=>!started(p));
 const shell=(on,body)=>{
@@ -573,7 +595,7 @@ const shell=(on,body)=>{
 let depth=history.state?.d||0;
 const parentOf=()=>{const [page,sub,x]=location.hash.replace(/^#\/?/,'').split('/');
   if(page==='settings') return x?(sub==='goals'?'settings/goals':sub==='roles'?'settings/roles':sub==='team'?'settings/people/teams':'settings/people'):['person','add','team'].includes(sub)?'settings/people':'home';
-  return page==='problem'?'problems':!page||page==='home'?'':'home'};
+  return page==='analytics'&&sub?'analytics':page==='problem'?'problems':!page||page==='home'?'':'home'};
 const backBar=()=>depth>0||parentOf()?'<div><button class="back" data-act="back">← Back</button></div>':'';
 const head=(t,sub,right='')=>`<header><div class="grow"><h1>${t}</h1><p class="soft">${sub}</p></div>${right}</header>`;
 
@@ -843,7 +865,7 @@ V.results=()=>{
 // ---------- settings ----------
 const ROLES={Admin:'Full access to everything','Product manager':'Problems, designs and numbers',Designer:'Problems and designs','Engineer':'Problems and tasks','Data analyst':'Numbers and data sources',Marketer:'Customer feedback and numbers',Viewer:'Can look, cannot change'};
 const roleList=()=>({...ROLES,...S.customRoles});
-const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','The list of problems and their details'],['studio','Studio','Fixes and designs'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams and goals','Seats, goals and team context'],['roles','Roles and access','Roles and who can do what']];
+const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','The list of problems and their details'],['analytics','Analytics','The KPIs each team set up, with their data'],['studio','Studio','Fixes and designs'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams and goals','Seats, goals and team context'],['roles','Roles and access','Roles and who can do what']];
 const FEATURE_GROUPS=[['Home',[['sales','See sales numbers',1],['comments','See customer comments']]],['Problems',[['resolve','Mark a problem as resolved'],['assign','Assign a problem to a teammate'],['impact','See the sales impact in dollars',1]]],['Studio',[['design','Create fixes and designs'],['export','Export designs'],['publish','Publish changes']]],['Data',[['connect','Connect data sources'],['docs','Upload documents']]],['Admin',[['invite','Invite people'],['seats','Change seats'],['edit','Edit roles']]]];
 const FEATURES=FEATURE_GROUPS.flatMap(g=>g[1]);
 function access(role){
@@ -993,7 +1015,7 @@ function seedGoals(){
   if(S.mode!=='demo') return;
   S.north={name:'Online revenue per visit',now:'$1.03',target:'$1.25',by:'End of 2027',owner:'Jonah Whitfield'};
   const [a,b,c]=S.teams;
-  a.kpis=[k('KPI','Phone conversion rate','1.62%','2.1%','Danielle Okafor','Tableau'),k('Metric','Mobile category page load time','3.7 sec','2.5 sec','Victor Chen','Tableau'),k('Guardrail','Open accessibility issues','68','No more than 68','Hannah Lindqvist'),k('KPI','Checkout completion','47.1%','52%','Danielle Okafor','Tableau'),k('Metric','Carts that start checkout','48.4%','','Danielle Okafor','Google Analytics')];
+  a.kpis=[k('KPI','Phone conversion rate','1.62%','2.1%','Danielle Okafor','Tableau'),k('Metric','Mobile category page load time','3.7 sec','2.5 sec','Victor Chen','Tableau'),k('Guardrail','Open accessibility issues','88','No more than 88','Hannah Lindqvist'),k('KPI','Checkout completion','47.1%','52%','Danielle Okafor','Tableau'),k('Metric','Carts that start checkout','48.4%','','Danielle Okafor','Google Analytics'),k('Metric','Searches with no results','11.9%','5%','Danielle Okafor','Tableau'),k('Guardrail','Shipping and fulfillment cost','11%','No more than 11%','')];
   if(b) b.kpis=[k('KPI','Cost per new customer','No data yet','$13','Elena Torres','Your document'),k('Metric','First-time customers’ share of orders','43.6%','','Elena Torres','Tableau'),k('KPI','Questions answered','30%','','Elena Torres','Instagram and YouTube')];
   if(c) c.kpis=[k('KPI','Average order value','$48.28','$52','Grace Nwosu','Tableau'),k('Guardrail','Gross margin','46%','At least 45%','Susan Roman'),k('KPI','Online return rate','6.3%','5.5%','Grace Nwosu','Tableau')];
   const doc=(name,type,kind,by,added)=>({name,type,kind,by,added});
@@ -1036,6 +1058,330 @@ function roleView(r){
   return crumbs(['Roles and access','settings/roles'],[r])+head(esc(r),locked?'Admin always has full access, so this is locked.':'Changes save as you make them.',(locked?'':btn('Preview as '+esc(r),'preview',esc(r),'alt'))+btn('Save','saveRole'))+
     `<nav class="tabs">${['Pages','Features','People'].map(x=>`<button class="${tab===x?'on':''}" data-act="roleTab" data-arg="${x}">${x}</button>`).join('')}</nav><div class="card col">${body}</div>
     <p class="small soft">In this prototype, “No access” hides pages and the sales switch hides Home numbers. Other switches are saved but not enforced.</p>`;
+}
+// ----- analytics: only the KPIs a team has set up, with the data that matches each one -----
+const AN_WEEKS=['Sep 23','Sep 30','Oct 7','Oct 14','Oct 21','Oct 28','Nov 4','Nov 11','Nov 18','Nov 25','Dec 2','Dec 9','Dec 14'];
+// sample figures for the demo workspace: value, the 90 days before, source, weekly series
+const AN_DEMO={
+ 'online revenue per visit':['$1.29','$0.92','Tableau',[.96,1.04,1.10,1.09,1.08,1.17,1.34,1.36,1.34,1.58,1.51,1.43,1.28]],
+ 'phone conversion rate':['1.97%','1.48%','Tableau',[1.52,1.66,1.68,1.68,1.69,1.88,2.03,2.02,2.03,2.50,2.09,2.09,1.92]],
+ 'checkout completion':['48.5%','46.4%','Tableau'],
+ 'mobile category page load time':['3.4 sec','3.4 sec','Tableau'],
+ 'searches with no results':['6.4%','11.6%','Tableau'],
+ 'carts that start checkout':['50.6%','47.2%','Google Analytics'],
+ 'open accessibility issues':['88','','your document'],
+ 'shipping and fulfillment cost':['11%','','your document'],
+ 'average order value':['$50.55','$48.28','Tableau'],
+ 'gross margin':['46%','','your document'],
+ 'online return rate':['5.8%','6.4%','Tableau'],
+ 'questions answered':['30%','','Instagram and YouTube'],
+ 'first time customers share of orders':['43.6%','','Tableau']};
+const anWords=n=>String(n).toLowerCase().replace(/&#?\w+;/g,'').replace(/[’']/g,'').split(/[^a-z0-9]+/).filter(w=>w&&!['the','of','a','rate','time','online','total','our','overall'].includes(w)).map(w=>w.length>3?w.replace(/s$/,''):w).sort().join(' ');
+const anNum=v=>{const n=parseFloat(String(v??'').replace(/[^0-9.-]/g,''));return Number.isFinite(n)?n:null};
+const anLower=name=>/load|speed|return|no results|cost|issue|error|bounce|abandon|churn|complaint|waiting/i.test(name);
+const anMoney=(name,v)=>/revenue|sales|order value|margin|cost/i.test(name)||String(v).includes('$');
+// totals the server added up from the CSV rows: [revenue, orders, sessions] for each month
+const AN_CALC=[
+ [/^(online )?revenue per (visit|session)$/i,m=>m[2]?m[0]/m[2]:null,v=>'$'+v.toFixed(2)],
+ [/^(online |site |website )?conversion( rate)?$/i,m=>m[2]?m[1]/m[2]*100:null,v=>v.toFixed(2)+'%'],
+ [/^(average order value|aov)$/i,m=>m[1]?m[0]/m[1]:null,v=>'$'+v.toFixed(2)],
+ [/^(online |total |net |gross )?(revenue|sales)$/i,m=>m[0],v=>v>=1e6?'$'+(v/1e6).toFixed(1)+'M':'$'+Math.round(v).toLocaleString('en-US')],
+ [/^(online |total )?orders$/i,m=>m[1],v=>Math.round(v).toLocaleString('en-US')],
+ [/^(online |total |site |website )?(visits|sessions|traffic)$/i,m=>m[2],v=>v>=1e6?(v/1e6).toFixed(1)+'M':Math.round(v).toLocaleString('en-US')]];
+function anData(name){
+  const d={value:'',before:'',source:'',series:null,labels:null,note:''}, key=anWords(name);
+  if(S.mode==='demo'){
+    const x=AN_DEMO[Object.keys(AN_DEMO).find(k=>anWords(k)===key)];
+    if(x) Object.assign(d,{value:x[0],before:x[1],source:x[2],series:x[3]||null,labels:x[3]?AN_WEEKS:null,note:'by week'});
+    return d;
+  }
+  const f=S.findings; if(!f) return d;
+  const perf=f.performance, calc=perf&&AN_CALC.find(c=>c[0].test(name.trim()));
+  if(calc){
+    const months=Object.keys(perf.months).sort(), n=+(S.anRange||3), now=months.slice(-n), was=months.slice(-2*n,-n);
+    const total=list=>calc[1](list.reduce((a,m)=>a.map((v,i)=>v+perf.months[m][i]),[0,0,0]));
+    const value=total(now);
+    if(value!==null){
+      const before=was.length===now.length?total(was):null;
+      return {value:calc[2](value),before:before===null?'':calc[2](before),source:perf.source.startsWith('google_analytics')?'Google Analytics':perf.source,
+        series:now.map(m=>+(calc[1](perf.months[m])||0).toFixed(2)),labels:now.map(m=>MONTHS[+m.slice(5)-1]+' '+m.slice(0,4)),note:'by month'};
+    }
+  }
+  const card=(f.kpis||[]).find(k=>anWords(k.name)===key);
+  if(card){
+    const years=Object.keys(card.years).sort(), unit=v=>card.unit==='USD'?'$'+(+v).toFixed(2):card.unit==='percent'?(+v).toFixed(1)+'%':(+v).toFixed(2)+(card.unit==='seconds'?' s':'');
+    return {value:unit(card.years[years.at(-1)]),before:years.length>1?unit(card.years[years.at(-2)]):'',source:'your KPI file',series:years.map(y=>card.years[y]),labels:years,note:'by year'};
+  }
+  const m=(f.metrics||[]).find(x=>anWords(x.name)===key&&x.value&&x.value!=='—');
+  if(m) return {...d,value:m.value,source:m.source,note:m.period};
+  return d;
+}
+function anItem(k){
+  const d=anData(k.name), sales=access(myRole()).features.sales, typed=!d.value&&k.now&&!/no data/i.test(k.now);
+  const value=d.value||(typed?esc(k.now):''), hide=!sales&&anMoney(k.name,value+(k.target||''));
+  return {...k,...d,value,hide,typed,series:hide?null:d.series};
+}
+function anChange(x){
+  const a=anNum(x.value), b=anNum(x.before); if(a===null||b===null||x.hide) return '';
+  const points=x.value.includes('%'), diff=points?a-b:b?(a-b)/Math.abs(b)*100:0, size=Math.abs(diff);
+  if(size<.05) return '<span class="an-chip">No change</span>';
+  return `<span class="an-chip ${(diff<0)===anLower(x.name)?'good':'bad'}">${diff>0?'↑':'↓'} ${size.toFixed(1)}${points?' pts':'%'}</span>`;
+}
+function anCard(x){
+  const goal=x.target?(x.hide?'':(/^[$\d]/.test(x.target)?'Goal ':'')+esc(x.target)+'.'):'No target yet.';
+  const before=x.before&&S.anCompare!==false?'vs '+x.before+' before. ':'';
+  const from=x.typed?'Typed in by your team. ':x.source?'From '+x.source+'. ':'';
+  return `<div class="an-kpi"><span class="small" style="font-weight:700;color:${x.kind==='KPI'?'var(--blue)':x.kind==='Guardrail'?'#b54708':'var(--soft)'}">${esc(x.kind)}</span><span class="small mid">${esc(x.name)}</span>
+    <span>${x.hide?'<span class="mid">Hidden for your role</span>':x.value?`<span class="v">${x.value}</span>${S.anCompare!==false?anChange(x):''}`:'<span class="v soft">No data yet</span>'}</span>
+    <span class="small soft">${x.hide?'':before}${goal}${x.hide?'':'<br>'+from}${!x.value&&!x.hide?'Add a file with this number in Data sources.':''}</span></div>`;
+}
+const anBox=(title,source,body)=>`<section class="card panel col"><div><h2>${title}</h2><p class="small soft">${source}</p></div>${body}</section>`;
+function anChart(x){
+  const goal=anNum(x.target), top=Math.max(...x.series,goal||0)*1.12||1;
+  const label=v=>x.value.includes('$')?'$'+(+v).toLocaleString('en-US',{minimumFractionDigits:v<1000?2:0,maximumFractionDigits:v<1000?2:0}):x.value.includes('%')?(+v).toFixed(2)+'%':(+v).toLocaleString('en-US');
+  return anBox(esc(x.name)+' '+x.note,'Source: '+x.source+(goal?'. Dashed line: goal '+esc(x.target):''),`<div class="an-chart">${x.series.map((v,i)=>`<div style="height:${Math.max(0,v/top*100)}%" title="${x.labels[i]}: ${label(v)}">${x.series.length<=6||i===x.series.length-1||v===Math.max(...x.series)?`<span>${label(v)}</span>`:''}</div>`).join('')}${goal?`<i style="bottom:${goal/top*100}%"></i>`:''}</div>
+    <div class="row between small soft"><span>${x.labels[0]}</span><span>${x.labels.at(-1)}</span></div>`);
+}
+const anBars=rows=>{const top=Math.max(...rows.map(r=>r[1]));return rows.map(r=>`<div class="an-bar"><span>${r[0]}</span><span class="t"><i style="width:${r[1]/top*100}%"></i></span><b>${r[2]}</b></div>`).join('')};
+const anTable=(heads,rows)=>`<div style="overflow-x:auto"><table><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>`<td>${i?c:'<b>'+c+'</b>'}</td>`).join('')}</tr>`).join('')}</table></div>`;
+// demo breakdowns, each shown only when the team has set up a KPI it explains
+const AN_PANELS=[
+ [/phone conversion/i,'Phone and computer','Tableau',()=>anTable(['Device','Share of visits','Buy rate'],[['Phone','72%','1.97%'],['Computer','28%','4.07%']])],
+ [/checkout/i,'Sales funnel','Tableau',()=>anBars([['Visits',100,'12.9M'],['Looked at a product',56,'7.2M · 56%'],['Added to cart',10.4,'1.34M · 10.4%'],['Reached checkout',5.3,'679K · 5.3%'],['Bought',2.55,'329K · 2.55%']])],
+ [/load|speed/i,'Page speed on phones','Tableau',()=>anBars([['Home page',2.7,'2.7 s'],['Collection pages',3.4,'3.4 s'],['Product pages',3.3,'3.3 s'],['Cart',2.6,'2.6 s']])],
+ [/no results|search/i,'Searches with no results','Tableau · of 1.2M searches',()=>anBars([['flannel sheets',5401,'5,401'],['stocking stuffers',3945,'3,945'],['bathroom set',2461,'2,461'],['rug',2228,'2,228'],['curtains',2129,'2,129']])],
+ [/return rate/i,'Returns by reason','Tableau',()=>anBars([['Different from expected',27300,'27,300 · 42%'],['Changed their mind',13945,'13,945 · 21%'],['Damaged in transit',8141,'8,141 · 12%'],['Quality not as hoped',6977,'6,977 · 11%'],['Something else',5119,'5,119 · 8%'],['Wrong item sent',3742,'3,742 · 6%']])],
+ [/new customer|first.time/i,'Where visits come from','Tableau',()=>anTable(['Channel','Share of visits','Buy rate'],[['Organic search','25.2%','2.37%'],['Paid social','24.3%','1.26%'],['Paid search','17.5%','2.90%'],['Email and text','17.2%','3.73%'],['Direct','11.4%','3.56%'],['Other websites','4.4%','1.98%']])],
+ [/question|sentiment|rating/i,'Customer voice','Instagram, YouTube, App Store and Google Play',()=>anTable(['Measure','Sep 23 to Dec 21'],[['Net sentiment','+22.1'],['Questions waiting','4,145'],['Average store rating','3.97']])]];
+// the teams this person may see: everyone for company-wide roles, otherwise their own
+const anTeams=()=>S.teams.map((t,i)=>[t,i]).filter(x=>access(myRole()).scope==='all'||x[1]===myTeam());
+function anItems(i){
+  if(i>=0) return (S.teams[i].kpis||[]).filter(k=>k.name).map(anItem);
+  // overview: the North Star and each team's KPIs, once each
+  const list=[...(S.north?.name?[{kind:'KPI',name:S.north.name,now:S.north.now,target:S.north.target}]:[]),...anTeams().flatMap(x=>(x[0].kpis||[]).filter(k=>k.kind==='KPI'&&k.name))];
+  return list.filter((k,n)=>list.findIndex(o=>anWords(o.name)===anWords(k.name))===n).map(anItem);
+}
+// ----- marketing: customer voice (Instagram, YouTube and the app stores) -----
+const V_WEEKS=[6,7,9,7,8,5,6,8,9,7,6,10,7];
+const V_SF=[['ig','Carousel',[1359,1355,709]],['ig','Image',[444,464,210]],['ig','Reels',[5460,5660,2626]],['yt','Short',[404,310,145]],['yt','Video',[82,61,32]],['as','',[396,61,64]],['ps','',[125,17,56]]];
+const V_SRC={ig:'Instagram',yt:'YouTube',as:'App Store',ps:'Play Store'};
+// topic, mentions by mood [positive, neutral, negative], change in share
+const V_TOPICS=[['Praise',[6630,0,0],-2.4],['Gifting',[1186,1714,395],3.9],['Friend tags',[0,1900,0],-.1],['Product sizes',[68,879,744],-.4],['Promotions and prices',[0,1114,0],.6],['Scent questions',[9,847,0],-.4],['Stores and pickup',[172,372,172],-.2],['Product quality',[0,0,702],-.5],['Stock and restocks',[0,351,351],-.4],['Website problems',[0,20,649],-.2],['Other',[205,731,829],0]];
+// fill in source × topic × mood so that both sets of totals come out right
+let vCube=null;
+function cube(){
+  if(vCube) return vCube;
+  const m=V_SF.map(()=>V_TOPICS.map(t=>t[1].map(n=>n?1:0)));
+  for(let k=0;k<60;k++){
+    V_SF.forEach((f,i)=>[0,1,2].forEach(j=>{const sum=m[i].reduce((a,c)=>a+c[j],0);if(sum)m[i].forEach(c=>c[j]*=f[2][j]/sum)}));
+    V_TOPICS.forEach((t,n)=>[0,1,2].forEach(j=>{const sum=m.reduce((a,r)=>a+r[n][j],0);if(sum)m.forEach(r=>r[n][j]*=t[1][j]/sum)}));
+  }
+  return vCube=m;
+}
+// questions: asked and still waiting for each source and format, and the share by topic
+const V_Q=[[1011,713],[360,254],[4198,2962],[279,177],[60,39],[0,0],[0,0]];
+const V_QTOPIC={'Gifting':1191,'Promotions and prices':728,'Product sizes':701,'Scent questions':561,'Website problems':120,'Other':844};
+const V_QMOOD=[0,.874,.126];
+const V_ASKED={ig:[['Can you gift wrap?',303,'Gifting'],['Is there a way to shop by price for gifts?',276,'Gifting'],['Do you have a gift guide? Searched “gift for mom” on the site and g…',258,'Gifting'],['Hearth Club members get points on this right?',159,'Other'],['Is this on sale?',157,'Promotions and prices']],
+  yt:[['How long should I burn it the first time?',22,'Other'],['What is the music?',21,'Other'],['What length wick is best?',20,'Other'],['Is this in stores?',16,'Other'],['The site does not list the size of the desk organizer set, can you …',4,'Website problems']]};
+const V_POSTS={ig:[['Bath reset routine','Oct 12','Reels',2089,434],['Bath reset routine','Oct 23','Reels',1250,245],['New scent reveal','Nov 20','Reels',1069,201],['Pour day at the studio','Dec 11','Reels',951,185],['Three ways to style a shelf','Nov 12','Reels',1029,177]],
+  yt:[['Bed refresh','51,327','Short',142,23],['Bed refresh','22,632','Short',68,12],['Mug of the week','22,763','Short',62,8],['Restock haul','21,358','Short',58,7],['New scent drop','28,666','Short',57,10]]};
+const V_COUNT={Carousel:26,Image:11,Reels:30,Short:27,Video:6};
+// store reviews by topic: how many gave 5, 4, 3, 2 and 1 stars
+const V_STORE=[['Praise',[177,54,0,0,0]],['Hearth Club',[174,0,0,0,0]],['Product sizes',[0,60,31,29,30]],['Buying in the app',[0,56,22,0,0]],['Sign-in problems',[0,0,0,36,25]],['Website problems',[0,0,25,0,0]]];
+const V_REVIEWS=[[5,'Finally an app','Been waiting for this. Easy sign in and my points are all there.','as'],[4,'Handy','Nice to see my rewards. Wish I could see my order history.','as'],[5,'Scan, earn, done','The reward reminders are helpful.','ps'],[4,'Points work','Please add product sizes in the app, the website does not show them either.','ps']];
+const vNew=()=>({range:90,src:[],fmt:[],sent:[],topic:[],q:'all',stars:[]});
+const vf=()=>S.vf||(S.vf=vNew());
+const vDays=()=>{const n={7:1,30:4,90:13}[vf().range]||13;return V_WEEKS.slice(-n).reduce((a,b)=>a+b,0)/V_WEEKS.reduce((a,b)=>a+b,0)};
+const vn=n=>Math.round(n).toLocaleString('en-US');
+const vPct=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
+const vHas=(list,v)=>!list.length||list.includes(v);
+// the share of a store's reviews in one mood that the star filter keeps
+const vStarShare=(src,j)=>{const st=vf().stars;if(!st.length)return 1;if(src!=='as'&&src!=='ps')return 0;const parts=[[[5,351],[4,170]],[[3,78]],[[2,65],[1,55]]][j];return parts.filter(p=>st.includes(String(p[0]))).reduce((a,p)=>a+p[1],0)/parts.reduce((a,p)=>a+p[1],0)};
+// [positive, neutral, negative] comments that pass the filters, for one source-and-format
+function vCell(i,topicName,all){
+  const f=vf(), [src,fmt]=V_SF[i], out=[0,0,0];
+  if(!all&&(!vHas(f.src,src)||(f.fmt.length&&!f.fmt.includes(fmt)))) return out;
+  V_TOPICS.forEach((t,n)=>{
+    if(topicName?t[0]!==topicName:!all&&!vHas(f.topic,t[0])) return;
+    [0,1,2].forEach(j=>{
+      let c=cube()[i][n][j];
+      if(!all){
+        if(!vHas(f.sent,String(j))) return;
+        if(f.q!=='all') c=(f.q==='need'?V_Q[i][1]:V_Q[i][0]-V_Q[i][1])*(V_QTOPIC[t[0]]||0)/4145*V_QMOOD[j];
+        c*=vStarShare(src,j)*vDays();
+      }
+      out[j]+=c;
+    });
+  });
+  return out;
+}
+const vAdd=list=>list.reduce((a,c)=>a.map((v,j)=>v+c[j]),[0,0,0]);
+const vSum=c=>c[0]+c[1]+c[2];
+const vMood=(src,topic)=>vAdd(V_SF.map((x,i)=>src&&x[0]!==src?[0,0,0]:vCell(i,topic)));
+// questions asked and waiting that pass the filters
+function vQuestions(src,only){
+  const f=vf(), share=Object.entries(V_QTOPIC).filter(t=>vHas(f.topic,t[0])).reduce((a,t)=>a+t[1],0)/4145*[0,1,2].filter(j=>vHas(f.sent,String(j))).reduce((a,j)=>a+V_QMOOD[j],0)*vDays();
+  let asked=0,waiting=0;
+  V_SF.forEach((x,i)=>{if((only!==undefined&&i!==only)||(src&&x[0]!==src)||!vHas(f.src,x[0])||(f.fmt.length&&!f.fmt.includes(x[1]))||f.stars.length)return;
+    asked+=V_Q[i][0]*share;waiting+=V_Q[i][1]*share});
+  if(f.q==='need') asked=waiting; if(f.q==='done'){asked-=waiting;waiting=0}
+  return {asked,waiting};
+}
+const moodBar=c=>{const t=vSum(c)||1;return `<span class="mood" role="img" aria-label="${vPct(c[0],t)} positive, ${vPct(c[2],t)} negative">${['#12b76a','#e5e7eb','#d92d20'].map((col,j)=>c[j]?`<i style="width:${c[j]/t*100}%;background:${col}"></i>`:'').join('')}</span>`};
+const vLegend='<p class="small soft"><span style="color:#12b76a">■</span> Positive &nbsp; <span style="color:#c4c9d1">■</span> Neutral &nbsp; <span style="color:#d92d20">■</span> Negative</p>';
+const vStat=(label,value,chip,note,series)=>`<div class="an-kpi"><span class="small mid">${label}</span><span><span class="v">${value}</span>${chip||''}</span><span class="small soft">${note}</span>${series?`<div class="spark">${chart(series,'#155dfc',90)}</div>`:''}</div>`;
+const vPlain=()=>{const f=vf();return f.range===90&&f.q==='all'&&!['src','fmt','sent','topic','stars'].some(k=>f[k].length)&&S.anCompare!==false};
+function vMoodBox(src){
+  const c=vMood(src), t=vSum(c);
+  return anBox('Mood of the comments','Source: '+V_SRC[src],`${moodBar(c)}${['Positive','Neutral','Negative'].map((n,j)=>`<div class="row between small"><span>${n}</span><span><b>${vn(c[j])}</b> <span class="soft">${vPct(c[j],t)}</span></span></div>`).join('')}<p class="small soft">Mood is judged from the words in each comment.</p>`);
+}
+function vQBox(src){
+  const q=vQuestions(src), f=vf();
+  const list=(src?V_ASKED[src]:V_ASKED.ig).filter(x=>vHas(f.topic,x[2])&&vHas(f.src,src||'ig'));
+  const scale=q.waiting/({ig:3929,yt:216}[src]||4145);
+  const chips=src==='yt'?[['Product sizes',47],['Website problems',25]]:Object.entries(V_QTOPIC).filter(t=>t[0]!=='Other').slice(0,4).map(t=>src==='ig'&&t[0]==='Product sizes'?[t[0],654]:t);
+  return anBox('Questions waiting for a reply','Source: '+(src?V_SRC[src]:'Instagram and YouTube'),`<p><span class="v" style="font-size:28px;font-weight:700">${vn(q.waiting)}</span> <span class="small soft">of ${vn(q.asked)} questions · ${vPct(q.waiting,q.asked)} unanswered</span></p>
+    ${q.waiting>=1?`<div class="row wrap">${chips.filter(t=>vHas(f.topic,t[0])).map(t=>pill(t[0]+' '+vn(t[1]*(q.waiting/({ig:3929,yt:216}[src]||4145))))).join('')}</div>
+    <div>${list.map(x=>`<div class="line"><span class="grow">${x[0]}</span><b>${vn(x[1]*Math.min(1,scale))}</b></div>`).join('')}</div>`:'<p class="mid">No questions are waiting with these filters.</p>'}`);
+}
+function vOverview(){
+  const f=vf(), total=vSum(vMood()), q=vQuestions(), plain=vPlain();
+  const topics=V_TOPICS.filter(t=>t[0]!=='Other').map(t=>[t,vMood(null,t[0])]).filter(x=>vHas(f.topic,x[0][0])&&vSum(x[1])>=1).sort((a,b)=>vSum(b[1])-vSum(a[1]));
+  const top=Math.max(1,...topics.map(x=>vSum(x[1])));
+  const chip=(v,good)=>`<span class="an-chip ${Math.abs(v)<.35?'':good?'good':'bad'}">${v>0?'↑':'↓'} ${Math.abs(v).toFixed(1)} pts</span>`;
+  return `<h2>Customer voice</h2><div class="an-kpis">${vStat('Comments and reviews',vn(total),plain?'<span class="an-chip">↑ 50%</span>':'',plain?'vs 13,393 in the 90 days before':'Matching your filters',V_WEEKS)}${vStat('Questions answered',vPct(q.asked-q.waiting,q.asked),plain?'<span class="an-chip">↑ 0.2 pts</span>':'',vn(q.asked-q.waiting)+' of '+vn(q.asked)+' questions have a reply',[31,31,30,32,29,29,31,30,28,31,29,30,28])}</div>
+  <div class="col">${anBox('What people talk about','Source: Instagram, YouTube and stores. Pick a topic for more.',`<div style="overflow-x:auto"><table class="rows"><tr><th>Topic</th><th>Mentions</th><th>Volume</th><th>Mood</th>${plain?'<th>Share vs before</th>':''}</tr>${topics.map(([t,c])=>`<tr data-act="vTopic" data-arg="${t[0]}"><td><button class="name">${t[0]}</button></td><td><b>${vn(vSum(c))}</b></td><td><span class="mood"><i style="width:${vSum(c)/top*100}%;background:#155dfc"></i></span></td><td>${moodBar(c)}</td>${plain?`<td>${chip(t[2],t[0]==='Praise'?t[2]>0:t[0]==='Gifting'?t[2]>0:t[2]<0)}</td>`:''}</tr>`).join('')}</table></div>`)}
+  ${anBox('Mood by source','Source: Instagram, YouTube and stores',Object.keys(V_SRC).filter(k=>vHas(f.src,k)).map(k=>{const c=vMood(k),t=vSum(c);return `<div><div class="row between small"><b>${V_SRC[k]}</b><span class="soft">${vn(t)} ${k==='as'||k==='ps'?'reviews':'comments'}</span></div>${moodBar(c)}<p class="small soft">${vPct(c[0],t)} positive · ${vPct(c[2],t)} negative</p></div>`}).join('')+vLegend)}</div>
+  ${vQBox()}`;
+}
+function vTypes(src,title,unit){
+  const rows=V_SF.map((x,i)=>[x,i]).filter(x=>x[0][0]===src).map(([x,i])=>[x,i,vCell(i)]).filter(x=>vSum(x[2])>=1);
+  const per=r=>vSum(r[2])/V_COUNT[r[0][1]], top=Math.max(1,...rows.map(per));
+  return anBox(title,'Source: '+V_SRC[src],`<div style="overflow-x:auto"><table><tr><th>${src==='ig'?'Type':'Format'}</th><th>${unit}s</th><th>Comments</th><th>Per ${unit.toLowerCase()}</th><th>Negative</th><th>Questions waiting</th></tr>${rows.map(r=>{const c=r[2];const waiting=vQuestions(src,r[1]).waiting;
+    return `<tr><td><b>${r[0][1]}</b></td><td>${V_COUNT[r[0][1]]}</td><td><b>${vn(vSum(c))}</b></td><td><span class="row" style="gap:8px"><span class="mood"><i style="width:${per(r)/top*100}%;background:#155dfc"></i></span>${vn(per(r))}</span></td><td>${(c[2]/vSum(c)*100).toFixed(1)}%</td><td><b>${vn(waiting)}</b></td></tr>`}).join('')}</table></div>`);
+}
+// one post or video, scaled by how much of its format passes the filters
+const vPost=(src,x,total,neg)=>{const i=V_SF.findIndex(s=>s[0]===src&&s[1]===x[2]), c=vCell(i), all=vCell(i,null,true);const bad=neg*c[2]/all[2];return [bad+(total-neg)*(c[0]+c[1])/(all[0]+all[1]),bad]};
+function vInstagram(){
+  const c=vMood('ig'), posts=V_SF.filter((x,i)=>x[0]==='ig'&&vSum(vCell(i))>=1).reduce((a,x)=>a+V_COUNT[x[1]],0);
+  const list=V_POSTS.ig.map(x=>[x,...vPost('ig',x,x[3],x[4])]).filter(x=>x[1]>=1);
+  const top=Math.max(1,...list.map(x=>x[2]));
+  return `<div class="an-kpis">${vStat('Average comments per post',vn(posts?vSum(c)/posts:0),'',posts+' posts')}</div>
+  <div class="col">${vTypes('ig','How each post type performs','Post')}${vMoodBox('ig')}</div>
+  <div class="col">${anBox('Posts with the most negative comments','Source: Instagram',list.map(([x,t,n])=>`<div class="line">${pill(x[2],'brand')}<span class="grow"><b>${x[0]}</b><br><span class="small soft">Posted ${x[1]}</span></span><span class="mood" style="width:120px"><i style="width:${n/top*100}%;background:#d92d20"></i></span><span class="small" style="text-align:right;min-width:90px"><b>${vn(n)} of ${vn(t)}</b><br><span class="soft">${vPct(n,t)} negative</span></span></div>`).join('')||'<p class="mid">No posts match these filters.</p>')}${vQBox('ig')}</div>`;
+}
+function vYoutube(){
+  const c=vMood('yt'), q=vQuestions('yt'), plain=vPlain();
+  const list=V_POSTS.yt.map(x=>[x,...vPost('yt',x,x[3],x[4])]).filter(x=>x[1]>=1);
+  const topics=V_TOPICS.filter(t=>t[0]!=='Other').map(t=>[t[0],vMood('yt',t[0])]).filter(x=>vHas(vf().topic,x[0])&&vSum(x[1])>=1).sort((a,b)=>vSum(b[1])-vSum(a[1])).slice(0,6);
+  return `<div class="an-kpis">${vStat('Comments on YouTube',vn(vSum(c)),plain?'<span class="an-chip">↑ 3%</span>':'',plain?'vs 1,006 in the 90 days before':'Matching your filters',[6,11,10,8,6,12,7,7,6,8,9,9,8])}${vStat('Questions answered',vPct(q.asked-q.waiting,q.asked),plain?'<span class="an-chip good">↑ 3.7 pts</span>':'',vn(q.asked-q.waiting)+' of '+vn(q.asked)+' questions have a reply',[45,34,34,36,39,38,34,37,33,45,33,32,32])}</div>
+  <div class="col">${vTypes('yt','Shorts and videos','Video')}${vMoodBox('yt')}</div>
+  <div class="col">${anBox('Videos with the most comments','Source: YouTube',list.length?anTable(['Video','Format','Views','Comments','Negative'],list.map(([x,t,n])=>[x[0],x[2],x[1],vn(t),vPct(n,t)])):'<p class="mid">No videos match these filters.</p>')}
+  ${anBox('What people talk about','Source: YouTube',(topics.map(([n,c])=>`<div><div class="row between small"><span>${n}</span><b>${vn(vSum(c))}</b></div>${moodBar(c)}</div>`).join('')||'<p class="mid">Nothing matches these filters.</p>')+vLegend)}</div>${vQBox('yt')}`;
+}
+// store reviews that pass the filters: rows of [topic, [5,4,3,2,1 star counts]]
+function vStoreRows(){
+  const f=vf(), groups=[0,0,1,2,2], frac={as:[396/521,61/78,64/120],ps:[125/521,17/78,56/120]};
+  return V_STORE.filter(t=>vHas(f.topic,t[0])).map(t=>[t[0],t[1].map((n,k)=>{
+    const star=String(5-k); if(!vHas(f.stars,star)||!vHas(f.sent,String(groups[k]))||f.q!=='all') return 0;
+    return n*['as','ps'].filter(s=>vHas(f.src,s)).reduce((a,s)=>a+frac[s][groups[k]],0)*vDays();
+  })]);
+}
+function vStores(){
+  const rows=vStoreRows(), stars=[0,1,2,3,4].map(k=>rows.reduce((a,r)=>a+r[1][k],0)), total=stars.reduce((a,b)=>a+b,0);
+  if(total<1) return vEmpty();
+  const avg=list=>{const t=list.reduce((a,b)=>a+b,0);return t?list.reduce((a,n,k)=>a+n*(5-k),0)/t:0};
+  const top=Math.max(...stars), low=stars[3]+stars[4], lows=rows.map(r=>[r[0],r[1][3]+r[1][4]]).filter(x=>x[1]>=.5).sort((a,b)=>b[1]-a[1]);
+  const bar=(share,color)=>`<span class="t"><i style="width:${share*100}%;background:${color}"></i></span>`, f=vf();
+  const reviews=V_REVIEWS.filter(r=>vHas(f.stars,String(r[0]))&&vHas(f.src,r[3])&&vHas(f.sent,'0')&&!f.topic.length);
+  return `<div class="an-kpis">${vStat('Average rating',avg(stars).toFixed(2),'<span class="an-chip">New</span>',vn(total)+' reviews in this period',[40,39,42,37,38,39,35,40,30,38,38,38,42])}${vStat('Reviews',vn(total),'<span class="an-chip">New</span>','The apps launched Sep 15 and Oct 6, so there is no full earlier period to compare.',[30,29,25,25,22,21,23,20,18,19,18,17,33])}</div>
+  <div class="col">${anBox('How many stars people give','Source: App Store and Google Play',stars.map((n,k)=>`<div class="an-bar" style="grid-template-columns:60px 1fr auto"><span>${5-k} ${k===4?'star':'stars'}</span>${bar(n/top,['#12b76a','#12b76a','#d1d5db','#d92d20','#d92d20'][k])}<b>${vn(n)} <span class="soft">${vPct(n,total)}</span></b></div>`).join('')+`<p class="small soft">${vn(total)} reviews. Average ${avg(stars).toFixed(2)} stars.</p>`)}
+  ${anBox('What low ratings are about','Source: App Store and Google Play',`<p><span style="font-size:28px;font-weight:700">${vn(low)}</span> <span class="small soft">of ${vn(total)} reviews · ${vPct(low,total)}</span></p>`+(lows.map(x=>`<div><div class="row between small"><span>${x[0]}</span><b>${vn(x[1])} · ${vPct(x[1],low)}</b></div><span class="mood"><i style="width:${x[1]/low*100}%;background:#d92d20"></i></span></div>`).join('')||'<p class="mid">No low ratings match.</p>'))}</div>
+  ${anBox('Rating by topic','Source: App Store and Google Play',`<div style="overflow-x:auto"><table><tr><th>Topic</th><th>Reviews</th><th>Average stars</th></tr>${rows.map(r=>[r[0],r[1].reduce((a,b)=>a+b,0),avg(r[1])]).filter(r=>r[1]>=1).map(r=>`<tr><td>${r[0]}</td><td><b>${vn(r[1])}</b></td><td><span class="row" style="gap:10px"><span class="mood" style="width:220px"><i style="width:${r[2]/5*100}%;background:${r[2]>=4?'#12b76a':r[2]>=2.5?'#f79009':'#d92d20'}"></i></span><b>${r[2].toFixed(2)}</b></span></td></tr>`).join('')}</table></div>`)}
+  ${anBox('Latest reviews','Source: App Store and Google Play',reviews.map(r=>`<div class="line">${pill(r[0]+' stars','#10a85c')}<span class="grow"><b>${r[1]}</b><br><span class="small">${r[2]}</span></span><span class="small soft">${V_SRC[r[3]]} · v1.2.1 · Dec 21</span></div>`).join('')||'<p class="mid">No recent reviews match these filters.</p>')}
+  <p class="small soft">Stars: 4 to 5 count as positive, 3 as neutral, 1 to 2 as negative.</p>`;
+}
+const vEmpty=()=>`<div class="card col" style="align-items:center;text-align:center;padding:40px"><h2>No comments match these filters</h2><p class="mid">Try a longer date range, add a source or remove a filter.</p>${btn('Clear all filters','vClear')}</div>`;
+// the choices in one filter: [value, label]
+function vOptions(key,tab){
+  if(key==='src') return (tab==='Stores'?['as','ps']:Object.keys(V_SRC)).map(k=>[k,V_SRC[k]]);
+  if(key==='fmt') return (tab==='YouTube'?['Short','Video']:tab==='Instagram'?['Reels','Carousel','Image']:['Reels','Carousel','Image','Short','Video']).map(x=>[x,x]);
+  if(key==='sent') return [['0','Positive'],['1','Neutral'],['2','Negative']];
+  if(key==='topic') return (tab==='Stores'?V_STORE:V_TOPICS.filter(t=>t[0]!=='Other')).map(t=>[t[0],t[0]]);
+  if(key==='stars') return ['5','4','3','2','1'].map(x=>[x,x+(x==='1'?' star':' stars')]);
+  if(key==='range') return [[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days']];
+  return [['all','All'],['need','Needs a reply'],['done','Answered']];
+}
+function vMenu(key,label,tab,keys=[key]){
+  const f=vf(), open=S.vMenu===key;
+  const single=k=>k==='range'||k==='q';
+  const picked=k=>single(k)?vOptions(k,tab).find(o=>o[0]===f[k])[1]:!f[k].length?(k==='topic'?'All topics':k==='src'||k==='fmt'?'All '+vOptions(k,tab).length:'All'):f[k].length===1?vOptions(k,tab).find(o=>o[0]===f[k][0])?.[1]||f[k][0]:f[k].length+' selected';
+  const active=keys.some(k=>k==='range'?f.range!==90:k==='q'?f.q!=='all':f[k].length);
+  return `<div class="vf"><button class="${active?'on':''}" aria-expanded="${open}" data-act="vMenu" data-arg="${key}">${label}${keys.length===1&&key!=='more'?' <b>'+picked(key)+'</b>':''} ▾</button>${open?`<div>${keys.map(k=>`${keys.length>1?`<p class="small soft">${{fmt:'Format',q:'Questions',stars:'Store rating'}[k]}</p>`:''}${vOptions(k,tab).map(o=>`<label><input type="${single(k)?'radio':'checkbox'}" name="v-${k}" data-change="vSet" data-key="${k}" value="${o[0]}" ${(single(k)?f[k]===o[0]:f[k].includes(o[0]))?'checked':''}><span>${o[1]}</span></label>`).join('')}`).join('')}</div>`:''}</div>`;
+}
+function vFilters(tab){
+  const f=vf(), stores=tab==='Stores';
+  const chips=[...(f.range!==90?[['range','','Last '+f.range+' days']]:[]),...(f.q!=='all'?[['q','','Questions: '+(f.q==='need'?'Needs a reply':'Answered')]]:[]),
+    ...['src','fmt','sent','topic','stars'].flatMap(k=>f[k].map(v=>[k,v,{src:'Source',fmt:'Format',sent:'Sentiment',topic:'Topic',stars:'Stars'}[k]+': '+(vOptions(k,tab).find(o=>o[0]===v)?.[1]||v)]))];
+  return `<div class="an-filters"><span class="row wrap">${vMenu('range','Date range',tab)}${tab==='Overview'?vMenu('src','Sources',tab):stores?vMenu('src','Source',tab):vMenu('fmt','Format',tab)}${stores?vMenu('stars','Stars',tab):vMenu('sent','Sentiment',tab)}${vMenu('topic','Topic',tab)}${vMenu('more','More filters',tab,stores?['sent']:tab==='Overview'?['fmt','q','stars']:['q'])}</span>
+    <label class="row small" style="gap:8px"><button class="sw" role="switch" aria-checked="${S.anCompare!==false}" aria-label="Compare with the period before" data-act="anCompare"></button>Compare with the period before</label></div>
+    ${chips.length?`<div class="row wrap small"><span class="soft">Active filters</span>${chips.map(c=>`<button class="chip on" data-act="vDrop" data-arg="${c[0]}|${c[1]}">${c[2]} ×</button>`).join('')}<button class="brand" data-act="vClear">Clear all</button></div>`:''}`;
+}
+// real accounts: only the quotes the last analysis picked out of your files, never made-up totals
+function vOwn(tab){
+  const match={Instagram:/instagram|\big\b/i,YouTube:/you ?tube/i,Stores:/app ?store|play ?store|google play|review/i}[tab], moods=vf().sent;
+  const all=(S.findings?.quotes||[]).filter(q=>!match||match.test(q.source)), list=all.filter(q=>vHas(moods,String({Happy:0,Asking:1,Frustrated:2}[q.mood])));
+  if(!all.length) return `<div class="card col" style="align-items:center;text-align:center;padding:40px"><h2>No ${tab==='Overview'?'customer comments':tab==='Stores'?'store reviews':tab+' comments'} yet</h2><p class="mid">Add an export in Data sources, then run Find my problems.</p>${can('connect')?btn('Open Data sources','nav','settings/sources'):''}</div>`;
+  return `<div class="row wrap">${[['0','Happy'],['1','Asking'],['2','Frustrated']].map(o=>`<button class="chip ${moods.includes(o[0])?'on':''}" data-act="vMoodPick" data-arg="${o[0]}">${o[1]} ${all.filter(q=>q.mood===o[1]).length}</button>`).join('')}</div>
+    ${anBox(tab==='Overview'?'What customers say':'What people say on '+(tab==='Stores'?'the stores':tab),'Quotes the last analysis picked from your files. These are examples, not totals.',list.map(q=>`<div class="line"><span class="grow">“${q.text}”<br><span class="small soft">${q.source}</span></span>${pill(q.mood,q.mood==='Happy'?'#10a85c':q.mood==='Frustrated'?'#e5484d':'brand')}</div>`).join('')||'<p class="mid">No quotes with that mood.</p>')}`;
+}
+function voiceBody(tab){
+  if(real()) return vOwn(tab);
+  return vFilters(tab)+(tab==='Stores'?vStores():vSum(vMood(tab==='Instagram'?'ig':tab==='YouTube'?'yt':null))<1?vEmpty():tab==='Instagram'?vInstagram():tab==='YouTube'?vYoutube():vOverview());
+}
+function vDrawer(name){
+  const i=V_TOPICS.findIndex(t=>t[0]===name), c=vMood(null,name), t=vSum(c), q=vQuestions(), qs=(V_QTOPIC[name]||0)/4145;
+  const stores=vStoreRows().find(r=>r[0]===name)?.[1], reviews=stores?stores.reduce((a,b)=>a+b,0):0;
+  const tile=(label,v,note)=>`<div class="an-kpi"><span class="small mid">${label}</span><span class="v" style="font-size:22px">${v}</span><span class="small soft">${note}</span></div>`;
+  const problem=PROBLEMS.find(p=>/size|dimension/i.test(name)&&/size|dimension/i.test(p.t));
+  const share=t/(vSum(V_TOPICS[i][1])||1), top=Math.max(...V_WEEKS);
+  const repeats=name==='Product sizes'?[['Does this come in queen?',180],['Dimensions please! The product page does not say',173],['Could not find the size on the product page',148],['Points work. Please add product sizes in the app, the website does not show them either.',61],['Only shows points. The size of things is never listed, so I keep returning stuff.',30]]:[];
+  return `<div class="overlay drawer"><div class="card modal col" role="dialog" aria-modal="true" aria-label="${name}"><div class="row between"><h2>${name}</h2><button data-act="close" aria-label="Close">✕</button></div><p class="small soft">${vn(t)} comments and reviews</p>
+    <div class="two">${tile('Mentions',vn(t),'In this period')}${tile('Net sentiment',((c[0]-c[2])/(t||1)*100).toFixed(1),'Positive minus negative share')}${reviews>=1?tile('Average store rating',(stores.reduce((a,n,k)=>a+n*(5-k),0)/reviews).toFixed(2),vn(reviews)+' store reviews'):''}${qs&&name!=='Other'?tile('Questions waiting',vn(q.waiting*(vf().topic.length?1:qs)),'Instagram and YouTube'):''}</div>
+    <h3>Where it comes from</h3>${Object.keys(V_SRC).map(k=>{const m=vMood(k,name);return vSum(m)>=1?`<div><div class="row between small"><b>${V_SRC[k]}</b><span class="soft">${vn(vSum(m))}</span></div>${moodBar(m)}</div>`:''}).join('')}${vLegend}
+    <h3>By week</h3><div class="weeks">${V_WEEKS.map(w=>`<div title="${vn(t*w/V_WEEKS.reduce((a,b)=>a+b,0))}">${[2,1,0].map(j=>`<span style="height:${w/top*(c[j]/(t||1))*100}%;background:${['#12b76a','#e5e7eb','#d92d20'][j]}"></span>`).join('')}</div>`).join('')}</div><div class="row between small soft"><span>Sep 23</span><span>Dec 16</span></div>
+    ${repeats.length?`<h3>What people repeat</h3><div>${repeats.map(r=>`<div class="line"><span class="grow">${r[0]}</span><b>${vn(r[1]*Math.min(1,share))}</b></div>`).join('')}</div>`:''}
+    <div class="row wrap">${problem?btn('See related problem','nav','problem/'+problem.id):''}${btn('Close','close','','alt')}</div></div></div>`;
+}
+const isMarketing=t=>/marketing/i.test(t?.name||'');
+V.analytics=sub=>{
+  seedGoals();
+  const teams=anTeams(), asked=sub===undefined||sub===''?-1:+sub, i=teams.some(x=>x[1]===asked)?asked:-1, items=anItems(i), demoData=S.mode==='demo';
+  const perf=S.findings?.performance;
+  const when=demoData?'Sample data, Sep 23 to Dec 21, 2026.':S.findings?'From your files and connected tools.':'No data yet. Run an analysis in Data sources to fill this in.';
+  const download=`<details class="menu"><summary class="btn alt">↓ Download</summary><div>${[['all','Everything'],['-1','Overview'],...teams.map(x=>[x[1],x[0].name])].map(o=>`<button data-act="anDownload" data-arg="${o[0]}">${esc(o[1])}<span aria-hidden="true">↓</span></button>`).join('')}</div></details>`;
+  const range=!demoData&&perf?`<label class="row small">Date range <select style="width:auto" data-change="anRange">${[3,6,12].map(n=>`<option value="${n}" ${+(S.anRange||3)===n?'selected':''}>Last ${n} months</option>`).join('')}</select></label>`:'<span></span>';
+  const compare=items.some(x=>x.before)?`<label class="row small" style="gap:8px"><button class="sw" role="switch" aria-checked="${S.anCompare!==false}" aria-label="Compare with the period before" data-act="anCompare"></button>Compare with the period before</label>`:'';
+  const charts=items.filter(x=>x.series?.length>1&&!x.hide).map(anChart);
+  const panels=demoData?AN_PANELS.filter(p=>!(p[1]==='Customer voice'&&i>=0&&isMarketing(S.teams[i]))&&items.some(x=>p[0].test(x.name)&&!x.hide)).map(p=>anBox(p[1],'Source: '+p[2],p[3]())):[];
+  const context=i>=0&&canSeeGoals()?btn('Edit these','nav','settings/goals/'+i,'alt sm'):i<0&&canSeeGoals()?btn('Edit goals','nav','settings/goals','alt sm'):'';
+  const voice=i>=0&&isMarketing(S.teams[i])&&access(myRole()).features.comments, tab=voice?S.vTab||'Overview':'';
+  const top=head('Analytics',when,download)+tabBar(i<0?'Overview':teams.find(x=>x[1]===i)[0].name,[['Overview','analytics'],...teams.map(x=>[x[0].name,'analytics/'+x[1]])])+
+    (voice?`<nav class="tabs" aria-label="Marketing views">${['Overview','Instagram','YouTube','Stores'].map(x=>`<button class="${tab===x?'on':''}" data-act="vTab" data-arg="${x}">${x}</button>`).join('')}</nav>`:'');
+  if(voice&&tab!=='Overview') return top+voiceBody(tab);
+  return top+`<div class="an-filters">${range}${compare}</div>`+
+    (items.length?`<section class="card panel col"><div class="row between wrap"><div><h2>${i<0?'KPIs':'KPIs, metrics and guardrails'}</h2><p class="small soft">${i<0?'The North Star and the KPIs your teams set up':'Set up by '+esc(S.teams[i].name)}</p></div>${context}</div><div class="an-kpis">${items.map(anCard).join('')}</div></section>${charts.length||panels.length?`<div class="an-two">${charts.join('')}${panels.join('')}</div>`:''}`
+    :`<div class="card col" style="align-items:center;text-align:center;padding:40px"><h2>No KPIs set up yet</h2><p class="mid">Analytics shows only the KPIs a team has added to its goals.</p>${context}</div>`)+(voice?voiceBody('Overview'):'');
+};
+const canSeeGoals=()=>can('teams')||isAdmin();
+function anDownload(which){
+  const teams=anTeams(), tabs=which==='all'?[-1,...teams.map(x=>x[1])]:[+which];
+  const plain=v=>{const t=document.createElement('textarea');t.innerHTML=String(v??'');return t.value};
+  const cell=v=>{let t=plain(v);if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+  const rows=[['Tab','Type','Name','Value','Before','Target','Source']];
+  tabs.forEach(i=>anItems(i).forEach(x=>rows.push([i<0?'Overview':S.teams[i].name,x.kind,x.name,x.hide?'Hidden':x.value||'No data',x.hide?'':x.before,x.hide?'':x.target,x.hide?'':x.typed?'Typed in':x.source])));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='kaedo analytics.csv';a.click();URL.revokeObjectURL(a.href);
 }
 V.settings=sub=>{
   const extra=decodeURIComponent(location.hash.replace(/^#\/?/,'').split('/')[2]||'');
@@ -1387,7 +1733,7 @@ function render(){
   if((!S.mode||S.out)&&!S.ob) S.ob=obNew();
   if(S.ob){root.innerHTML=obView()+modalHTML();save();return}
   const [page,id]=location.hash.replace(/^#\/?/,'').split('/');
-  if(page==='settings') seedGoals();
+  if(page==='settings'||page==='analytics') seedGoals();
   const view=V[page]?page:'home';
   const sec=view==='problem'?'problems':view==='social'||view==='recordings'?'connect':view;
   const setup=sec==='connect'||(view==='settings'&&(id==='sources'||(!id&&!can('people'))));
@@ -1427,6 +1773,10 @@ const ACT={
   mark:a=>{const [pc,label]=a.split('|');const v=root.querySelector('video');if(v&&v.duration)v.currentTime=v.duration*pc/100;toast(label)},
   show:a=>{const [id,i]=a.split('|');if(!S.tasks.some(t=>t.pid===id))S.chosen[id]=+i;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
   openStudio:id=>{if(S.chosen[id]===undefined&&!S.tasks.some(t=>t.pid===id))return;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
+  vTab:t=>{S.vTab=t;S.vf=vNew();S.vMenu=null;render()}, vMenu:k=>{S.vMenu=S.vMenu===k?null:k;render()}, vClear:()=>{S.vf=vNew();S.vMenu=null;render()},
+  vDrop:a=>{const [k,v]=a.split('|'),f=vf();if(k==='range')f.range=90;else if(k==='q')f.q='all';else f[k]=f[k].filter(x=>x!==v);render()},
+  vMoodPick:v=>{const f=vf();f.sent=f.sent.includes(v)?f.sent.filter(x=>x!==v):[...f.sent,v];render()}, vTopic:n=>pop(vDrawer(n)),
+  anDownload, anCompare:()=>{S.anCompare=S.anCompare===false;render()},
   kpi:()=>{S.kpiOpen=!S.kpiOpen;render()}, moreSay:()=>{S.moreSay=!S.moreSay;render()},
   period:k=>{S.period=k;S.pick=null;render()},
   editHome:()=>{S.editHome=!S.editHome;render()}, resetLayout:()=>{S.layout=null;render()},
@@ -1543,7 +1893,10 @@ root.addEventListener('change',e=>{const t=e.target,set=t.dataset.set;if(!set||S
 root.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)ACT[a.dataset.act](a.dataset.arg);else if(e.target.classList.contains('overlay'))ACT.close()});
 root.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='role'){S.role=e.target.value;render()}else if(c==='files')addFiles(e.target.files);
   else if(c==='pick'){S.chosen[e.target.dataset.id]=+e.target.value;render();root.querySelector('input[data-change=pick]:checked')?.focus({preventScroll:true})}
-  else if(c==='pickPeriod'){S.pick=+e.target.value;render()}});
+  else if(c==='pickPeriod'){S.pick=+e.target.value;render()}
+  else if(c==='vSet'){const t=e.target,k=t.dataset.key,f=vf();
+    if(k==='range')f.range=+t.value;else if(k==='q')f.q=t.value;else f[k]=t.checked?[...f[k],t.value]:f[k].filter(x=>x!==t.value);render()}
+  else if(c==='anRange'){S.anRange=+e.target.value;render()}});
 root.addEventListener('input',e=>{const id=e.target.dataset.note;if(!id)return;S.notes[id]=e.target.value;const t=S.tasks.find(x=>x.pid===id);if(t)t.note=e.target.value;save()});
 // set-up flow fields: keep answers while typing, without redrawing
 root.addEventListener('input',e=>{const t=e.target,o=S.ob;if(!o)return;
@@ -1587,6 +1940,7 @@ root.addEventListener('dragstart',e=>{const c=e.target.closest?.('[data-card]');
 root.addEventListener('dragover',e=>{const c=e.target.closest?.('[data-card]');root.querySelectorAll('.slot.over').forEach(x=>x!==c&&x.classList.remove('over'));if(c&&dragging){e.preventDefault();c.classList.add('over')}});
 root.addEventListener('drop',e=>{const c=e.target.closest?.('[data-card]');if(c&&dragging){e.preventDefault();const from=dragging;dragging=null;placeCard(from,c.dataset.card)}});
 root.addEventListener('dragend',()=>{dragging=null;root.querySelectorAll('.slot.over').forEach(x=>x.classList.remove('over'))});
+document.addEventListener('click',e=>{if(S.vMenu&&!e.target.closest('.vf')){S.vMenu=null;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.bell)ACT.bell();else if(modal)ACT.close();else if(S.agent)ACT.agent()}});
 window.addEventListener('hashchange',()=>{if(!history.state)history.replaceState({d:depth+1},'');depth=history.state.d;modal=null;render();const to=location.hash.slice(2);if(to==='social'||to==='recordings')document.getElementById('src-'+to)?.scrollIntoView()});
 // ---------- accounts and the shared workspace ----------
