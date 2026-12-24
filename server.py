@@ -1,7 +1,7 @@
 """kae.do server: serves the app and runs a real Claude analysis on the files you add.
 Listens on 127.0.0.1 only. To share it, a tunnel (Tailscale Funnel) forwards a web address here; that needs
 KAEDO_HOST and KAEDO_PASSWORD in ~/.kaedo.env. Uses the Python that comes with macOS."""
-import base64, glob, hmac, json, os, re, shutil, subprocess, sys, tempfile, threading, time, uuid
+import base64, csv, glob, hashlib, hmac, html, json, secrets, urllib.parse, urllib.request, os, re, shutil, subprocess, sys, tempfile, threading, time, uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,13 +18,380 @@ PASSWORD = os.environ.get("KAEDO_PASSWORD", "")
 DAILY_LIMIT = int(os.environ.get("KAEDO_DAILY_LIMIT", "10"))
 COUNT_FILE = os.path.expanduser("~/.kaedo-count.json")
 if PUBLIC_HOST and len(PASSWORD) < 8:
-    sys.exit("A shared kae.do needs KAEDO_PASSWORD (8+ characters) in ~/.kaedo.env")
+    sys.exit("A shared kae.do needs a team password, KAEDO_PASSWORD (8+ characters), in ~/.kaedo.env")
+# other websites whose copy of the page may use this server (the password is still required)
+WEB_ORIGINS = set(os.environ.get("KAEDO_ORIGINS", "https://iffath-new.onrender.com").split()) if PUBLIC_HOST else set()
+GOOGLE_ID = os.environ.get("KAEDO_GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_SECRET = os.environ.get("KAEDO_GOOGLE_CLIENT_SECRET", "").strip()  # needed only to read Google Analytics
 bad_passwords, status_cache = [], [0, False]
 TEXT = {".csv", ".tsv", ".txt", ".md", ".json"}
 CONVERT = {".docx", ".doc", ".rtf", ".odt", ".html", ".htm"}
 AS_IS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif"}
-MAX_BYTES = 45 * 1024 * 1024
+MAX_BYTES = 150 * 1024 * 1024
 jobs, lock = {}, threading.Lock()
+
+
+# ---------- accounts and the shared workspace (saved on the computer running kae.do) ----------
+DATA_DIR = os.path.expanduser(os.environ.get("KAEDO_DATA", "~/.kaedo-data"))
+DB_FILE = os.path.join(DATA_DIR, "db.json")
+db_lock = threading.RLock()
+ROLES = ("Designer", "Engineer", "Viewer")
+failed = {}  # who -> times of wrong attempts
+
+
+def empty_ws():
+    return {"company": "", "goalText": "", "findings": None, "chosen": {}, "notes": {}, "tasks": [], "updated": None}
+
+
+def load_db():
+    try:
+        with open(DB_FILE) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {"members": {}, "sessions": {}, "ws": empty_ws(), "version": 0}
+
+
+def save_db(db):
+    os.makedirs(DATA_DIR, mode=0o700, exist_ok=True)
+    tmp = DB_FILE + ".new"
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(db, f)
+    os.replace(tmp, DB_FILE)
+
+
+def scramble(password, salt):  # passwords are never stored as typed
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 300000).hex()
+
+
+def too_many(who, limit):
+    failed[who] = [t for t in failed.get(who, []) if time.time() - t < 3600]
+    return len(failed[who]) >= limit
+
+
+def new_session(db, email):
+    token = secrets.token_urlsafe(32)
+    now = time.time()
+    db["sessions"] = {k: v for k, v in db["sessions"].items() if v["until"] > now}
+    db["sessions"][hashlib.sha256(token.encode()).hexdigest()] = {"email": email, "until": now + 30 * 86400}
+    return token
+
+
+def account(body, create):
+    """Returns (status code, reply)."""
+    email = str(body.get("email", "")).strip().lower()[:120]
+    password = str(body.get("password", ""))[:200]
+    if not re.fullmatch(r"[^\s@<>\"]+@[^\s@<>\"]+\.[^\s@<>\"]+", email):
+        return 400, {"error": "Enter a valid work email."}
+    with db_lock:
+        db = load_db()
+        member = db["members"].get(email)
+        if create:
+            if PASSWORD:
+                if too_many("code", 20):
+                    return 429, {"error": "Too many wrong team passwords. Try again in an hour."}
+                if not hmac.compare_digest(str(body.get("code", "")).encode(), PASSWORD.encode()):
+                    failed["code"].append(time.time())
+                    return 401, {"error": "The team password is not right. Ask your admin for it."}
+            if member:
+                return 409, {"error": "That email already has an account. Sign in instead."}
+            if len(password) < 8:
+                return 400, {"error": "Choose a password of 8 characters or more."}
+            if len(db["members"]) >= 50:
+                return 400, {"error": "This workspace is full."}
+            role = body.get("role") if body.get("role") in ROLES else "Viewer"
+            salt = secrets.token_hex(16)
+            first = re.split(r"[._+-]", email.split("@")[0])[0]
+            member = db["members"][email] = {"name": first.capitalize() or email, "salt": salt,
+                                             "hash": scramble(password, salt),
+                                             "role": "Admin" if not db["members"] else role}
+            db["version"] += 1
+        else:
+            if too_many(email, 10):
+                return 429, {"error": "Too many wrong passwords. Try again in an hour."}
+            if not member or not hmac.compare_digest(member["hash"], scramble(password, member["salt"])):
+                failed[email].append(time.time())
+                return 401, {"error": "That email or password is not right."}
+        token = new_session(db, email)
+        save_db(db)
+    return 200, {"token": token, "created": create,
+                 "user": {"email": email, "name": member["name"], "role": member["role"]}}
+
+
+def google_person(credential):
+    """Ask Google whether this sign-in is genuine and meant for this app. Returns (email, name) or None."""
+    url = "https://oauth2.googleapis.com/tokeninfo?" + urllib.parse.urlencode({"id_token": credential})
+    try:
+        with urllib.request.urlopen(url, timeout=15) as r:
+            info = json.load(r)
+        if (info.get("aud") == GOOGLE_ID and info.get("iss") in ("accounts.google.com", "https://accounts.google.com")
+                and info.get("email_verified") in ("true", True) and int(info.get("exp", 0)) > time.time()):
+            return info["email"].lower(), str(info.get("given_name") or info.get("name") or "")[:40]
+    except (OSError, ValueError, KeyError):
+        pass
+    return None
+
+
+def google_account(body):
+    if not GOOGLE_ID:
+        return 400, {"error": "Google sign-in is not set up."}
+    if too_many("google", 60):
+        return 429, {"error": "Too many failed attempts. Try again in an hour."}
+    person = google_person(str(body.get("credential", ""))[:4000])
+    if not person:
+        failed["google"].append(time.time())
+        return 401, {"error": "Google sign-in did not work. Try again."}
+    email, name = person
+    with db_lock:
+        db = load_db()
+        member, created = db["members"].get(email), False
+        if not member:  # new people still need the team password
+            if PASSWORD:
+                if not body.get("code"):
+                    return 200, {"needsCode": True, "email": email}
+                if too_many("code", 20):
+                    return 429, {"error": "Too many wrong team passwords. Try again in an hour."}
+                if not hmac.compare_digest(str(body["code"]).encode(), PASSWORD.encode()):
+                    failed["code"].append(time.time())
+                    return 401, {"error": "The team password is not right. Ask your admin for it."}
+            if len(db["members"]) >= 50:
+                return 400, {"error": "This workspace is full."}
+            role = body.get("role") if body.get("role") in ROLES else "Viewer"
+            member = db["members"][email] = {"name": name or email.split("@")[0], "salt": secrets.token_hex(16),
+                                             "hash": "", "role": "Admin" if not db["members"] else role}
+            db["version"] += 1
+            created = True
+        token = new_session(db, email)
+        save_db(db)
+    return 200, {"token": token, "created": created,
+                 "user": {"email": email, "name": member["name"], "role": member["role"]}}
+
+
+def who_is(token, db):
+    s = db["sessions"].get(hashlib.sha256(token.encode("latin-1", "replace")).hexdigest())
+    if not s or s["until"] < time.time() or s["email"] not in db["members"]:
+        return None
+    return {"email": s["email"], **{k: db["members"][s["email"]][k] for k in ("name", "role")}}
+
+
+def view(db, user):
+    members = [{"email": e, "name": m["name"], "role": m["role"]} for e, m in db["members"].items()]
+    return {"version": db["version"], "user": user, "members": members, "data": db["ws"]}
+
+
+def change(db, user, body):
+    """One small change to the shared workspace. Returns an error message, or None."""
+    ws, op, admin = db["ws"], body.get("op"), user["role"] == "Admin"
+    pid = str(body.get("pid", ""))[:10]
+    task = next((t for t in ws["tasks"] if t["id"] == body.get("id")), None)
+    assigned = any(t["pid"] == pid for t in ws["tasks"])
+    viewer = user["role"] == "Viewer"
+    if op == "choose" and not viewer and not assigned and body.get("sol") in (0, 1, 2):
+        ws["chosen"][pid] = body["sol"]
+    elif op == "note" and not viewer:
+        ws["notes"][pid] = str(body.get("text", ""))[:4000]
+        for t in ws["tasks"]:
+            if t["pid"] == pid:
+                t["note"] = ws["notes"][pid]
+    elif op == "assign" and admin and not assigned and body.get("who") in db["members"] and body.get("sol") in (0, 1, 2):
+        ws["tasks"].append({"id": int(time.time() * 1000), "pid": pid, "sol": body["sol"], "who": body["who"],
+                            "due": str(body.get("due", ""))[:10], "note": ws["notes"].get(pid, ""), "status": "todo"})
+    elif op == "status" and task and (admin or task["who"] == user["email"]) and body.get("status") in ("todo", "doing", "done"):
+        task["status"] = body["status"]
+    elif op == "company" and admin:
+        ws["company"] = str(body.get("text", ""))[:120]
+    elif op == "remove" and admin and body.get("email") in db["members"] and body["email"] != user["email"]:
+        gone = body["email"]
+        del db["members"][gone]
+        db["sessions"] = {k: v for k, v in db["sessions"].items() if v["email"] != gone}
+        ws["tasks"] = [t for t in ws["tasks"] if t["who"] != gone]
+    else:
+        return "You cannot make that change."
+    db["version"] += 1
+
+
+# ---------- Google Analytics (read-only). One connection for the workspace, made by the admin ----------
+GA_FILE = os.path.join(DATA_DIR, "ga.json")  # holds Google's access pass; never sent to the browser
+GA_SCOPE = "https://www.googleapis.com/auth/analytics.readonly"
+ga_states = {}  # one-time codes that tie Google's answer to the admin who asked
+# file name, what is counted, what is measured (the last 90 days)
+GA_REPORTS = [
+    ("daily_overview", ["date"], ["activeUsers", "sessions", "engagementRate", "screenPageViews", "ecommercePurchases", "purchaseRevenue"]),
+    ("traffic", ["sessionDefaultChannelGroup", "sessionSourceMedium"], ["totalUsers", "sessions", "engagementRate", "ecommercePurchases", "purchaseRevenue"]),
+    ("devices", ["deviceCategory", "browser"], ["sessions", "engagementRate", "ecommercePurchases"]),
+    ("pages", ["pagePath", "pageTitle"], ["screenPageViews", "totalUsers", "userEngagementDuration"]),
+    ("events", ["eventName"], ["eventCount", "totalUsers"]),
+    ("products", ["itemName"], ["itemsViewed", "itemsAddedToCart", "itemsPurchased", "itemRevenue"]),
+]
+
+
+class GaError(Exception):
+    pass
+
+
+def google_http(url, form=None, body=None, token=None):
+    """One request to Google. Returns the decoded answer."""
+    headers, data = {}, None
+    if form is not None:
+        data = urllib.parse.urlencode(form).encode()
+    elif body is not None:
+        data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, data, headers), timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        try:
+            error = json.load(e).get("error")
+        except (ValueError, AttributeError):
+            error = None
+        message = error.get("message") if isinstance(error, dict) else error
+        raise GaError(str(message or f"Google answered with code {e.code}.")[:300])
+    except (OSError, ValueError):
+        raise GaError("Google could not be reached. Try again.")
+
+
+def ga_load():
+    try:
+        with open(GA_FILE) as f:
+            return json.load(f)
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def ga_save(data):
+    os.makedirs(DATA_DIR, mode=0o700, exist_ok=True)
+    with os.fdopen(os.open(GA_FILE + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(data, f)
+    os.replace(GA_FILE + ".new", GA_FILE)
+
+
+def ga_redirect(host):
+    return ("https" if host == PUBLIC_HOST else "http") + f"://{host}/api/ga/callback"
+
+
+def ga_start(email, host):
+    state = secrets.token_urlsafe(24)
+    for old in [k for k, v in ga_states.items() if v["until"] < time.time()]:
+        ga_states.pop(old, None)
+    ga_states[state] = {"email": email, "until": time.time() + 600, "redirect": ga_redirect(host)}
+    return "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode({
+        "client_id": GOOGLE_ID, "redirect_uri": ga_redirect(host), "response_type": "code", "scope": GA_SCOPE,
+        "access_type": "offline", "prompt": "consent", "state": state})
+
+
+def ga_token(refresh):
+    return google_http("https://oauth2.googleapis.com/token", form={
+        "client_id": GOOGLE_ID, "client_secret": GOOGLE_SECRET, "grant_type": "refresh_token",
+        "refresh_token": refresh})["access_token"]
+
+
+def ga_properties(token):
+    found, page = [], ""
+    for _ in range(10):
+        r = google_http("https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=200"
+                        + ("&pageToken=" + urllib.parse.quote(page) if page else ""), token=token)
+        for account_ in r.get("accountSummaries", []):
+            for p in account_.get("propertySummaries", []):
+                found.append({"id": p["property"].split("/")[-1], "name": p.get("displayName", ""),
+                              "account": account_.get("displayName", "")})
+        page = r.get("nextPageToken", "")
+        if not page:
+            break
+    return found
+
+
+def ga_finish(query):
+    """Google sends the admin back here. Returns the sentence to show them."""
+    got = dict(urllib.parse.parse_qsl(query))
+    asked = ga_states.pop(got.get("state", ""), None)
+    if not asked or asked["until"] < time.time():
+        return "That sign-in expired. Go back to kae.do and press Connect again."
+    with db_lock:
+        member = load_db()["members"].get(asked["email"])
+    if not member or member["role"] != "Admin":
+        return "Only the admin can connect Google Analytics."
+    if "code" not in got:
+        return "Nothing was connected. You can close this tab."
+    try:
+        reply = google_http("https://oauth2.googleapis.com/token", form={
+            "client_id": GOOGLE_ID, "client_secret": GOOGLE_SECRET, "code": got["code"],
+            "grant_type": "authorization_code", "redirect_uri": asked["redirect"]})
+        if GA_SCOPE not in reply.get("scope", "").split() or not reply.get("refresh_token"):
+            return "Google did not grant access to Analytics. Press Connect again and allow it."
+        properties = ga_properties(reply["access_token"])
+    except (GaError, KeyError) as e:
+        return f"Google Analytics did not connect: {e}"
+    ga_save({"refresh": reply["refresh_token"], "properties": properties,
+             "property": properties[0]["id"] if len(properties) == 1 else ""})
+    if not properties:
+        return "Connected, but that Google account has no Analytics properties."
+    return "Google Analytics is connected. Close this tab and go back to kae.do."
+
+
+def ga_status():
+    ga = ga_load()
+    return {"configured": bool(GOOGLE_ID and GOOGLE_SECRET), "connected": bool(ga.get("refresh")),
+            "properties": ga.get("properties", []), "property": ga.get("property", "")}
+
+
+def ga_change(path, body, user, host):
+    """Returns (status code, reply) for a signed-in person."""
+    if path == "/api/ga/status":
+        return 200, ga_status()
+    if user["role"] != "Admin":
+        return 403, {"error": "Only the admin can change the Google Analytics connection."}
+    if path == "/api/ga/start":
+        if not (GOOGLE_ID and GOOGLE_SECRET):
+            return 400, {"error": "Google Analytics is not set up on the kae.do computer yet. See the README."}
+        return 200, {"url": ga_start(user["email"], host)}
+    ga = ga_load()
+    if path == "/api/ga/property":
+        if body.get("id") not in [p["id"] for p in ga.get("properties", [])]:
+            return 400, {"error": "Choose a property from the list."}
+        ga["property"] = body["id"]
+        ga_save(ga)
+        return 200, ga_status()
+    if path == "/api/ga/disconnect":
+        if ga.get("refresh"):
+            try:
+                google_http("https://oauth2.googleapis.com/revoke", form={"token": ga["refresh"]})
+            except GaError:
+                pass  # forgotten here either way
+        ga_save({})
+        return 200, ga_status()
+    return 404, {"error": "Not found"}
+
+
+def ga_export(folder):
+    """Write the chosen property's reports into folder/files as CSV. Returns their names."""
+    ga = ga_load()
+    if not (ga.get("refresh") and ga.get("property")):
+        return []
+    token = ga_token(ga["refresh"])
+    names, problem = [], None
+    os.makedirs(os.path.join(folder, "files"), exist_ok=True)
+    for name, dims, metrics in GA_REPORTS:
+        try:
+            r = google_http(f"https://analyticsdata.googleapis.com/v1beta/properties/{ga['property']}:runReport",
+                            token=token, body={"dateRanges": [{"startDate": "90daysAgo", "endDate": "today"}],
+                                               "dimensions": [{"name": d} for d in dims],
+                                               "metrics": [{"name": m} for m in metrics], "limit": 200})
+        except GaError as e:
+            problem = e
+            continue
+        if not r.get("rows"):
+            continue
+        file = f"files/google_analytics_{name}.csv"
+        with open(os.path.join(folder, file), "w", newline="") as out:
+            sheet = csv.writer(out)
+            sheet.writerow(dims + metrics)
+            for row in r["rows"]:
+                sheet.writerow([v.get("value", "") for v in row["dimensionValues"] + row["metricValues"]])
+        names.append(file)
+    if not names:
+        raise GaError(str(problem) if problem else "Google Analytics has no data for the last 90 days yet.")
+    return names
 
 
 def find_claude():
@@ -119,7 +486,7 @@ where, changes, checks and guardrails are notes for the engineer who builds it.
 
 def prepare(files, folder):
     """Save uploads into folder/files. Returns (names, problems)."""
-    os.makedirs(os.path.join(folder, "files"))
+    os.makedirs(os.path.join(folder, "files"), exist_ok=True)
     names, skipped, total = [], [], 0
     for i, f in enumerate(files[:80]):
         name = re.sub(r"[^\w. ()-]", "_", os.path.basename(str(f.get("name", "file"))))[-90:].lstrip(".") or "file"
@@ -149,6 +516,45 @@ def prepare(files, folder):
     return names, skipped
 
 
+def chart_data(folder):
+    """Add up the figures for the Home chart straight from the CSV rows, so they are never estimated."""
+    best, kpis = None, {}
+    for path in sorted(glob.glob(os.path.join(glob.escape(folder), "files", "*.csv"))):
+        try:
+            with open(path, newline="", encoding="utf-8-sig", errors="replace") as f:
+                rows = csv.DictReader(f)
+                cols = set(rows.fieldnames or [])
+                if {"period_type", "period", "kpi_key", "kpi_name", "unit", "value"} <= cols:  # a KPI scorecard
+                    for r in rows:
+                        year = str(r["period"])[:4]
+                        if r["period_type"] == "year" and year.isdigit():
+                            k = kpis.setdefault(r["kpi_key"], {"key": r["kpi_key"], "name": r["kpi_name"], "unit": r["unit"],
+                                "owner": str(r.get("owner") or "").split(",")[0], "target": r.get("target_end_2027") or "", "years": {}})
+                            k["years"][year] = float(r["value"])
+                    continue
+                pick = lambda *names: next((n for n in names if n in cols), None)
+                orders = pick("orders", "ecommerce_purchases", "ecommercePurchases", "purchases")
+                money = pick("gross_sales", "purchase_revenue", "purchaseRevenue", "revenue_usd", "revenue")
+                if not (orders and money and {"date", "sessions"} <= cols):
+                    continue
+                months, last = {}, ""
+                for r in rows:
+                    day = r["date"].replace("-", "")
+                    if not re.fullmatch(r"\d{8}", day):
+                        continue
+                    total = months.setdefault(day[:4] + "-" + day[4:6], [0.0, 0.0, 0.0])
+                    for i, col in enumerate((money, orders, "sessions")):
+                        total[i] += float(r[col] or 0)
+                    last = max(last, day)
+                # the shop's own sales beat analytics, which misses some orders; files are never added together
+                rank = (money == "gross_sales", sum(m[0] for m in months.values()))
+                if months and (not best or rank > best[0]):
+                    best = (rank, {"source": re.sub(r"^\d+-", "", os.path.basename(path)), "through": last, "months": months})
+        except (OSError, ValueError, TypeError, csv.Error):
+            continue  # an odd file only loses its place in the chart
+    return {"performance": best[1] if best else None, "kpis": list(kpis.values())}
+
+
 def analyse(job_id, folder, context):
     job = jobs[job_id]
     try:
@@ -157,7 +563,7 @@ def analyse(job_id, folder, context):
                "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
                # uploaded files are untrusted: Claude may only read inside its temporary folder
                "--permission-mode", "default", "--disallowedTools", "Read(~/.kaedo.env)", "Read(~/.coachmark-agent.env)",
-               "Read(~/.ssh/**)", "Read(~/.claude/**)", "Read(~/Desktop/**)", "Read(~/Documents/**)"]
+               "Read(~/.ssh/**)", "Read(~/.kaedo-data/**)", "Read(~/.claude/**)", "Read(~/Desktop/**)", "Read(~/Documents/**)"]
         env = {k: v for k, v in os.environ.items() if not k.startswith("KAEDO_")}
         run = subprocess.run(cmd, cwd=folder, capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL, env=env)
         try:
@@ -167,6 +573,13 @@ def analyse(job_id, folder, context):
         result = out.get("structured_output")
         if out.get("is_error") or not result:
             raise RuntimeError(str(out.get("result") or "Claude could not finish the analysis.")[:300])
+        result.update(chart_data(folder))
+        with db_lock:
+            db = load_db()
+            db["ws"].update(findings=result, chosen={}, notes={}, tasks=[], updated=int(time.time() * 1000),
+                            goalText=job.pop("goal", ""))
+            db["version"] += 1
+            save_db(db)
         job.update(status="done", result=result)
     except subprocess.TimeoutExpired:
         job.update(status="failed", error="The analysis took longer than 15 minutes and was stopped.")
@@ -188,14 +601,31 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.cors()
         self.end_headers()
         self.wfile.write(data)
+
+    def cors(self):
+        origin = self.headers.get("Origin")
+        if origin in WEB_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+
+    def do_OPTIONS(self):  # the browser asks first before another website may send files
+        if not self.local():
+            return self.reply(403, {"error": "Not allowed"})
+        self.send_response(204)
+        self.cors()
+        self.send_header("Access-Control-Allow-Methods", "GET, POST")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Kaedo, X-Kaedo-Session")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.end_headers()
 
     def local(self):
         # only pages served by this server (on this computer, or at its shared address) may use it
         hosts = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"} | ({PUBLIC_HOST} if PUBLIC_HOST else set())
         origin = self.headers.get("Origin")
-        return self.headers.get("Host") in hosts and (not origin or origin.split("//")[-1] in hosts)
+        return self.headers.get("Host") in hosts and (not origin or origin in WEB_ORIGINS or origin.split("//")[-1] in hosts)
 
     def do_GET(self):
         if not self.local():
@@ -203,7 +633,26 @@ class Handler(SimpleHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/api/status":
             return self.reply(200, {"claude": bool(find_claude()), "signedIn": signed_in(),
-                                    "password": bool(PASSWORD)})
+                                    "accounts": True, "code": bool(PASSWORD), "google": GOOGLE_ID})
+        if path == "/api/workspace":
+            with db_lock:
+                db = load_db()
+                user = who_is(self.headers.get("X-Kaedo-Session", ""), db)
+                if not user:
+                    return self.reply(401, {"error": "Please sign in again."})
+                return self.reply(200, view(db, user))
+        if path == "/api/ga/callback":
+            text = ga_finish(self.path.partition("?")[2])
+            page = ("<!DOCTYPE html><meta charset=utf-8><title>kae.do</title>"
+                    "<meta name=viewport content='width=device-width'>"
+                    f"<p style='font:18px system-ui;padding:40px'>{html.escape(text)}</p>").encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(page)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.end_headers()
+            return self.wfile.write(page)
         if path.startswith("/api/job/"):
             job = jobs.get(path.rsplit("/", 1)[1])
             return self.reply(200 if job else 404, job or {"status": "failed", "error": "The server was restarted."})
@@ -215,17 +664,54 @@ class Handler(SimpleHTTPRequestHandler):
     def do_HEAD(self):
         self.reply(404, {})
 
+    def account_post(self):
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 <= size <= 20000:
+                return self.reply(413, {"error": "Too large."})
+            body = json.loads(self.rfile.read(size) or b"{}")
+            token = self.headers.get("X-Kaedo-Session", "")
+            if self.path == "/api/google":
+                return self.reply(*google_account(body))
+            if self.path == "/api/signup" or self.path == "/api/signin":
+                return self.reply(*account(body, self.path == "/api/signup"))
+            if self.path.startswith("/api/ga/"):
+                with db_lock:
+                    user = who_is(token, load_db())
+                if not user:
+                    return self.reply(401, {"error": "Please sign in again."})
+                return self.reply(*ga_change(self.path, body, user, self.headers.get("Host")))
+            with db_lock:
+                db = load_db()
+                user = who_is(token, db)
+                if not user:
+                    return self.reply(401, {"error": "Please sign in again."})
+                if self.path == "/api/signout":
+                    db["sessions"].pop(hashlib.sha256(token.encode("latin-1", "replace")).hexdigest(), None)
+                    save_db(db)
+                    return self.reply(200, {})
+                error = change(db, user, body)
+                if error:
+                    return self.reply(403, {"error": error})
+                save_db(db)
+                return self.reply(200, view(db, user))
+        except Exception as e:
+            self.reply(400, {"error": str(e)[:200]})
+
     def do_POST(self):
-        if not self.local() or self.path != "/api/analyze" or self.headers.get("X-Kaedo") != "1":
+        if not self.local() or self.headers.get("X-Kaedo") != "1":
             return self.reply(403, {"error": "Not allowed"})
-        if PASSWORD:  # checked before any file is read
-            bad_passwords[:] = [t for t in bad_passwords if time.time() - t < 3600]
-            if len(bad_passwords) >= 20:
-                return self.reply(429, {"error": "Too many wrong passwords. Try again in an hour."})
-            given = self.headers.get("X-Kaedo-Password", "").encode("latin-1", "replace")
-            if not hmac.compare_digest(given, PASSWORD.encode()):
-                bad_passwords.append(time.time())
-                return self.reply(401, {"error": "That password is not right."})
+        if self.path in ("/api/signup", "/api/signin", "/api/google", "/api/signout", "/api/workspace",
+                         "/api/ga/status", "/api/ga/start", "/api/ga/property", "/api/ga/disconnect"):
+            return self.account_post()
+        if self.path != "/api/analyze":
+            return self.reply(404, {"error": "Not found"})
+        with db_lock:  # checked before any file is read
+            user = who_is(self.headers.get("X-Kaedo-Session", ""), load_db())
+        if not user:
+            return self.reply(401, {"error": "Please sign in again."})
+        if user["role"] != "Admin":
+            return self.reply(403, {"error": "Only the admin can run an analysis."})
         folder = None
         try:
             size = int(self.headers.get("Content-Length", "0"))
@@ -241,6 +727,11 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.reply(429, {"error": "Today’s limit of analyses is used up. Try again tomorrow."})
                 folder = tempfile.mkdtemp(prefix="kaedo-")
                 names, skipped = prepare(body.get("files", []), folder)
+                try:
+                    names += ga_export(folder)
+                except (GaError, KeyError) as e:
+                    shutil.rmtree(folder, ignore_errors=True)
+                    return self.reply(502, {"error": f"Google Analytics: {e} Reconnect it or disconnect it, then try again."})
                 if not names:
                     shutil.rmtree(folder, ignore_errors=True)
                     return self.reply(400, {"error": "None of those files can be read. Use CSV, PDF, Word, text or images."})
@@ -250,7 +741,7 @@ class Handler(SimpleHTTPRequestHandler):
                 context = "What the person told us (context only): " + json.dumps(about)
                 job_id = uuid.uuid4().hex
                 count_one()
-                jobs[job_id] = {"status": "running", "started": time.time(), "skipped": skipped}
+                jobs[job_id] = {"status": "running", "started": time.time(), "skipped": skipped, "goal": about["goal"]}
             threading.Thread(target=analyse, args=(job_id, folder, context), daemon=True).start()
             self.reply(200, {"job": job_id, "skipped": skipped})
         except Exception as e:
