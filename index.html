@@ -275,7 +275,7 @@ aside .demo{margin-top:0}
 .logo-mark.big{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:#eff6ff;color:var(--blue);display:grid;place-items:center;font-weight:700;font-size:22px}
 .home-head{flex-wrap:wrap}.home-head>.grow{flex:1 1 220px}@media(max-width:780px){.home-head>.logo-mark.big{width:40px;height:40px;font-size:18px}}
 .me .me-name{display:inline;width:auto;height:auto;margin:0;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.me .me-name:hover{text-decoration:underline}
-.nav .chev{margin-left:auto;flex:none}.nav.sub{padding-left:26px;font-size:13px}@media(max-width:780px){.nav.sub{padding-left:8px}}
+.nav .chev{margin-left:auto;flex:none}.nav .chev+.n{margin-left:8px}.nav.sub{padding-left:26px;font-size:13px}@media(max-width:780px){.nav.sub{padding-left:8px}}
 .back{background:none;border:0;padding:0;color:var(--blue);font-weight:600;cursor:pointer}
 .crumbs{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.crumbs button{background:none;border:0;padding:0;color:var(--soft);cursor:pointer}.crumbs button:hover{color:var(--blue)}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.chip.on{border-color:var(--blue);background:#eff6ff;color:var(--blue)}
@@ -665,10 +665,21 @@ const SERIES={'1W':[45,44,45,46,45,46,46],'1M':[41,42,41,43,43,44,43,45,44,46,46
 const NAV=[['home','Home','🏠','#2f6bff'],['problems','Problems','🧩','#8b5cf6'],['analytics','Analytics','📊','#155dfc'],['studio','Studio','🎨','#ec4899'],['workspace','Workspace','🗂️','#155dfc'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4'],['settings','Settings','⚙️','#6a7282']];
 const started=p=>S.tasks.some(t=>t.pid===p.id&&t.status!=='todo');
 const openProblems=()=>PROBLEMS.filter(p=>!started(p));
+// Home and Settings open and close to show the pages under them
+const chevron=open=>`<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${open?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg>`;
+const homeOpen=()=>S.homeOpen??true;
+function navList(on,count){
+  const under=can('home')&&can('problems');  // without Home, Problems stands on its own
+  const item=(n,sub)=>{const menu=n[0]==='settings'?menuOpen():n[0]==='home'&&under?homeOpen():null;
+    const num=count[n[0]]||(n[0]==='home'&&menu===false?count.problems:0);  // a closed Home still shows the number
+    return `<button class="nav ${sub?'sub ':''}${on===n[0]?'on':''}" data-act="${menu===null?'nav':n[0]+'Menu'}" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''} ${menu===null?'':`aria-expanded="${menu}"`}>${tile(n[2],n[3])}${n[1]}${menu===null?'':chevron(menu)}${num?`<span class="n">${num}</span>`:''}</button>`};
+  return NAV.filter(n=>can(n[0])&&!(under&&n[0]==='problems')).map(n=>item(n)
+    +(n[0]==='home'&&under&&homeOpen()?item(NAV.find(x=>x[0]==='problems'),true):'')+(n[0]==='settings'?subNav():'')).join('');
+}
 const shell=(on,body)=>{
   const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?openProblems().length:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
   return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="klogo" aria-hidden="true">k</span><span class="mark">kae.do</span>${bell()}</div>
-  ${NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="${n[0]==='settings'?'settingsMenu':'nav'}" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''} ${n[0]==='settings'?`aria-expanded="${menuOpen()}"`:''}>${tile(n[2],n[3])}${n[1]}${n[0]==='settings'?`<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${menuOpen()?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg>`:''}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>${n[0]==='settings'?subNav():''}`).join('')}
+  ${navList(on,count)}
   ${S.mode==='demo'?`<div style="margin-top:auto;padding:0 0 10px"><label class="f">Viewing as<select data-change="role">${[['admin',(S.mode==='demo'?'Jonah':esc(S.people[0]?.name||'You'))+' · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`:''}
   ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(myself().name)}</span><span class="grow">${shared()?`<button type="button" class="me-name" data-act="askName" title="Change your name" aria-label="Change your name, ${esc(myself().name)}"><b>${esc(myself().name)}</b></button>`:`<b>${esc(myself().name)}</b>`}<br><span class="small soft">${esc(myself().role)}</span></span>
     <button data-act="signOut" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div>`}
@@ -2347,6 +2358,7 @@ function contextPop(i,tab){
 }
 Object.assign(ACT,{
   // closing keeps you on the page; opening from elsewhere also goes to Settings
+  homeMenu:()=>{if(/^(#\/?(home)?)?$/.test(location.hash)){S.homeOpen=!homeOpen();render()}else{S.homeOpen=true;ACT.nav('home')}},
   settingsMenu:()=>{const open=!menuOpen();S.settingsOpen=open;if(open&&!settingsSection())ACT.nav('settings');else render()},
   peopleFilter:f=>{S.peopleFilter=f;render()},
   addPerson:t=>{if(S.teams.length){S.wiz=newWiz(+t||0);go('settings/add')}},
