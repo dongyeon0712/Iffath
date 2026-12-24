@@ -997,7 +997,7 @@ function workspaceList(){
   const list=groups(), admin=myRole()==='Admin';
   return head('Workspace','Teams that review designs together.',admin?'<button class="btn" data-act="wsNew" data-arg="page">Create workspace</button>':'')+(list.length?list.map(g=>{
     const mine=Object.entries(S.reviews||{}).filter(x=>x[1].group===g.id).sort((a,b)=>b[1].at-a[1].at);
-    return `<section class="card col"><div class="row between wrap"><div><h2>${esc(g.name)}</h2><p class="small mid">${esc(g.bio||'')}</p></div><span class="row">${faces(g.members)}<span class="small soft">${peopleCount(g.members.length)}</span></span></div>
+    return `<section class="card col"><div class="row between wrap"><div><h2>${esc(g.name)}</h2><p class="small mid">${esc(g.bio||'')}</p></div><span class="row">${faces(g.members)}<span class="small soft">${peopleCount(g.members.length)}</span>${admin?`<button type="button" class="btn alt sm" data-act="wsDelAsk" data-arg="${esc(g.id)}" aria-label="Delete workspace ${esc(g.name)}">Delete</button>`:''}</span></div>
       <span class="small soft">Iterations</span>${mine.map(([pid,r])=>iteration(pid,r)).join('')||'<p class="small mid">No designs saved here yet.</p>'}</section>
       ${mine.length?`<details class="card ds-ticket"><summary><b>Ticket prompt</b><button type="button" class="btn alt sm" data-act="wsCopy" data-arg="${esc(mine[0][0])}">Copy</button></summary><pre class="box">${esc(ticketOf(mine[0][0],mine[0][1]))}</pre></details>`:''}`}).join('')
     :`<div class="card col" style="align-items:center;padding:40px"><p class="mid">${admin?'You have no workspace yet. Create one and choose who reviews.':'No one has added you to a workspace yet.'}</p></div>`);
@@ -2164,6 +2164,9 @@ const ACT={
   wsNew:back=>{const mine=activePeople().find(p=>idOf(p)===meId());S.wsm={...S.wsm,back,teams:mine?[mine.team]:[],gone:[],title:'',bio:''};rePop(createBox)},
   wsDrop:id=>{S.wsm.gone.push(id);rePop(createBox)},
   wsPeek:a=>{const [pid,k]=a.split('|'),r=S.reviews[pid];pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Design"><div class="row between"><h2>Variant ${+k+1}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${dsBoard(isGift(r.title)?'gift':'rows',pid,r.variants[+k].style,{after:true,phone:true})}</div></div>`)},
+  wsDelAsk:id=>{const g=(S.groups||[]).find(x=>x.id===id);if(!g||myRole()!=='Admin')return;
+    const n=Object.values(S.reviews||{}).filter(r=>r.group===id).length;S.wsm={...S.wsm,del:id};
+    pop(modalBox('Delete workspace?',`<p><b>${esc(g.name)}</b> will be removed for its ${peopleCount(g.members.length)}.</p><p class="mid">${n?`${n===1?'The design saved in it is':'The '+n+' designs saved in it are'} deleted too, with all approvals and comments. `:''}This cannot be undone.</p>`,'<button class="btn">Delete workspace</button>','wsDelete'))},
   wsCopy:pid=>{const t=ticketOf(pid,S.reviews[pid]);navigator.clipboard?.writeText(t).then(()=>toast('Ticket prompt copied'),()=>toast('Copy is blocked in this browser'))},
   dsApprove:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid],me=meId(),had=(r.approvals[me]||[]).includes(vid);if(me===r.creator)return;
     r.approvals[me]=had?r.approvals[me].filter(x=>x!==vid):[...(r.approvals[me]||[]),vid];render();if(shared())send({op:'approve',pid,variant:vid,on:!had})},
@@ -2231,6 +2234,10 @@ const today=()=>new Date().toLocaleDateString('en-US',{month:'short',day:'numeri
 const fileKind=n=>({pdf:'PDF',doc:'Word',docx:'Word',xls:'Excel',xlsx:'Excel',csv:'Excel'}[n.split('.').pop().toLowerCase()]||'File');
 const SETFORMS={
   wsSave:()=>saveDesign(S.wsm.sel),
+  wsDelete:()=>{const id=S.wsm?.del;if(!id||myRole()!=='Admin')return;
+    S.groups=(S.groups||[]).filter(g=>g.id!==id);
+    S.reviews=Object.fromEntries(Object.entries(S.reviews||{}).filter(x=>x[1].group!==id));
+    modal=null;render();toast('Workspace deleted');if(shared())send({op:'ungroup',id})},
   wsCreate:()=>{const m=S.wsm, members=chosenPeople().map(idOf), name=m.title.trim(); if(!name||members.length<2||myRole()!=='Admin')return;
     const g={id:'g'+Date.now(),name,bio:m.bio.trim(),members,by:meId()};(S.groups=S.groups||[]).push(g);
     if(shared())send({op:'group',id:g.id,name:g.name,bio:g.bio,members});
