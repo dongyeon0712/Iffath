@@ -283,6 +283,7 @@ select.level{width:auto}
 .menu{position:relative}.menu summary{list-style:none;cursor:pointer}.menu>div{position:absolute;right:0;z-index:5;min-width:240px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(16,24,40,.12);padding:6px}.menu>div button{display:flex;justify-content:space-between;width:100%;background:none;border:0;padding:8px 10px;cursor:pointer;text-align:left}.menu>div button:hover{background:#f9fafb}
 form.modal{max-height:90vh;overflow:auto}
 .preview-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--blue);color:#fff;border-radius:10px;padding:10px 16px}.preview-bar button{background:#fff;color:var(--blue);border:0;border-radius:999px;padding:5px 14px;font-weight:600;cursor:pointer}
+.myteam{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 10px 10px}.myteam.real{margin-top:auto}.myteam.real+.me{margin-top:0}
 .joberr{color:#c10007;background:#fef2f2;border-radius:8px;padding:10px 12px}
 </style>
 </head>
@@ -507,8 +508,8 @@ function agentHTML(){
 const P0=(name,title,role,team,status='Active')=>({name,title,role,team,status});
 const seedTeams=()=>[
   {name:'Digital, product and engineering',seats:12,about:'',docs:[],goals:{}},{name:'Marketing',seats:6,about:'',docs:[],goals:{}},
-  {name:'Merchandising and sourcing',seats:5,about:'',docs:[],goals:{}},{name:'Customer care',seats:2,about:'',docs:[],goals:{}}];
-const demoPeople=()=>[P0('Jonah Whitfield','VP of Digital','Admin',0),P0('Danielle Okafor','Senior Product Manager','Product manager',0),P0('Hannah Lindqvist','Lead UX Designer','Designer',0),P0('Victor Chen','Engineering Manager','Engineer',0),P0('Sam Reyes','Product Manager, Growth and Loyalty','Product manager',0),P0('Elena Torres','Chief Marketing Officer','Marketer',1),P0('Grace Nwosu','Head of Online Merchandising','Product manager',2),P0('Tyrone Mills','Head of Customer Care','Viewer',3)];
+  {name:'Merchandising and sourcing',seats:5,about:'',docs:[],goals:{}}];
+const demoPeople=()=>[P0('Jonah Whitfield','VP of Digital','Admin',0),P0('Danielle Okafor','Senior Product Manager','Product manager',0),P0('Hannah Lindqvist','Lead UX Designer','Designer',0),P0('Victor Chen','Engineering Manager','Engineer',0),P0('Sam Reyes','Product Manager, Growth and Loyalty','Product manager',0),P0('Elena Torres','Chief Marketing Officer','Marketer',1),P0('Grace Nwosu','Head of Online Merchandising','Product manager',2),P0('Tyrone Mills','Head of Customer Care','Viewer',0)];
 // ---------- state ----------
 const KEY='kaedo-v4';
 const blank = () => ({updated:null,people:[{name:'You',title:'',role:'Admin',team:0,status:'Active'}],teams:seedTeams(),team:-1,teamTab:'Context',roleSel:'Designer',roleTab:'Pages',access:{},wiz:null,mode:null,role:'admin',conn:{},social:{},recs:[],analyzed:false,chosen:{},notes:{},design:{},made:{},custom:{},chat:{},tab:'Overview',agent:false,msgs:[],tasks:[],range:'1M',rec:0,filter:'All'});
@@ -560,6 +561,7 @@ const shell=(on,body)=>{
   ${S.company?`<div class="co" title="${esc(S.company)}"><span aria-hidden="true">${esc(S.company[0].toUpperCase())}</span><b>${esc(S.company)}</b></div>`:''}
   ${NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="${n[0]==='settings'?'settingsMenu':'nav'}" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''} ${n[0]==='settings'?`aria-expanded="${menuOpen()}"`:''}>${tile(n[2],n[3])}${n[1]}${n[0]==='settings'?`<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${menuOpen()?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg>`:''}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>${n[0]==='settings'?subNav():''}`).join('')}
   ${S.mode==='demo'?`<div style="margin-top:auto;padding:0 0 10px"><label class="f">Viewing as<select data-change="role">${[['admin',(S.mode==='demo'?'Jonah':esc(S.people[0]?.name||'You'))+' · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`:''}
+  ${S.teams[myTeam()]&&canRename(myTeam())?`<div class="myteam small${S.mode==='demo'?'':' real'}"><span class="soft">Your team</span><b>${esc(S.teams[myTeam()].name)}</b><button class="link" data-act="askRename" data-arg="${myTeam()}">Rename</button></div>`:''}
   ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(myself().name)}</span><span class="grow"><b>${esc(myself().name)}</b><br><span class="small soft">${esc(myself().role)}</span></span>
     <button data-act="signOut" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div>`}
   </aside><main>${S.preview?`<div class="preview-bar"><span>Previewing as ${esc(S.preview)}.</span><button data-act="exitPreview">Exit preview</button></div>`:''}${backBar()}${body}</main></div>`;
@@ -904,7 +906,7 @@ function teamsView(){
 function teamView(i){
   const t=S.teams[i]; if(!t) return teamsView();
   const set=S.teams.reduce((n,x)=>n+x.seats,0);
-  return crumbs(['People','settings/people'],['Teams','settings/people/teams'],[t.name])+head(esc(t.name),used(i)+' of '+t.seats+' seats used',can('people')?btn('Add people','addPerson',i):'')+
+  return crumbs(['People','settings/people'],['Teams','settings/people/teams'],[t.name])+head(esc(t.name),used(i)+' of '+t.seats+' seats used',(canRename(i)?btn('Rename team','askRename',i,'alt')+' ':'')+(can('people')?btn('Add people','addPerson',i):''))+
     tabBar('Members',[['Members','settings/team/'+i]])+
     `<div class="card row between wrap"><div><h2>Seats for this team</h2><p class="small soft">${used(i)} are used. ${t.seats-used(i)} are free.</p></div><span class="stepper"><button data-act="seats" data-arg="${i}|-1" aria-label="Fewer seats" ${t.seats<=Math.max(1,used(i))?'disabled':''}>−</button><b>${t.seats}</b><button data-act="seats" data-arg="${i}|1" aria-label="More seats" ${set>=OB_SEATS?'disabled':''}>+</button></span></div>`+
     peopleTable(S.people.map((p,n)=>[p,n]).filter(r=>r[0].team===i),false)+
@@ -926,6 +928,9 @@ function personView(i){
 
 // ----- add a person (five steps) -----
 const WIZ=['Person','Team','Role','Access','Review'];
+// the team of the person looking at the page
+const myTeam=()=>{const me=shared()?S.people.find(p=>p.email===SESSION?.user.email):S.mode==='demo'&&S.role!=='admin'?S.people.find(p=>p.name===TEAM[S.role].n):S.people[0];return S.teams[me?.team]?me.team:0};
+const canRename=i=>isAdmin()||(myRole()!=='Viewer'&&myTeam()===i);
 const newWiz=team=>({step:0,name:'',email:'',title:'',team:team||0,role:'Viewer',pages:{},flags:{},bulk:false,emails:''});
 function wizard(){
   const w=S.wiz=S.wiz||newWiz(), a=access(w.role), pages={...a.pages,...w.pages}, flags={sales:a.features.sales,invite:a.features.invite,...w.flags};
@@ -985,7 +990,7 @@ function seedGoals(){
 function goalsView(i){
   seedGoals();
   const t=S.teams[i], tabs=tabBar(t?t.name:'Goals',[['Goals','settings/goals'],...S.teams.map((x,n)=>[x.name,'settings/goals/'+n])]);
-  return head('Goals',t?'KPIs and context for '+esc(t.name):'The company goal, then each team’s goals')+tabs+(t?teamGoals(t,i):companyGoals());
+  return head('Goals',t?'KPIs and context for '+esc(t.name):'The company goal, then each team’s goals',t&&canRename(i)?btn('Rename team','askRename',i,'alt'):'')+tabs+(t?teamGoals(t,i):companyGoals());
 }
 function companyGoals(){
   const n=S.north, cell=(label,v)=>`<div><span class="small soft">${label}</span><br><b class="big-num">${esc(v||'—')}</b></div>`;
@@ -1084,7 +1089,7 @@ const OB_STEPS=['Your website','Analytics tools (optional)','Customer feedback (
 const OB_AT={website:0,tools:1,feedback:2,data:3,profile:4,summary:4,teams:4,seats:4,ready:5};
 const OB_PREV={password:'signin',website:'welcome',tools:'website',feedback:'tools',data:'feedback',profile:'data',summary:'profile',teams:'summary',seats:'teams'};
 const OB_TOOLS=[['ga','Google Analytics'],['tableau','Tableau'],['adobe','Adobe Analytics'],['mix','Mixpanel'],['amp','Amplitude'],['looker','Looker Studio']];
-const OB_TEAMS=['Digital, product and engineering','Marketing','Merchandising and sourcing','Customer care','Stores','Finance, HR and IT','Creative studio'];
+const OB_TEAMS=['Digital, product and engineering','Marketing','Merchandising and sourcing','Stores','Finance, HR and IT','Creative studio'];
 const OB_ROLES={'Product manager':'Product manager','Senior product manager':'Product manager','Head of product':'Product manager','VP or director':'Admin',Designer:'Designer',Engineer:'Engineer','Data analyst':'Data analyst',Marketer:'Marketer',Other:'Viewer'};
 const OB_SEATS=25;
 const obNew=()=>({step:'signin',create:false,email:'',company:'',website:'',agree:false,tools:[],tab:null,linked:{},requested:{},src:[],links:{},dataTeams:[],files:{},role:'Senior product manager',team:OB_TEAMS[0],own:'',teams:[],seats:{},invites:{},open:null});
@@ -1458,6 +1463,7 @@ Object.assign(ACT,{
   rmPerson:i=>{if(confirm('Remove '+S.people[i].name+'?')){S.people.splice(+i,1);go('settings/people')}},
   resetPerson:i=>{delete S.personAccess[personKey(S.people[i])];render()},
   changeRole:i=>pop(popForm('role','Change role or team',`<input type="hidden" name="id" value="${i}">${pickOne('Role','role',Object.keys(roleList()).map(r=>[r,r]),S.people[i].role)}${pickOne('Team','team',S.teams.map((t,n)=>[String(n),t.name]),String(S.people[i].team))}`)),
+  askRename:a=>pop(popForm('renameteam','Rename team',`<input type="hidden" name="team" value="${+a}">${field('Team name','name',S.teams[+a].name)}`)),
   askDeleteTeam:a=>{const i=+a,t=S.teams[i],n=used(i);
     pop(popForm('delteam','Delete '+esc(t.name)+'?',`<input type="hidden" name="team" value="${i}"><p class="mid">Its goals, KPIs and context are removed for good.</p>${n?pickOne('Move '+(n===1?'its 1 person':'its '+n+' people')+' to','moveTo',S.teams.map((x,k)=>[String(k),x.name]).filter(x=>x[0]!==a),i?'0':'1'):`<input type="hidden" name="moveTo" value="${i?0:1}">`}`,'Delete team'))},
   addTeam:()=>pop(popForm('newteam','Add a team',`${pickOne('Pick from the list','pick',[['','Type a name instead'],...OB_TEAMS.filter(n=>!S.teams.some(t=>t.name===n)).map(n=>[n,n])],'')}${field('Or type a name','name','')}`,'Add team')),
@@ -1488,6 +1494,13 @@ const SETFORMS={
     if(shared()) send({op:'deleteTeam',team:i,moveTo:into,base:SBASE}).then(()=>{if(!S.teams.some(t=>t.name===name))toast(name+' deleted')});
     else{const kept=S.teams[into];S.people.forEach(p=>{if(p.team===i)p.team=into});S.teams.splice(i,1);S.people.forEach(p=>{if(p.team>i)p.team--});
       kept.seats=Math.max(kept.seats,used(S.teams.indexOf(kept)));render();toast(name+' deleted')}},
+  renameteam:d=>{const i=+d.team,name=d.name.trim().replace(/\s+/g,' ').slice(0,60);
+    if(!name) return toast('Enter a team name');
+    if(S.teams.some((t,k)=>k!==i&&t.name.toLowerCase()===name.toLowerCase())) return toast('That team already exists');
+    if(shared()&&isAdmin()&&(pushing||unsaved()||SYNCED===null)){pushSettings();return toast('Still saving your last change. Try again in a moment.')}
+    modal=null;
+    if(shared()){render();send({op:'renameTeam',team:i,name}).then(()=>{if(S.teams[i]?.name===name)toast('Team renamed')})}
+    else{S.teams[i].name=name;render();toast('Team renamed')}},
   newteam:d=>{const n=d.name.trim()||d.pick;if(!n)return toast('Pick or type a team name');if(S.teams.some(t=>t.name.toLowerCase()===n.toLowerCase()))return toast('That team already exists');
     const free=OB_SEATS-S.teams.reduce((s,t)=>s+t.seats,0);if(free<1)return toast('All seats are set aside. Free a seat from another team first.');
     S.teams.push({name:n,seats:Math.min(5,free),about:'',docs:[],goals:{},kpis:[],context:[]});if(S.wiz)S.wiz.team=S.teams.length-1;modal=null;render()},

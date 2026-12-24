@@ -268,6 +268,21 @@ def change(db, user, body):
         used = sum(1 for m in staff if m["team"] == into - (into > gone))
         kept["seats"] = max(kept.get("seats", 1), used)
         ws["settingsVersion"] = ws.get("settingsVersion", 0) + 1
+    elif op == "renameTeam":
+        # an admin renames any team; anyone else, except a Viewer, only their own
+        teams, n = (ws.get("settings") or {}).get("teams") or [], body.get("team")
+        name = " ".join(str(body.get("name", "")).split())[:60]
+        if not teams:
+            return "Ask your admin to open Settings once, then try again."
+        mine = db["members"][user["email"]].get("team", 0)
+        if not isinstance(n, int) or not 0 <= n < len(teams) or not (admin or (not viewer and n == (mine if mine < len(teams) else 0))):
+            return "You can only rename your own team."
+        if not name:
+            return "Enter a team name."
+        if any(k != n and t["name"].lower() == name.lower() for k, t in enumerate(teams)):
+            return "That team already exists."
+        teams[n]["name"] = name
+        ws["settingsVersion"] = ws.get("settingsVersion", 0) + 1
     elif op == "company" and admin:
         ws["company"] = str(body.get("text", ""))[:120]
     elif op == "remove" and admin and colleague(body.get("email")) and body["email"] != user["email"]:
