@@ -352,6 +352,18 @@ form.modal{max-height:90vh;overflow:auto}
 .ds-thumb{width:190px;height:300px;overflow:hidden;flex:none;border-radius:10px;pointer-events:none}.ds-thumb>div{zoom:.56}
 .ds-score{display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:10px;align-items:center;font-size:13px}
 @media(max-width:600px){.ds-var{flex-direction:column}.ds-thumb{width:100%}}
+.ds-pick{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.ds-pick .ds-thumb{width:62px;height:82px}.ds-pick .ds-thumb>div{zoom:.18;width:340px}
+.ds-empty{display:flex;flex-direction:column;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:24px;background:var(--bg)}
+form.modal:has(.ds-team){width:min(610px,100%)}
+.ds-team{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:11px 14px;cursor:pointer}.ds-team.on{border-color:var(--blue);background:#eff4ff}.ds-team input{width:16px;height:16px;margin:0}
+.ds-person{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:4px 10px 4px 4px;font-size:13px}.ds-person button{border:0;background:none;cursor:pointer;color:var(--mid);padding:2px}
+.ds-faces{display:inline-flex}.ds-faces>*+*{margin-left:-6px}
+.ds-iter{display:flex;gap:20px;border:1px solid var(--line);border-radius:12px;padding:16px;color:inherit;text-decoration:none}.ds-iter:hover,.ds-iter:focus-visible{border-color:var(--blue)}
+.ds-iter .ds-thumb{width:200px;height:240px}
+.ds-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
+.ds-ticket{max-width:520px}.ds-ticket summary{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer}.ds-ticket pre{white-space:pre-wrap;margin-top:12px}
+@media(max-width:600px){.ds-iter{flex-direction:column}.ds-iter .ds-thumb{width:100%}.ds-facts{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -879,7 +891,7 @@ const meId=()=>shared()&&SESSION?SESSION.user.email:S.role==='admin'?S.people[0]
 const who=id=>{const p=S.people.find(x=>(shared()?x.email:x.name)===id);return {name:p?.name||id,role:p?.title||p?.role||''}};
 const reviewOf=p=>{const r=(S.reviews||{})[p.id];return r&&r.title===p.t?r:null};
 const variantsOf=p=>(S.drafts||{})[p.id+p.t]||reviewOf(p)?.variants||[{id:'v1',by:meId(),style:{...dsStyle}}];
-const canDesign=()=>access(myRole()).features.design&&myRole()!=='Viewer';
+const canDesign=()=>access(myRole()).features.design&&STUDIO_ROLES.includes(myRole());
 const dsSeg=(label,key,cur,opts)=>`<div class="ds-seg" role="group" aria-label="${label}">${opts.map(([v,n])=>`<button type="button" class="${cur===v?'on':''}" aria-pressed="${cur===v}" data-act="dsSet" data-arg="${key}|${v}">${n}</button>`).join('')}</div>`;
 // changes a variant; the draft stays on this computer until it is saved to the workspace
 function dsEdit(change){
@@ -900,6 +912,75 @@ function dsAsk(text){
   const answer=done.length?'Done. '+done.join(', ').replace(/^./,x=>x.toUpperCase())+'.':'I can change button and card color, button size, corners, spacing and the budget chips. Try “use terracotta and square corners”.';
   const p=P(S.studio), st=dsState(); (st.chat[p.id]=st.chat[p.id]||[]).push([text,answer]);
   if(done.length) dsEdit((list,i)=>Object.assign(list[i].style,c)); else render();
+}
+// workspaces are groups of people who review each other's designs
+const idOf=p=>shared()?p.email:p.name;
+const activePeople=()=>S.people.filter(p=>p.status!=='Invited');
+const groups=()=>(S.groups||[]).filter(g=>myRole()==='Admin'||g.members.includes(meId()));
+const groupOf=r=>(S.groups||[]).find(g=>g.id===r.group);
+const peopleCount=n=>n+(n===1?' person':' people');
+const faces=ids=>`<span class="ds-faces">${ids.slice(0,6).map(k=>ava(who(k).name)).join('')}</span>`;
+function changeCount(kind,pid,style){
+  if(kind==='gift') return (style.chips?4:3)+' changes on 2 pages';
+  const n=(picked(pid)?.after||[]).filter(r=>r[2]==='new').length;
+  return n+(n===1?' change':' changes')+' on 1 page';
+}
+const thumb=(kind,pid,style)=>`<div class="ds-thumb" aria-hidden="true"><div>${dsBoard(kind,pid,style,{after:true,phone:true,thumb:true})}</div></div>`;
+const modalBox=(title,inner,foot,form)=>`<div class="overlay"><form class="card modal col" role="dialog" aria-modal="true" aria-label="${title}" data-form="${form}" novalidate><div class="row between"><h2>${title}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${inner}<div class="row" style="justify-content:flex-end"><button type="button" class="btn alt" data-act="close">Cancel</button>${foot}</div></form></div>`;
+function saveBox(){
+  const p=P(S.studio), list=groups(), m=S.wsm, g=list.find(x=>x.id===m.sel)||list[0], v=variantsOf(p), k=Math.min(dsState().v,v.length-1), kind=isGift(p.t)?'gift':'rows';
+  if(g) m.sel=g.id;
+  const inner=`<label class="f">Select workspace<select data-change="wsSel" ${g?'':'disabled'}>${g?list.map(x=>`<option value="${esc(x.id)}" ${x===g?'selected':''}>${esc(x.name)} · ${peopleCount(x.members.length)}</option>`).join(''):'<option>No workspaces yet</option>'}</select></label>
+    ${g?`<div class="ds-pick">${thumb(kind,p.id,v[k].style)}<div><b>${p.t}</b><p class="small mid">${v.length>1?v.length+' variants':'Variant 1'} · ${changeCount(kind,p.id,v[k].style)}</p></div></div>${myRole()==='Admin'?'<button type="button" class="link" data-act="wsNew" data-arg="save">+ Create another workspace</button>':''}`
+      :`<div class="ds-empty"><p class="mid">You have no workspace yet.</p>${myRole()==='Admin'?'<button type="button" class="btn" data-act="wsNew" data-arg="save">Create workspace</button>':'<p class="small soft">Ask an admin to create one and add you.</p>'}</div>`}`;
+  return modalBox('Save to workspace',inner,`<button class="btn" ${g?'':'disabled'}>Save</button>`,'wsSave');
+}
+const chosenPeople=()=>{const m=S.wsm;return activePeople().filter(p=>(m.teams.includes(p.team)||idOf(p)===meId())&&!m.gone.includes(idOf(p)))};
+function createBox(){
+  const m=S.wsm, people=chosenPeople(), me=meId();
+  const chip=p=>`<span class="ds-person">${ava(p.name)}<span>${esc(p.name)}</span>${idOf(p)===me?'<span class="small soft">you</span>':`<button type="button" data-act="wsDrop" data-arg="${esc(idOf(p))}" aria-label="Remove ${esc(p.name)}">✕</button>`}</span>`;
+  const shownTeams=S.teams.map((t,i)=>[t,i,people.filter(p=>p.team===i)]).filter(x=>x[2].length);
+  const inner=`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">Teams</span>${S.teams.map((t,i)=>{const n=activePeople().filter(p=>p.team===i).length;return `<label class="ds-team ${m.teams.includes(i)?'on':''}"><input type="checkbox" data-change="wsTeam" value="${i}" ${m.teams.includes(i)?'checked':''}><b class="grow">${esc(t.name)}</b><span class="small soft">${peopleCount(n)}</span></label>`}).join('')}</div>
+    ${shownTeams.map(([t,i,list])=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${esc(t.name)}</span><div class="row wrap">${list.map(chip).join('')}</div></div>`).join('')}
+    <label class="f">Title<input id="ws-title" data-ws="title" maxlength="60" placeholder="Name this workspace" value="${esc(m.title)}"></label>
+    <label class="f">Bio<textarea id="ws-bio" data-ws="bio" rows="3" maxlength="300" placeholder="Say what this team works on">${esc(m.bio)}</textarea></label>`;
+  return modalBox('Create workspace',inner,`<button class="btn" id="ws-create" ${m.title.trim()&&people.length>1?'':'disabled'}>Create workspace</button>`,'wsCreate');
+}
+const rePop=body=>{const at=root.querySelector('.modal')?.scrollTop||0;modal={type:'set',body:body()};render();const el=root.querySelector('.modal');if(el)el.scrollTop=at};
+function savedToast(name,pid){
+  const t=document.getElementById('toasts');t.innerHTML=`<div class="toast">Saved to ${esc(name)} <a href="#workspace/${esc(pid)}" style="color:#93c5fd;margin-left:12px">Open workspace</a></div>`;
+  t.firstChild.style.pointerEvents='auto';clearTimeout(toast.h);toast.h=setTimeout(()=>t.innerHTML='',6000);
+}
+function saveDesign(gid){
+  const p=P(S.studio), g=(S.groups||[]).find(x=>x.id===gid); if(!p||!g||!canDesign()) return;
+  const old=reviewOf(p), variants=JSON.parse(JSON.stringify(variantsOf(p))), approvals={};
+  Object.entries(old?.approvals||{}).forEach(([k,ids])=>approvals[k]=ids.filter(id=>JSON.stringify(old.variants.find(v=>v.id===id)?.style)===JSON.stringify(variants.find(v=>v.id===id)?.style)));
+  const gift=isGift(p.t), decisions=old?.decisions||{who:p.users||(gift&&!shared()?'Gift giver · Like Linda, 52, a teacher':''),for:p.kpi,run:'',keep:p.goal?p.kpi+' reaches '+p.goal:'',stop:''};
+  const extra={group:gid,sev:p.sev||'',where:gift?'Gift shopping › Gifts page and Gift guide':DESIGN[p.id]?.screen||''};
+  (S.reviews=S.reviews||{})[p.id]={title:p.t,creator:old?.creator||meId(),at:Date.now(),...extra,variants,approvals,decisions,comments:old?.comments||[]};
+  delete (S.drafts||{})[p.id+p.t];
+  if(shared())send({op:'review',pid:p.id,title:p.t,variants,decisions,...extra});
+  modal=null;render();savedToast(g.name,p.id);
+}
+const ticketOf=(pid,r)=>{
+  const lead=r.variants.map((v,k)=>[v,k,tally(r,v.id).length]).sort((a,b)=>b[2]-a[2])[0], [v,k]=lead, s=v.style;
+  return `${r.title}\nBuild: Variant ${k+1}${r.where?' on '+r.where:''}.\nStyle: ${dsPick('btn',s.btn)[1].toLowerCase()} buttons, ${dsPick('card',s.card)[1].toLowerCase()} cards, ${s.corners} corners, ${s.spacing} spacing, ${dsPick('font',s.font)[1]}.${isGift(r.title)?'\nChanges: gift finder, '+(s.chips?'budget chips, ':'')+'gift wrap and delivery date, gift guide page.':''}\nFor: ${r.decisions.who||'not decided'}\nKPI: ${r.decisions.for||'not decided'}\nKeep it if: ${r.decisions.keep||'not decided'}\nAdd a tracking event so the result can be measured.`;
+};
+function iteration(pid,r){
+  const a=approvers(r), kind=isGift(r.title)?'gift':'rows', done=a.others.length&&a.done.length===a.others.length;
+  return `<a class="ds-iter" href="#workspace/${esc(pid)}">${thumb(kind,pid,r.variants[0].style)}<div class="col grow" style="gap:8px"><div class="row">${r.sev?pill(esc(r.sev),r.sev==='High'?'#e5484d':''):''}<span class="an-chip ${done?'good':''}">${done?'Approved':'In review'}</span></div>
+    <div><h3>${esc(r.title)}</h3><p class="small soft">${r.variants.length>1?r.variants.length+' variants':'Variant 1'} · ${changeCount(kind,pid,r.variants[0].style)}</p></div>
+    <div class="ds-facts">${[['Who it is for',r.decisions.who],['Location',r.where],['KPI',r.decisions.for],['Run',r.decisions.run]].map(x=>`<div><span class="small soft">${x[0]}</span><br><span class="small">${esc(x[1]||'Not decided yet')}</span></div>`).join('')}</div>
+    <div class="row between wrap"><span class="row">${faces(a.others)}<span class="small soft">${a.done.length} of ${a.others.length} approved</span></span><span class="small soft">${esc(who(r.creator).name)}${r.at?' · '+new Date(+r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}</span></div></div></a>`;
+}
+function workspaceList(){
+  const list=groups(), admin=myRole()==='Admin';
+  return head('Workspace','Teams that review designs together.',admin?'<button class="btn" data-act="wsNew" data-arg="page">Create workspace</button>':'')+(list.length?list.map(g=>{
+    const mine=Object.entries(S.reviews||{}).filter(x=>x[1].group===g.id).sort((a,b)=>b[1].at-a[1].at);
+    return `<section class="card col"><div class="row between wrap"><div><h2>${esc(g.name)}</h2><p class="small mid">${esc(g.bio||'')}</p></div><span class="row">${faces(g.members)}<span class="small soft">${peopleCount(g.members.length)}</span></span></div>
+      <span class="small soft">Iterations</span>${mine.map(([pid,r])=>iteration(pid,r)).join('')||'<p class="small mid">No designs saved here yet.</p>'}</section>
+      ${mine.length?`<details class="card ds-ticket"><summary><b>Ticket prompt</b><button type="button" class="btn alt sm" data-act="wsCopy" data-arg="${esc(mine[0][0])}">Copy</button></summary><pre class="box">${esc(ticketOf(mine[0][0],mine[0][1]))}</pre></details>`:''}`}).join('')
+    :`<div class="card col" style="align-items:center;padding:40px"><p class="mid">${admin?'You have no workspace yet. Create one and choose who reviews.':'No one has added you to a workspace yet.'}</p></div>`);
 }
 V.studio=id=>{
   if(!S.analyzed) return head('Studio','Design and engineering work for your chosen solutions.')+needData();
@@ -930,13 +1011,13 @@ V.studio=id=>{
   </div></div>
   <details class="card"><summary><b>Notes for engineering</b></summary><div class="col" style="margin-top:12px">${eng}<div class="card col"><h2>Prompt for your coding tool</h2><div class="box">${esc(prompt)}</div><div>${btn('Copy prompt','copy','','alt sm')}</div></div></div></details>`;
 };
-const approvers=r=>{const active=S.people.filter(p=>p.status!=='Invited').map(p=>shared()?p.email:p.name);return {others:active.filter(x=>x!==r.creator),done:active.filter(x=>x!==r.creator&&r.approvals[x]?.length)}};
+const approvers=r=>{const g=groupOf(r), active=activePeople().map(idOf).filter(x=>!g||g.members.includes(x));return {others:active.filter(x=>x!==r.creator),done:active.filter(x=>x!==r.creator&&r.approvals[x]?.length)}};
 const tally=(r,vid)=>Object.entries(r.approvals).filter(([k,v])=>v.includes(vid)&&S.people.some(p=>(shared()?p.email:p.name)===k)).map(x=>x[0]);
 const FIELDS=[['who','Who it is for'],['for','What it is for'],['run','Run'],['keep','Keep it if'],['stop','Stop early if']];
 V.workspace=id=>{
-  const all=Object.entries(S.reviews||{}), r=(S.reviews||{})[id];
-  if(!r) return head('Workspace','Designs waiting for the team to review and approve.')+(all.length?`<div class="col">${all.map(([pid,x])=>{const a=approvers(x);return `<div class="card row wrap between"><span class="grow"><b>${esc(x.title)}</b><br><span class="small soft">${x.variants.length} ${x.variants.length===1?'variant':'variants'} · ${esc(who(x.creator).name)}</span></span><span class="an-chip">${a.done.length} of ${a.others.length} approved</span>${btn('Review','nav','workspace/'+pid)}</div>`}).join('')}</div>`
-    :`<div class="card col" style="align-items:center;padding:40px"><p class="mid">Nothing to review yet. Save a design from Studio.</p>${can('studio')?btn('Open Studio','nav','studio'):''}</div>`);
+  const r=(S.reviews||{})[id];
+  if(!r) return workspaceList();
+  const member=groupOf(r)?.members.includes(meId());
   const a=approvers(r), me=meId(), mine=r.approvals[me]||[], p=P(id), live=p&&p.t===r.title, kind=isGift(r.title)?'gift':'rows';
   const counts=r.variants.map(v=>tally(r,v.id).length), most=Math.max(...counts);
   const score=!shared()&&kind==='gift'?[[8.6,8.2,'$1.03 to $1.06'],[7.4,6.9,'$1.03 to $1.04']]:[];
@@ -945,14 +1026,14 @@ V.workspace=id=>{
   const task=live&&S.tasks.find(t=>t.pid===id);
   const send=!live||!most?'':task?`<div class="card col">${pill('Sent to '+TEAM[task.who].n,'#10a85c')}${btn('View tasks','nav','tasks','alt')}</div>`:myRole()!=='Admin'?'':`<form class="card col" data-form="assign" data-id="${id}"><h2>Send the approved design to build</h2><label class="f">Assignee<select name="who">${Object.entries(TEAM).filter(x=>!x[1].invited).map(([k,w])=>`<option value="${k}">${w.n} · ${w.r}</option>`).join('')}</select></label><label class="f">Due date<input type="date" name="due" required value="${new Date(Date.now()+14*864e5).toISOString().slice(0,10)}"></label><button class="btn">Create task</button></form>`;
   const person=(k,right)=>{const w=who(k);return `<div class="row between"><span class="row">${ava(w.name)}<span><b class="small">${esc(w.name)}</b><br><span class="small soft">${esc(w.role)}</span></span></span>${right}</div>`};
-  return `<header><div class="grow"><p class="small soft"><a href="#workspace">Workspace</a> › Review</p><h1>${esc(r.title)}</h1><p class="row wrap small"><span class="an-chip">${most?'':'In review · '}${a.done.length} of ${a.others.length} approved</span><span class="mid">${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></p></div></header>
+  return `<header><div class="grow"><p class="small soft"><a href="#workspace">Workspace</a> › ${esc(groupOf(r)?.name||'Review')}</p><h1>${esc(r.title)}</h1><p class="row wrap small"><span class="an-chip">${most?'':'In review · '}${a.done.length} of ${a.others.length} approved</span><span class="mid">${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></p></div></header>
   <div class="ds-review"><div class="card col"><h2>Variants</h2>${r.variants.map((v,k)=>{const names=tally(r,v.id), lead=most&&counts[k]===most&&counts.indexOf(most)===k, ok=mine.includes(v.id);
       return `<div class="ds-var ${lead?'lead':''}"><div class="ds-thumb" aria-hidden="true"><div>${dsBoard(kind,id,v.style,{after:true,phone:true,thumb:true})}</div></div>
       <div class="col grow" style="gap:8px"><div class="row wrap"><h3>Variant ${k+1}</h3>${lead?'<span class="an-chip good">Selected · most approvals</span>':score.length&&!most&&k===0?'<span class="an-chip good">Best score</span>':''}</div>
       <p class="small mid">By ${esc(who(v.by).name)}</p>${score[k]?bar('UX rating',score[k][0],'#155dfc')+bar('Business impact',score[k][1],'#047857')+`<p class="small soft">Online revenue per visit, ${score[k][2]}. Sample scores.</p>`:''}
       <p class="small soft">${names.length?'Approved by '+names.map(x=>esc(who(x).name)).join(', '):'Approved by no one yet'}</p>
-      <div class="row wrap"><button class="btn alt sm" data-act="dsOpen" data-arg="${id}|${k}" ${live&&can('studio')?'':'disabled'}>Open</button>${me===r.creator?'<span class="small soft">You created this, so others approve it.</span>':`<button class="btn sm ${ok?'':'alt'}" aria-pressed="${ok}" data-act="dsApprove" data-arg="${id}|${v.id}">${ok?'✓ Approved':'Approve'}</button>`}</div></div></div>`}).join('')}</div>
-  <div class="col"><div class="card col"><h2>Reviewers</h2><p class="small soft">Each person can approve any variant. The variant with the most approvals is selected.</p>${person(r.creator,'<span class="small soft">Creator</span>')}${a.others.map(k=>person(k,`<span class="an-chip ${r.approvals[k]?.length?'good':''}">${r.approvals[k]?.length?'Approved':'Waiting'}</span>`)).join('')}${a.others.length?'':'<p class="small mid">Add people in Settings so someone can review this.</p>'}</div>
+      <div class="row wrap"><button class="btn alt sm" data-act="${live&&can('studio')?'dsOpen':'wsPeek'}" data-arg="${id}|${k}">Open</button>${me===r.creator?'<span class="small soft">You created this, so others approve it.</span>':!member?'<span class="small soft">Only people in this workspace can approve.</span>':`<button class="btn sm ${ok?'':'alt'}" aria-pressed="${ok}" data-act="dsApprove" data-arg="${id}|${v.id}">${ok?'✓ Approved':'Approve'}</button>`}</div></div></div>`}).join('')}</div>
+  <div class="col"><div class="card col"><h2>Reviewers</h2><p class="small soft">Each person can approve any variant. The variant with the most approvals is selected.</p>${person(r.creator,'<span class="small soft">Creator</span>')}${a.others.map(k=>person(k,`<span class="an-chip ${r.approvals[k]?.length?'good':''}">${r.approvals[k]?.length?'Approved':'Waiting'}</span>`)).join('')}${a.others.length?'':'<p class="small mid">Add people to this workspace so someone can review.</p>'}</div>
     <div class="card col"><h2>Decisions</h2>${FIELDS.map(([k,label])=>editor?`<label class="f">${label}<input data-change="dsDecide" data-pid="${id}" data-key="${k}" id="ds-${k}" maxlength="200" value="${esc(r.decisions[k]||'')}" placeholder="Not decided yet"></label>`:`<div><div class="small soft">${label}</div><b class="small">${esc(r.decisions[k]||'Not decided yet')}</b></div>`).join('')}</div>
     <div class="card col"><h2>Comments</h2>${r.comments.map(c=>`<div class="row" style="align-items:flex-start">${ava(who(c.by).name)}<div><p class="small"><b>${esc(who(c.by).name)}</b> <span class="soft">${esc(who(c.by).role)} · ${new Date(+c.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></p><p class="small">${esc(c.text)}</p></div></div>`).join('')||'<p class="small soft">No comments yet.</p>'}
       <form data-form="dsComment" data-pid="${id}" class="row"><input name="text" id="ds-comment" maxlength="1000" aria-label="Write a comment" placeholder="Write a comment" style="flex:1;min-width:0"><button class="btn sm">Post</button></form></div>
@@ -986,13 +1067,17 @@ const roleList=()=>({...ROLES,...S.customRoles});
 const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','The list of problems and their details'],['analytics','Analytics','The KPIs each team set up, with their data'],['studio','Studio','Fixes and designs'],['workspace','Workspace','Review and approve designs'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams and goals','Seats, goals and team context'],['roles','Roles and access','Roles and who can do what']];
 const FEATURE_GROUPS=[['Home',[['sales','See sales numbers',1],['comments','See customer comments']]],['Problems',[['resolve','Mark a problem as resolved'],['assign','Assign a problem to a teammate'],['impact','See the sales impact in dollars',1]]],['Studio',[['design','Create fixes and designs'],['export','Export designs'],['publish','Publish changes']]],['Data',[['connect','Connect data sources'],['docs','Upload documents']]],['Admin',[['invite','Invite people'],['seats','Change seats'],['edit','Edit roles']]]];
 const FEATURES=FEATURE_GROUPS.flatMap(g=>g[1]);
+const STUDIO_ROLES=['Admin','Designer','Engineer'];
 function access(role){
   const admin=role==='Admin', none=['people','teams','roles'];
   if(role==='Designer') none.push('connect'); if(role==='Viewer') none.push('tasks');
   const base={pages:Object.fromEntries(PAGES.map(p=>[p[0],admin?'edit':none.includes(p[0])?'none':role==='Viewer'?'view':'edit'])),
     features:Object.fromEntries(FEATURES.map(f=>[f[0],admin||['comments','design','export','docs','assign','resolve'].includes(f[0])])),scope:admin?'all':'own'};
   const saved=(!admin&&S.access[role])||{};
-  return {pages:{...base.pages,...saved.pages},features:{...base.features,...saved.features},scope:saved.scope||base.scope};
+  const pages={...base.pages,...saved.pages};
+  if(!STUDIO_ROLES.includes(role)) pages.studio='none';
+  if(pages.workspace==='none') pages.workspace='view';
+  return {pages,features:{...base.features,...saved.features},scope:saved.scope||base.scope};
 }
 const myRole=()=>S.preview||(S.role==='admin'?'Admin':TEAM[S.role].r);
 const can=page=>page==='settings'?['connect','people','teams','roles'].some(can):access(myRole()).pages[page]!=='none';
@@ -1233,7 +1318,7 @@ function roleView(r){
   if(!roleList()[r]) return rolesView();
   const a=access(r), locked=r==='Admin', tab=S.roleTab||'Pages';
   const body=tab==='Pages'?`<div class="row wrap"><b class="small">Data this role can see</b>${[['own','Own teams only'],['all','All teams']].map(o=>`<button class="chip ${a.scope===o[0]?'on':''}" aria-pressed="${a.scope===o[0]}" data-act="scope" data-arg="${esc(r)}|${o[0]}" ${locked?'disabled':''}>${o[1]}</button>`).join('')}</div>
-      <div style="overflow-x:auto"><table><tr><th>Page</th><th>What it has</th><th>Access</th></tr>${PAGES.map(p=>`<tr><td><b>${p[1]}</b></td><td class="mid">${p[2]}</td><td>${levels(a.pages[p[0]],`data-set="role" data-role="${esc(r)}" data-page="${p[0]}" aria-label="${p[1]} access"`,locked)}</td></tr>`).join('')}</table></div>`
+      <div style="overflow-x:auto"><table><tr><th>Page</th><th>What it has</th><th>Access</th></tr>${PAGES.map(p=>`<tr><td><b>${p[1]}</b></td><td class="mid">${p[2]}</td><td>${levels(a.pages[p[0]],`data-set="role" data-role="${esc(r)}" data-page="${p[0]}" aria-label="${p[1]} access"`,locked||(p[0]==='studio'&&!STUDIO_ROLES.includes(r)))}</td></tr>`).join('')}</table></div>`
     :tab==='Features'?`<div class="two">${FEATURE_GROUPS.map(g=>`<div class="group"><span class="small soft">${g[0]}</span>${g[1].map(f=>`<div class="line"><span class="grow">${f[1]}</span>${f[2]?pill('Sensitive'):''}<button class="sw" role="switch" aria-checked="${a.features[f[0]]}" aria-label="${f[1]}" data-act="toggle" data-arg="${esc(r)}|${f[0]}" ${locked?'disabled':''}></button></div>`).join('')}</div>`).join('')}</div>`
     :`<div>${S.people.map((p,i)=>[p,i]).filter(x=>x[0].role===r).map(([p,i])=>`<button class="line" data-act="nav" data-arg="settings/person/${i}">${ava(p.name)}<span class="grow"><b>${esc(p.name)}</b></span><span class="small soft">${esc(S.teams[p.team].name)} ›</span></button>`).join('')||'<p class="mid">No one has this role yet.</p>'}</div>`;
   return crumbs(['Roles and access','settings/roles'],[r])+head(esc(r),locked?'Admin always has full access, so this is locked.':'Changes save as you make them.',(locked?'':btn('Preview as '+esc(r),'preview',esc(r),'alt'))+btn('Save','saveRole'))+
@@ -1966,8 +2051,11 @@ const ownQuotes=()=>`<div class="card col"><h2>What customers say</h2>${(S.findi
 const ownEng=(id,n)=>{const t=TECH[id][n]||TECH[id][0],list=(a,c)=>a.map(x=>`<div class="row"><span class="up">${c}</span><span>${x}</span></div>`).join('');
   return `<div class="card col"><h2>Where to change</h2><p>${t.where}</p></div><div class="card col"><h2>What to change</h2>${list(t.changes,'•')}<p class="small soft">A starting point to review. kae.do never edits or deploys your site.</p></div><div class="card col"><h2>How to check it works</h2><ol class="steps">${t.checks.map(c=>`<li>${c}</li>`).join('')}</ol></div>`};
 root.addEventListener('change',e=>{if(e.target.dataset.change==='own')addOwn(e.target.files)});
+root.addEventListener('input',e=>{const k=e.target.dataset.ws;if(!k)return;S.wsm[k]=e.target.value;const b=document.getElementById('ws-create');if(b)b.disabled=!(S.wsm.title.trim()&&chosenPeople().length>1)});
 root.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;
-  if(c==='dsZoom'){dsState().zoom=+t.value;render()}
+  if(c==='wsSel'){S.wsm.sel=t.value;rePop(saveBox)}
+  else if(c==='wsTeam'){const i=+t.value;S.wsm.teams=t.checked?[...S.wsm.teams,i]:S.wsm.teams.filter(x=>x!==i);S.wsm.gone=S.wsm.gone.filter(id=>activePeople().find(p=>idOf(p)===id)?.team!==i);rePop(createBox)}
+  else if(c==='dsZoom'){dsState().zoom=+t.value;render()}
   else if(c==='dsFont')dsEdit((list,i)=>list[i].style.font=t.value);
   else if(c==='dsDecide'){const r=S.reviews[t.dataset.pid];r.decisions[t.dataset.key]=t.value.trim();save();if(shared())send({op:'decide',pid:t.dataset.pid,key:t.dataset.key,text:t.value.trim()})}
 });
@@ -2044,12 +2132,11 @@ const ACT={
   dsVar:k=>{dsState().v=+k;render()},
   dsAdd:()=>dsEdit((list,i)=>{const n=1+Math.max(...list.map(x=>+x.id.slice(1)));list.push({id:'v'+n,by:meId(),style:{...list[i].style}});dsState().v=list.length-1}),
   dsOpen:a=>{const [pid,k]=a.split('|');dsState().v=+k;dsState().after=true;go('studio/'+pid);window.scrollTo(0,0)},
-  dsSave:()=>{const p=P(S.studio);if(!p||!canDesign())return;const old=reviewOf(p), variants=JSON.parse(JSON.stringify(variantsOf(p)));
-    const approvals={};Object.entries(old?.approvals||{}).forEach(([k,ids])=>approvals[k]=ids.filter(id=>JSON.stringify(old.variants.find(v=>v.id===id)?.style)===JSON.stringify(variants.find(v=>v.id===id)?.style)));
-    const decisions=old?.decisions||{who:p.users||'',for:p.kpi,run:'',keep:p.goal?p.kpi+' reaches '+p.goal:'',stop:''};
-    (S.reviews=S.reviews||{})[p.id]={title:p.t,creator:old?.creator||meId(),variants,approvals,decisions,comments:old?.comments||[]};
-    delete (S.drafts||{})[p.id+p.t];if(shared())send({op:'review',pid:p.id,title:p.t,variants,decisions});
-    toast('Saved. Your team can review it in Workspace.');go('workspace/'+p.id);window.scrollTo(0,0)},
+  dsSave:()=>{if(!P(S.studio)||!canDesign())return;S.wsm={sel:reviewOf(P(S.studio))?.group};rePop(saveBox)},
+  wsNew:back=>{const mine=activePeople().find(p=>idOf(p)===meId());S.wsm={...S.wsm,back,teams:mine?[mine.team]:[],gone:[],title:'',bio:''};rePop(createBox)},
+  wsDrop:id=>{S.wsm.gone.push(id);rePop(createBox)},
+  wsPeek:a=>{const [pid,k]=a.split('|'),r=S.reviews[pid];pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Design"><div class="row between"><h2>Variant ${+k+1}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${dsBoard(isGift(r.title)?'gift':'rows',pid,r.variants[+k].style,{after:true,phone:true})}</div></div>`)},
+  wsCopy:pid=>{const t=ticketOf(pid,S.reviews[pid]);navigator.clipboard?.writeText(t).then(()=>toast('Ticket prompt copied'),()=>toast('Copy is blocked in this browser'))},
   dsApprove:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid],me=meId(),had=(r.approvals[me]||[]).includes(vid);if(me===r.creator)return;
     r.approvals[me]=had?r.approvals[me].filter(x=>x!==vid):[...(r.approvals[me]||[]),vid];render();if(shared())send({op:'approve',pid,variant:vid,on:!had})},
   refresh:()=>{touch();toast('Refreshed (simulated). No new data found.');render()},
@@ -2115,6 +2202,11 @@ Object.assign(ACT,{
 const today=()=>new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});
 const fileKind=n=>({pdf:'PDF',doc:'Word',docx:'Word',xls:'Excel',xlsx:'Excel',csv:'Excel'}[n.split('.').pop().toLowerCase()]||'File');
 const SETFORMS={
+  wsSave:()=>saveDesign(S.wsm.sel),
+  wsCreate:()=>{const m=S.wsm, members=chosenPeople().map(idOf), name=m.title.trim(); if(!name||members.length<2||myRole()!=='Admin')return;
+    const g={id:'g'+Date.now(),name,bio:m.bio.trim(),members,by:meId()};(S.groups=S.groups||[]).push(g);
+    if(shared())send({op:'group',id:g.id,name:g.name,bio:g.bio,members});
+    m.sel=g.id;if(m.back==='save')return rePop(saveBox);modal=null;render();toast('Workspace created')},
   invite:()=>{const box=root.querySelector('.modal textarea'),done=()=>{modal=null;render();toast('Invite copied. Paste it into an email or chat.')};
     const byHand=()=>{box.focus();box.select();if(document.execCommand('copy'))done();else toast('Press Command and C to copy the selected text')};
     navigator.clipboard?navigator.clipboard.writeText(box.value).then(done,byHand):byHand()},
@@ -2251,7 +2343,7 @@ function apply(v,force){
   S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:clean(m.title||''),role:m.role,team:S.teams[m.team]?m.team:0,status:'Active'}))
     .concat(Object.entries(d.invites||{}).map(([email,x])=>({name:clean(x.name),email:clean(email),title:clean(x.title||''),role:x.role,team:S.teams[x.team]?x.team:0,status:'Invited'})));
   Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,notes:clean(d.notes),
-    reviews:clean(d.reviews||{}),tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});
+    reviews:clean(d.reviews||{}),groups:clean(d.groups||[]),tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});
   if(!typing()&&!modal) render(); else save();
   pushSettings();
 }

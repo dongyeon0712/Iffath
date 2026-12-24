@@ -222,7 +222,12 @@ def view(db, user):
                 "title": m.get("title", "")}
                for e, m in db["members"].items() if m["company"] == cid]
     company = db["companies"][cid]
-    return {"version": company["version"], "user": about_member(db, user["email"]), "members": members, "data": company["ws"]}
+    ws = company["ws"]
+    if user["role"] != "Admin":  # people see the workspaces they were added to, and the designs in them
+        mine = [g for g in ws.get("groups", []) if user["email"] in g["members"]]
+        ids = {g["id"] for g in mine}
+        ws = {**ws, "groups": mine, "reviews": {k: r for k, r in ws.get("reviews", {}).items() if r.get("group") in ids}}
+    return {"version": company["version"], "user": about_member(db, user["email"]), "members": members, "data": ws}
 
 
 def change(db, user, body):
@@ -246,6 +251,51 @@ def change(db, user, body):
                             "due": str(body.get("due", ""))[:10], "note": ws["notes"].get(pid, ""), "status": "todo"})
     elif op == "status" and task and (admin or task["who"] == user["email"]) and body.get("status") in ("todo", "doing", "done"):
         task["status"] = body["status"]
+    elif op == "group" and admin and re.fullmatch(r"g\d{1,16}", str(body.get("id"))) and isinstance(body.get("members"), list):
+        groups = ws.setdefault("groups", [])
+        members = [str(e) for e in body["members"][:50] if colleague(e)]
+        name = str(body.get("name", "")).strip()[:60]
+        if not name or not members or len(groups) >= 30 or any(g["id"] == body["id"] for g in groups):
+            return "That workspace cannot be created."
+        groups.append({"id": body["id"], "name": name, "bio": str(body.get("bio", "")).strip()[:300],
+                       "members": list(dict.fromkeys(members + [user["email"]])), "by": user["email"]})
+    elif op in ("review", "decide", "approve", "comment"):
+        # designs saved from Studio, and what the team says about them
+        reviews = ws.setdefault("reviews", {})
+        r, me = reviews.get(pid), user["email"]
+        member_of = lambda gid: any(g["id"] == gid and me in g["members"] for g in ws.get("groups", []))
+        if r and not admin and not member_of(r.get("group")):
+            return "You are not in this workspace."
+        if op == "review" and user["role"] in ("Admin", "Designer", "Engineer") and pid:
+            gid = str(body.get("group"))
+            if not any(g["id"] == gid for g in ws.get("groups", [])) or not (admin or member_of(gid)):
+                return "Choose a workspace you belong to."
+            variants = []
+            for v in body.get("variants")[:6] if isinstance(body.get("variants"), list) else []:
+                if isinstance(v, dict) and isinstance(v.get("style"), dict) and re.fullmatch(r"v\d{1,3}", str(v.get("id"))):
+                    style = {str(k)[:12]: x if isinstance(x, bool) else str(x)[:20] for k, x in list(v["style"].items())[:8]}
+                    variants.append({"id": v["id"], "by": str(v.get("by", me))[:200], "style": style})
+            if not variants:
+                return "There is no design to save."
+            title = str(body.get("title", ""))[:200]
+            old = r if r and r["title"] == title else None
+            before = {v["id"]: v["style"] for v in old["variants"]} if old else {}
+            same = {v["id"] for v in variants if before.get(v["id"]) == v["style"]}  # a changed design needs approving again
+            decisions = old["decisions"] if old else {str(k)[:8]: str(x)[:200] for k, x in list((body.get("decisions") or {}).items())[:8]}
+            reviews[pid] = {"title": title, "creator": old["creator"] if old else me, "variants": variants,
+                            "group": gid, "at": int(time.time() * 1000),
+                            "sev": str(body.get("sev", ""))[:20], "where": str(body.get("where", ""))[:120],
+                            "approvals": {k: [i for i in ids if i in same] for k, ids in old["approvals"].items()} if old else {},
+                            "decisions": decisions, "comments": old["comments"] if old else []}
+        elif op == "decide" and r and not viewer and (admin or me == r["creator"]) and body.get("key") in ("who", "for", "run", "keep", "stop"):
+            r["decisions"][body["key"]] = str(body.get("text", ""))[:200]
+        elif op == "approve" and r and member_of(r.get("group")) and me != r["creator"] and any(v["id"] == body.get("variant") for v in r["variants"]):
+            ids = [i for i in r["approvals"].get(me, []) if i != body["variant"]]
+            r["approvals"][me] = ids + ([body["variant"]] if body.get("on") else [])
+        elif op == "comment" and r and str(body.get("text", "")).strip():
+            r["comments"] = (r["comments"] + [{"by": me, "text": str(body["text"]).strip()[:1000], "at": int(time.time() * 1000)}])[-100:]
+        else:
+            return "You cannot make that change."
     elif op == "settings" and admin and isinstance(body.get("settings"), dict):
         # goals, teams and roles. Refused if a colleague saved since this person last loaded them
         if body.get("base") != ws.get("settingsVersion", 0):
