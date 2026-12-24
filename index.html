@@ -1034,6 +1034,8 @@ function csvRows(text){
   row.push(cell);rows.push(row);
   return rows.filter(r=>r.some(x=>x.trim()));
 }
+// a KPI list has names, targets and teams; data exports do not
+const isKpiList=text=>{const h=(csvRows(text.slice(0,2000).replace(/^\ufeff/,''))[0]||[]).map(x=>x.trim().toLowerCase());return (h.includes('name')||h.includes('kpi'))&&h.includes('team')&&h.includes('target')};
 function importKpis(text,here){
   const [head,...rows]=csvRows(text.replace(/^\ufeff/,''));
   const col=name=>(head||[]).findIndex(h=>h.trim().toLowerCase()===name), name=col('name')>=0?col('name'):col('kpi');
@@ -1042,11 +1044,11 @@ function importKpis(text,here){
   rows.forEach(r=>{
     const get=n=>(r[col(n)]||'').trim().slice(0,120), title=(r[name]||'').trim().slice(0,120), type=get('type').toLowerCase();
     if(!title) return;
-    if(type==='north star'){S.north={name:title,now:get('now'),target:get('target'),by:get('by when'),owner:get('owner')};added++;return}
+    if(type==='north star'){S.north={name:title,now:get('now'),target:get('target'),by:get('by when'),owner:get('owner'),source:'your KPI file',at:Date.now()};added++;return}
     const team=get('team')?S.teams.find(t=>t.name.toLowerCase()===get('team').toLowerCase()):S.teams[here];
     if(!team){missing.add(get('team')||'no team named');return}
     const kind=['KPI','Metric','Guardrail'].find(k=>k.toLowerCase()===type)||'KPI';
-    const item={kind,name:title,now:get('now'),target:get('target'),owner:get('owner'),source:'your KPI file'};
+    const item={kind,name:title,now:get('now'),target:get('target'),owner:get('owner'),source:'your KPI file',at:Date.now()};
     const at=team.kpis.findIndex(k=>k.name.toLowerCase()===title.toLowerCase());
     if(at>=0) team.kpis[at]=item; else team.kpis.push(item);
     added++;
@@ -1151,7 +1153,9 @@ function anData(name){
   return d;
 }
 function anItem(k){
-  const d=anData(k.name), sales=access(myRole()).features.sales, typed=!d.value&&k.now&&!/no data/i.test(k.now);
+  // numbers from an uploaded KPI file replace the sample ones, and anything from an older analysis
+  const fromFile=k.source==='your KPI file'&&k.now&&(S.mode==='demo'||k.at>(S.updated||0));
+  const d=fromFile?{value:'',before:'',source:'',series:null,labels:null,note:''}:anData(k.name), sales=access(myRole()).features.sales, typed=!d.value&&k.now&&!/no data/i.test(k.now);
   const value=d.value||(typed?esc(k.now):''), hide=!sales&&anMoney(k.name,value+(k.target||''));
   return {...k,...d,source:d.source||k.source||'',value,hide,typed,series:hide?null:d.series};
 }
@@ -1192,7 +1196,7 @@ const anTeams=()=>S.teams.map((t,i)=>[t,i]).filter(x=>access(myRole()).scope==='
 function anItems(i){
   if(i>=0) return (S.teams[i].kpis||[]).filter(k=>k.name).map(anItem);
   // overview: the North Star and each team's KPIs, once each
-  const list=[...(S.north?.name?[{kind:'KPI',name:S.north.name,now:S.north.now,target:S.north.target}]:[]),...anTeams().flatMap(x=>(x[0].kpis||[]).filter(k=>k.kind==='KPI'&&k.name))];
+  const list=[...(S.north?.name?[{kind:'KPI',name:S.north.name,now:S.north.now,target:S.north.target,source:S.north.source,at:S.north.at}]:[]),...anTeams().flatMap(x=>(x[0].kpis||[]).filter(k=>k.kind==='KPI'&&k.name))];
   return list.filter((k,n)=>list.findIndex(o=>anWords(o.name)===anWords(k.name))===n).map(anItem);
 }
 // ----- marketing: customer voice (Instagram, YouTube and the app stores) -----
@@ -1393,7 +1397,8 @@ V.analytics=sub=>{
   seedGoals();
   const teams=anTeams(), asked=sub===undefined||sub===''?-1:+sub, i=teams.some(x=>x[1]===asked)?asked:-1, items=anItems(i), demoData=S.mode==='demo';
   const perf=S.findings?.performance;
-  const when=demoData?'Sample data, Sep 23 to Dec 21, 2026.':S.findings?'From your files and connected tools.':'No data yet. Run an analysis in Data sources to fill this in.';
+  const fileData=items.some(x=>x.source==='your KPI file');
+  const when=demoData?'Sample data, Sep 23 to Dec 21, 2026.'+(fileData?' Uploaded KPIs show your numbers.':''):fileData&&!S.findings?'From your KPI file.':S.findings?'From your files and connected tools.':'No data yet. Run an analysis in Data sources to fill this in.';
   const download=`<details class="menu"><summary class="btn alt">↓ Download</summary><div>${[['all','Everything'],['-1','Overview'],...teams.map(x=>[x[1],x[0].name])].map(o=>`<button data-act="anDownload" data-arg="${o[0]}">${esc(o[1])}<span aria-hidden="true">↓</span></button>`).join('')}</div></details>`;
   const range=!demoData&&perf?`<label class="row small">Date range <select style="width:auto" data-change="anRange">${[3,6,12].map(n=>`<option value="${n}" ${+(S.anRange||3)===n?'selected':''}>Last ${n} months</option>`).join('')}</select></label>`:'<span></span>';
   const compare=items.some(x=>x.before)?`<label class="row small" style="gap:8px"><button class="sw" role="switch" aria-checked="${S.anCompare!==false}" aria-label="Compare with the period before" data-act="anCompare"></button>Compare with the period before</label>`:'';
@@ -1667,6 +1672,7 @@ function addOwn(input){
   if(no) toast(no+' file(s) skipped. Use CSV, PDF, Word, text, images or video. Save Excel files as CSV.');
   if(FILES.length>80) toast('Only the first 80 files are read. Remove the ones that matter least.');
   keepFiles(); render();
+  if(isAdmin()) ok.filter(f=>/\.csv$/i.test(f.name)&&f.size<=200000).forEach(f=>f.text().then(t=>{if(isKpiList(t)){seedGoals();importKpis(t,-1)}}));
 }
 const b64=blob=>new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=bad;r.readAsDataURL(blob)});
 // Claude cannot watch video, so send up to 10 still frames from each recording
