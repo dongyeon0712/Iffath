@@ -365,6 +365,10 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .ds-ticket{max-width:520px}.ds-ticket summary{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer}.ds-ticket pre{white-space:pre-wrap;margin-top:12px}
 @media(max-width:600px){.ds-iter{flex-direction:column}.ds-iter .ds-thumb{width:100%}.ds-facts{grid-template-columns:1fr}}
 .opt.best:not(.on){border:1px solid var(--line);background:var(--side,#fff);box-shadow:none}
+.ds-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.ds-tabs button{flex:1;min-width:180px;text-align:left;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:10px;background:none;padding:10px 12px;font:inherit;font-size:13px;cursor:pointer;color:inherit}
+.ds-tabs button span{color:var(--mid);font-size:12px}
+.ds-tabs button.on{border:2px solid var(--blue);background:#eff4ff;padding:9px 11px}
 </style>
 </head>
 <body>
@@ -1004,7 +1008,9 @@ V.studio=id=>{
   const p=P(id)||P(S.studio)||PROBLEMS[0]; id=p.id; S.studio=id;
   const st=dsState(), list=variantsOf(p), i=Math.min(st.v,list.length-1), v=list[i], s=v.style, kind=isGift(p.t)?'gift':'rows', edit=canDesign();
   const saved=reviewOf(p), unsaved=!saved||!!(S.drafts||{})[id+p.t]||(saved.variants[0].style.sols||'0')!==solKey(id);
-  const sols=solsOf(id), mine=solKey(id).split(',').map(Number).filter(i=>sols[i]), n=mine[0]??0, T=real()?TECH[id][n]||TECH[id][0]:TECH[id];
+  const sols=solsOf(id), mine=solKey(id).split(',').map(Number).filter(i=>sols[i]), n=mine[0]??0,
+    seen=(st.view||{})[id], view=mine.length<2?n:seen==='all'?'all':mine.includes(seen)?seen:n,
+    letter=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i], order=[...mine,'all'], at=order.indexOf(view), T=real()?TECH[id][n]||TECH[id][0]:TECH[id];
   const eng=real()?mine.map(i=>`<b>${esc(sols[i].t)}</b>${ownEng(id,i)}`).join(''):T?`<div class="card col"><h2>Where to change</h2><dl class="kv"><dt>Page</dt><dd>${T.page}</dd><dt>Element</dt><dd>${T.el}</dd><dt>What we found</dt><dd>${T.found}</dd></dl></div>`:'';
   const prompt=`${mine.map(i=>sols[i].t).join(' + ')||p.t}. Problem: ${p.sum} Keep checkout logic unchanged. Add a tracking event so the result can be measured.`;
   const swatches=(key,label)=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${label}</span><div class="row">${DS[key].map(([c,name])=>`<button type="button" class="ds-sw ${s[key]===c?'on':''}" style="background:${c}" aria-label="${label}: ${name}" title="${name}" aria-pressed="${s[key]===c}" ${edit?'':'disabled'} data-act="dsSet" data-arg="${key}|${c}">${s[key]===c?`<span style="color:${onColor(c)}">✓</span>`:''}</button>`).join('')}</div></div>`;
@@ -1013,13 +1019,18 @@ V.studio=id=>{
   return `<header><div class="grow"><p class="small soft">Studio</p><h1>${p.t}</h1><p class="row wrap small">${p.sev?pill(esc(p.sev),p.sev==='High'?'#e5484d':''):''}<span class="mid">Impacts</span><span class="an-chip">${p.kpi}${p.now?' · '+p.now+' → '+p.goal:''}</span></p></div>
     ${btn('See the problem','nav','problem/'+id,'alt')}<button class="btn" data-act="dsSave" ${edit&&unsaved?'':'disabled'}>${unsaved?'Save to workspace':'Saved to workspace'}</button></header>
   <div class="seg" role="group" aria-label="Problem">${PROBLEMS.map(x=>`<button class="${x.id===id?'on':''}" data-act="studio" data-arg="${x.id}">${x.t}</button>`).join('')}</div>
-  <p class="row wrap small"><span class="mid">${mine.length>1?mine.length+' solutions':'Solution'}</span>${mine.map(i=>`<span class="an-chip">${esc(sols[i].t)}</span>`).join('')}<a href="#problem/${id}">Change</a></p>
+  <section class="card col ds-sols" aria-label="Solutions">
+    <div class="row between wrap"><span class="small soft">${mine.length>1?'Your '+mine.length+' picked solutions':'Your picked solution'}</span><a class="small" href="#problem/${id}">Change picks</a></div>
+    ${mine.length>1?`<div class="ds-tabs" role="group" aria-label="Choose which solution to see">${order.map(i=>`<button type="button" class="${i===view?'on':''}" aria-pressed="${i===view}" data-act="dsSol" data-arg="${id}|${i}">${i==='all'?'<b>All together</b><span>Every pick in one design</span>':`<b>${letter(i)}</b><span>${esc(sols[i].t)}</span>`}</button>`).join('')}</div>`:''}
+    <div class="row between wrap"><p role="status"><span class="small soft">Now showing${view==='all'?'':' '+letter(view)}</span><br><b>${view==='all'?'All '+mine.length+' solutions together':esc(sols[view].t)}</b></p>
+      ${mine.length>1?`<span class="row"><button type="button" class="btn alt sm" data-act="dsSol" data-arg="${id}|${order[(at+order.length-1)%order.length]}">← Previous</button><span class="small soft">${at+1} of ${order.length}</span><button type="button" class="btn alt sm" data-act="dsSol" data-arg="${id}|${order[(at+1)%order.length]}">Next →</button></span>`:''}</div>
+    ${kind==='gift'&&mine.length>1?'<p class="small soft">The Gift pages screen is the same for every solution.</p>':''}</section>
   <div class="row wrap between"><div class="row wrap" role="group" aria-label="Variants">${list.map((x,k)=>`<button class="chip ${k===i?'on':''}" aria-pressed="${k===i}" data-act="dsVar" data-arg="${k}">Variant ${k+1}</button>`).join('')}</div>
     <span class="row">${saved&&can('workspace')?btn('Open review','nav','workspace/'+id,'alt sm'):''}<button class="btn alt sm" data-act="dsAdd" ${edit&&list.length<6?'':'disabled'}>Add variant</button></span></div>
   <div class="ds-studio"><div class="card col ds-canvas"><div class="row wrap between">${dsSeg('Screen','phone',st.phone?'1':'0',[['0','Desktop'],['1','Phone']])}
       <label class="small row">Zoom <select data-change="dsZoom" class="level">${[75,100,125].map(z=>`<option value="${z}" ${st.zoom===z?'selected':''}>${z}%</option>`).join('')}</select></label>
       ${dsSeg('Version','after',st.after?'1':'0',[['0','Before'],['1','After']])}</div>
-    <div class="ds-scroll"><div style="zoom:${st.zoom/100}">${dsBoard(kind,id,st.after?s:dsStyle,{after:st.after,phone:st.phone})}</div></div></div>
+    <div class="ds-scroll"><div style="zoom:${st.zoom/100}">${dsBoard(kind,id,st.after?{...s,sols:view==='all'?s.sols:String(view)}:dsStyle,{after:st.after,phone:st.phone})}</div></div></div>
   <div class="col">${persona}
     <div class="card col"><div class="row between"><h2>Design system</h2><span class="small soft">Variant ${i+1}</span></div>${swatches('btn','Button color')}${swatches('card','Card color')}${group('corners','Corners')}${group('spacing','Spacing')}
       <label class="f">Text<select data-change="dsFont" ${edit?'':'disabled'}>${DS.font.map(f=>`<option value="${f[0]}" ${s.font===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>
@@ -2147,6 +2158,7 @@ const ACT={
   addPerson:()=>{}, rmPerson:()=>{},
   dsSet:a=>{const [k,v]=a.split('|');if(k==='phone'||k==='after'){dsState()[k]=v==='1';return render()}dsEdit((list,i)=>list[i].style[k]=v)},
   dsVar:k=>{dsState().v=+k;render()},
+  dsSol:a=>{const [id,i]=a.split('|'),st=dsState();(st.view=st.view||{})[id]=i==='all'?'all':+i;st.after=true;render();root.querySelector(`.ds-tabs [data-arg="${a}"]`)?.focus({preventScroll:true})},
   dsAdd:()=>dsEdit((list,i)=>{const n=1+Math.max(...list.map(x=>+x.id.slice(1)));list.push({id:'v'+n,by:meId(),style:{...list[i].style}});dsState().v=list.length-1}),
   dsOpen:a=>{const [pid,k]=a.split('|');dsState().v=+k;dsState().after=true;go('studio/'+pid);window.scrollTo(0,0)},
   dsSave:()=>{if(!P(S.studio)||!canDesign())return;S.wsm={sel:reviewOf(P(S.studio))?.group};rePop(saveBox)},
@@ -2359,7 +2371,7 @@ function apply(v,force){
   SESSION.user=v.user;localStorage.setItem(SKEY,JSON.stringify(SESSION));
   S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:clean(m.title||''),role:m.role,team:S.teams[m.team]?m.team:0,status:'Active'}))
     .concat(Object.entries(d.invites||{}).map(([email,x])=>({name:clean(x.name),email:clean(email),title:clean(x.title||''),role:x.role,team:S.teams[x.team]?x.team:0,status:'Invited'})));
-  Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,picks:d.picks||{},notes:clean(d.notes),
+  Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,picks:d.picks||S.picks||{},notes:clean(d.notes),
     reviews:clean(d.reviews||{}),groups:clean(d.groups||[]),tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});
   if(!typing()&&!modal) render(); else save();
   pushSettings();
