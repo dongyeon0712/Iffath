@@ -191,7 +191,7 @@ td select{width:auto}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .opts .opt{flex-direction:column;gap:10px}
 @media(max-width:900px){.opts{grid-template-columns:1fr}}
-button.btn[data-act="bell"][data-act]{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;background:none}
+.bell-wrap{position:relative;display:inline-flex}button.btn[data-act="bell"][data-act]{position:relative;display:inline-grid;place-items:center;width:34px;min-height:30px;padding:0}
 [data-act="bell"] svg{width:16px;height:16px;color:var(--soft)}
 .badge{position:absolute;top:0;right:0;min-width:13px;height:13px;padding:0 3px;border-radius:999px;background:#e5484d;color:#fff;font-size:8.5px;font-weight:700;line-height:13px;text-align:center}
 .notes{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,100%);max-height:420px;overflow:auto;z-index:20;box-shadow:0 12px 32px rgba(16,24,40,.16);text-align:left}
@@ -219,9 +219,7 @@ button.btn[data-act="bell"][data-act]{position:relative;display:inline-grid;plac
 .panel .src:first-child{border-top:0}
 .srcdrop{display:flex;flex-wrap:wrap;align-items:center;gap:12px;text-align:left;padding:16px}
 .task{cursor:grab}.lane{min-height:220px;align-self:stretch;border-radius:12px}.lane.over{outline:2px dashed var(--blue);outline-offset:4px;background:#eff6ff}
-.logo [data-act="bell"]{margin-left:auto}
-.logo .notes{position:fixed;left:200px;top:14px;right:auto;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 28px);color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;font-size:14px;font-weight:400;letter-spacing:0}
-@media(max-width:780px){.logo .notes{left:12px;top:64px;max-height:70vh}}
+.bell-wrap .notes{width:min(340px,calc(100vw - 24px))}@media(max-width:780px){.bell-wrap .notes{position:fixed;left:12px;right:12px;top:64px;width:auto;max-height:70vh}}
 .ob-split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:100vh;background:#fff}
 .ob-side{background:var(--blue);color:#fff;padding:40px 56px;display:flex;flex-direction:column;gap:44px}
 .ob-side h2{font-size:36px;line-height:1.1;color:#fff;margin-bottom:12px}.ob-side p{color:#f3f4f6;font-size:16px}
@@ -349,6 +347,7 @@ form.modal{max-height:90vh;overflow:auto}
 .ds-seg{display:inline-flex;background:#f3f4f6;border-radius:99px;padding:3px;gap:2px}.ds-seg button{border:0;background:none;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;font-weight:600;color:#4a5565;cursor:pointer}
 .ds-seg button.on{background:var(--blue);color:#fff}
 .ds-sw{width:28px;height:28px;border-radius:99px;border:1px solid #d0d5dd;cursor:pointer;display:grid;place-items:center;font-weight:700}.ds-sw.on{outline:2px solid var(--blue);outline-offset:2px}
+.upd-strip{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px;color:#374151}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
 .ds-think i{width:7px;height:7px;border-radius:50%;background:#6b7280;animation:ds-dot 1.2s infinite}.ds-think i:nth-child(2){animation-delay:.15s}.ds-think i:nth-child(3){animation-delay:.3s}
@@ -678,7 +677,7 @@ function navList(on,count){
 }
 const shell=(on,body)=>{
   const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?openProblems().length:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
-  return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="klogo" aria-hidden="true">k</span><span class="mark">kae.do</span>${bell()}</div>
+  return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="klogo" aria-hidden="true">k</span><span class="mark">kae.do</span></div>
   ${navList(on,count)}
   ${S.mode==='demo'?`<div style="margin-top:auto;padding:0 0 10px"><label class="f">Viewing as<select data-change="role">${[['admin',(S.mode==='demo'?'Jonah':esc(S.people[0]?.name||'You'))+' · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`:''}
   ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(myself().name)}</span><span class="grow">${shared()?`<button type="button" class="me-name" data-act="askName" title="Change your name" aria-label="Change your name, ${esc(myself().name)}"><b>${esc(myself().name)}</b></button>`:`<b>${esc(myself().name)}</b>`}<br><span class="small soft">${esc(myself().role)}</span></span>
@@ -705,7 +704,7 @@ const logoMark=cls=>{const [src,next]=logoSources();
   return `<span class="logo-mark ${cls}" aria-hidden="true">${esc((S.company||(S.mode==='demo'?'Hearth':'?'))[0].toUpperCase())}${src?`<img data-logo data-next="${next||''}" src="${src}" alt="" referrerpolicy="no-referrer">`:''}</span>`};
 const greeting=()=>{const h=new Date().getHours();return h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening'};
 const myFirst=()=>String((S.mode==='demo'?(S.role==='admin'?'Jonah':TEAM[S.role]?.n):myself().name)||'').split(' ')[0];
-const homeHead=(sub,right='')=>`<header class="home-head">${logoMark('big')}<div class="grow"><h1>${greeting()}${myFirst()?', '+esc(myFirst()):''}</h1><p class="soft">${sub}</p></div>${right}</header>`;
+const homeHead=(sub,right='')=>`<header class="home-head">${logoMark('big')}<div class="grow"><h1>${greeting()}${myFirst()?', '+esc(myFirst()):''}</h1><p class="soft">${sub}</p></div><div class="row">${right}<span class="bell-wrap">${bell()}</span></div></header>`;
 
 // long findings are cut to the essentials; the problem page has the detail
 const shortName=v=>String(v||'').split(/[;(]/)[0].trim();
@@ -813,7 +812,7 @@ const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
   // the two small cards share a row only when they sit next to each other
   const span=(k,i)=>half(k)&&(half(shown[i-1]||'')||half(shown[i+1]||''))?(k==='say'?'s3':'s2'):'s5';
   return homeHead(S.mode==='demo'?'Hearth and Co. · invented data pack · through Dec 21, 2026':esc(S.company||''),
-    `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+
+    `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+updatedStrip()+
     `${edit?'<p class="small mid">Drag a card to a new spot, or use the arrows.</p>':''}
     <div class="homegrid ${edit?'editing':''}">${shown.map((k,i)=>`<div class="slot ${span(k,i)}" ${edit?`draggable="true" data-card="${k}"`:''}>
       ${edit?`<div class="movebar row"><span class="grow">⠿ ${cards[k][0]}</span><button class="btn alt sm" data-act="moveCard" data-arg="${k}|-1" aria-label="Move ${cards[k][0]} up" ${i?'':'disabled'}>↑</button><button class="btn alt sm" data-act="moveCard" data-arg="${k}|1" aria-label="Move ${cards[k][0]} down" ${i<shown.length-1?'':'disabled'}>↓</button></div>`:''}${cards[k][1]}</div>`).join('')}</div>`;
@@ -1896,12 +1895,19 @@ function seedDocs(){
 
 // ---------- data freshness ----------
 const touch=()=>{S.updated=Date.now()};
+// Home shows it as a strip under the greeting; the other pages keep the small line at the top
+function updatedStrip(){
+  if(!hasData()) return '';
+  if(!S.updated) touch();
+  const d=new Date(S.updated);
+  return `<div class="upd-strip"><span>Last updated at <b>${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</b> on <b>${d.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'})}</b></span></div>`;
+}
 function updatedBar(sec){
   const bar=inner=>inner?`<div class="row wrap small mid" style="justify-content:flex-end">${inner}</div>`:'';
-  if(!['home','connect','problems','results'].includes(sec)||!hasData()) return bar('');
+  if(!['connect','problems','results'].includes(sec)||!hasData()) return bar('');
   if(!S.updated) touch();
   const when=new Date(S.updated).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-  return bar(`<span class="up" aria-hidden="true">●</span><span>Data last updated <b>${when}</b></span>${real()?'':btn('Refresh','refresh','','alt sm')}`);
+  return bar(`<span class="up" aria-hidden="true">●</span><span>Data last updated <b>${when}</b></span>`);
 }
 
 // ---------- notifications ----------
@@ -2326,7 +2332,6 @@ const ACT={
   wsCopy:pid=>{const t=ticketOf(pid,S.reviews[pid]);navigator.clipboard?.writeText(t).then(()=>toast('Ticket prompt copied'),()=>toast('Copy is blocked in this browser'))},
   dsApprove:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid],me=meId(),had=(r.approvals[me]||[]).includes(vid);if(me===r.creator)return;
     r.approvals[me]=had?r.approvals[me].filter(x=>x!==vid):[...(r.approvals[me]||[]),vid];render();if(shared())send({op:'approve',pid,variant:vid,on:!had})},
-  refresh:()=>{touch();toast('Refreshed (simulated). No new data found.');render()},
   tab:a=>{S.tab=a;render();window.scrollTo(0,0)},
   clip:a=>{if(!S.recs.some(r=>r.name===RECS[a].name))return toast('That sample recording was removed');S.tab='Overview';history.pushState(null,'','#/problem/'+RECS[a].problem);render();const d=document.getElementById('clip');if(d){d.open=true;d.scrollIntoView({block:'center'})}},
   agent:()=>{S.agent=!S.agent;render();root.querySelector('.agent [name=msg]')?.focus()},
