@@ -240,14 +240,25 @@ def change(db, user, body):
     assigned = any(t["pid"] == pid for t in ws["tasks"])
     viewer = user["role"] == "Viewer"
     if op == "choose" and not viewer and not assigned and body.get("sol") in (0, 1, 2):
-        ws["chosen"][pid] = body["sol"]
+        picked = body.get("sols")
+        if isinstance(picked, list):  # several solutions can be chosen; the first stands for the problem
+            picked = sorted({i for i in picked if i in (0, 1, 2)})
+            ws.setdefault("picks", {})[pid] = picked
+            if picked:
+                ws["chosen"][pid] = picked[0]
+            else:
+                ws["chosen"].pop(pid, None)
+        else:
+            ws["chosen"][pid] = body["sol"]
     elif op == "note" and not viewer:
         ws["notes"][pid] = str(body.get("text", ""))[:4000]
         for t in ws["tasks"]:
             if t["pid"] == pid:
                 t["note"] = ws["notes"][pid]
     elif op == "assign" and admin and not assigned and colleague(body.get("who")) and body.get("sol") in (0, 1, 2):
+        many = body.get("sols") if isinstance(body.get("sols"), list) else []
         ws["tasks"].append({"id": int(time.time() * 1000), "pid": pid, "sol": body["sol"], "who": body["who"],
+                            "sols": sorted({i for i in many if i in (0, 1, 2)}),
                             "due": str(body.get("due", ""))[:10], "note": ws["notes"].get(pid, ""), "status": "todo"})
     elif op == "status" and task and (admin or task["who"] == user["email"]) and body.get("status") in ("todo", "doing", "done"):
         task["status"] = body["status"]
@@ -749,7 +760,7 @@ def analyse(job_id, folder, context, cid):
         result.update(chart_data(folder))
         with db_lock:
             db = load_db()
-            db["companies"][cid]["ws"].update(findings=result, chosen={}, notes={}, tasks=[], updated=int(time.time() * 1000),
+            db["companies"][cid]["ws"].update(findings=result, chosen={}, picks={}, notes={}, tasks=[], updated=int(time.time() * 1000),
                                               goalText=job.pop("goal", ""))
             db["companies"][cid]["version"] += 1
             save_db(db)

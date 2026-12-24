@@ -364,6 +364,7 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .ds-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
 .ds-ticket{max-width:520px}.ds-ticket summary{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer}.ds-ticket pre{white-space:pre-wrap;margin-top:12px}
 @media(max-width:600px){.ds-iter{flex-direction:column}.ds-iter .ds-thumb{width:100%}.ds-facts{grid-template-columns:1fr}}
+.opt.best:not(.on){border:1px solid var(--line);background:var(--side,#fff);box-shadow:none}
 </style>
 </head>
 <body>
@@ -616,7 +617,15 @@ const av=k=>`<span class="avatar" style="--c:${TEAM[k].c}" title="${TEAM[k].n}">
 const toast=m=>{const t=document.getElementById('toasts');t.innerHTML=`<div class="toast">${esc(m)}</div>`;clearTimeout(toast.h);toast.h=setTimeout(()=>t.innerHTML='',2600)};
 const go=h=>{if(location.hash==='#/'+h)render();else location.hash='#/'+h};
 const P=id=>PROBLEMS.find(p=>p.id===id);
-const taskTitle=t=>t.pid?solsOf(t.pid)[t.sol].t:t.title;
+// several solutions can be chosen; the first of them stands for the problem where only one fits
+const picks=id=>{const t=S.tasks.find(x=>x.pid===id), one=t?t.sol:S.chosen[id], many=t?t.sols:S.picks?.[id];
+  return many?.includes(one)?many.filter(i=>solsOf(id)[i]):one===undefined?[]:[one]};
+function togglePick(id,i){
+  if(S.tasks.some(t=>t.pid===id)) return;
+  const now=picks(id), next=(now.includes(i)?now.filter(x=>x!==i):[...now,i]).sort((a,b)=>a-b);
+  (S.picks=S.picks||{})[id]=next; if(next.length) S.chosen[id]=next[0]; else delete S.chosen[id];
+}
+const taskTitle=t=>t.pid?(t.sols?.length?t.sols:[t.sol]).map(i=>solsOf(t.pid)[i]?.t).filter(Boolean).join(' + '):t.title;
 const hasData=()=>S.mode==='real'?FILES.length||S.findings:Object.keys(S.conn).length||Object.keys(S.social).length||S.recs.length;
 const sevC=s=>s==='High'?'#e5484d':'#f08a24';
 
@@ -829,19 +838,19 @@ V.problem=id=>{
   const p=P(id); if(!p||!S.analyzed) return V.problems();
   const sols=solsOf(id), task=S.tasks.find(t=>t.pid===id), n=task?task.sol:(S.chosen[id]??0), sol=sols[n], T=TECH[id], isA=n===0;
   const name=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i];
-  const sel=task?task.sol:S.chosen[id];
+  const sel=picks(id);
   const overview=`<div class="card"><h2>Why this is a problem</h2>${p.evidence.map(e=>`<div class="line">${tile(e[0])}<div class="grow">${e[2]}<div class="small soft">${[e[1],e[3]].filter(Boolean).join(' · ').replace(/files\/\d+-/g,'')}</div></div></div>`).join('')}${clips(id)}</div>
     <div class="card col"><h2>Likely causes</h2>${real()?p.causes.map(c=>`<div class="line">${c}</div>`).join(''):`<p class="small soft">Estimates for the prototype, not from your file.</p>${bars(p.causes)}`}</div>
     <div class="card col"><h2>Where people drop</h2>${p.funnel.length?bars(p.funnel):'<p class="mid">Your file has no step-by-step data for this problem.</p>'}</div>
-    <div class="card col"><div><h2>Suggested solutions</h2><p class="small soft">${task?'This solution is assigned, so the choice is locked.':'Pick the one you want to go with. Then generate its design.'}</p></div>
-      <div class="opts">${sols.map((x,i)=>`<label class="opt ${i===0?'best':''} ${i===sel?'on':''}"><input type="radio" name="sol-${id}" value="${i}" data-change="pick" data-id="${id}" ${i===sel?'checked':''} ${task?'disabled':''}>
+    <div class="card col"><div><h2>Suggested solutions</h2><p class="small soft">${task?'These are assigned, so the choice is locked.':'Pick one or more to go with. Then generate the design.'}</p></div>
+      <div class="opts">${sols.map((x,i)=>`<label class="opt ${i===0?'best':''} ${sel.includes(i)?'on':''}"><input type="checkbox" name="sol-${id}" value="${i}" data-change="pick" data-id="${id}" ${sel.includes(i)?'checked':''} ${task?'disabled':''}>
         <span class="col grow" style="gap:6px">${i===0?'<span><span class="recbadge">★ Recommended</span></span>':''}<b>${esc(x.t)}</b>
         <span style="font-size:15px">${esc(IMPACT[id][i]||x.pro)}</span>
         <span class="col" style="gap:6px;margin-top:auto;width:100%;border-top:1px solid var(--line);padding-top:10px">
           <span class="row between"><span class="small mid">Est. business impact</span><b>${esc(x.lift)}</b></span>
           <span class="row between"><span class="small mid">Confidence</span>${pill(x.conf,x.conf==='High'?'#10a85c':x.conf==='Low'?'#e5484d':'wait')}</span></span></span></label>`).join('')}</div>
       ${task||real()?'':`<div>${btn('+ Suggest another solution','chat',id,'alt sm')}</div>`}
-      <div class="row wrap" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px">${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel===undefined?'disabled':''}>${task?'Open in Studio →':'Generate + open in Studio →'}</button>`:'<span class="small soft">Your role cannot open Studio.</span>'}</div></div>`;
+      <div class="row wrap" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px"><span class="small mid" role="status">${sel.length} selected</span>${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel.length?'':'disabled'}>${task?'Open in Studio →':'Generate + open in Studio →'}</button>`:'<span class="small soft">Your role cannot open Studio.</span>'}</div></div>`;
 
   return head(p.t,p.sum,btn('← All problems','nav','problems','alt'))+
   `<div class="row wrap">${pill(p.sev+' priority',sevC(p.sev))}${pill(p.kpi+' '+p.now+' → goal '+p.goal)}${(p.users?pill(p.users+' shoppers affected'):'')}${pill(p.impact,'#e5484d')}</div>`+
@@ -859,12 +868,18 @@ const dsPick=(k,v)=>DS[k].find(x=>x[0]===v)||DS[k].find(x=>x[0]===dsStyle[k]);
 const lum=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4).reduce((a,c,i)=>a+c*[.2126,.7152,.0722][i],0);
 const onColor=bg=>1.05/(lum(bg)+.05)>=4.5?'#ffffff':'#10140f';
 const isGift=t=>/gift/i.test(t||'');
+function afterRows(pid,sols){
+  const lists=String(sols||'0').split(',').map(Number).map(n=>n?OPT[pid]?.[n]?.after:picked(pid)?.after).filter(Boolean);
+  const out=[...(lists[0]||picked(pid)?.after||[])];
+  lists.slice(1).forEach(list=>list.filter(r=>r[2]==='new'&&!out.some(x=>x[0]===r[0])).forEach(r=>{const at=out.findIndex(x=>String(x[2]).startsWith('cta'));out.splice(at<0?out.length:at,0,r)}));
+  return out;
+}
 function dsBoard(kind,pid,style,o){
   const b=dsPick('btn',style.btn)[0], vars=`--b:${b};--bt:${onColor(b)};--c:${dsPick('card',style.card)[0]};--r:${dsPick('corners',style.corners)[2]}px;--g:${dsPick('spacing',style.spacing)[2]}px;font-family:${dsPick('font',style.font)[2]}`;
   const mark=(n,body)=>o.after?`<div class="ds-mark" aria-label="Change ${n}"><em>${n}</em>${body}</div>`:'';
   if(kind!=='gift'){
     const base=DESIGN[pid]; if(!base) return '<p class="mid">This design came from an earlier analysis.</p>';
-    const d=picked(pid), list=o.after?d.after:base.before;
+    const list=o.after?afterRows(pid,style.sols):base.before;
     return `<div class="ds ${o.phone?'phone':''}" style="${vars}"><div class="ds-page"><div class="ds-bar">${esc(base.screen)}</div>${list.map(([label,value,st=''])=>{
       const body=st.startsWith('cta')?`<div class="ds-btn ${style.big?'big':''}">${value}</div>`:`<div class="ds-card"><small>${label}</small><span>${value}</span></div>`;
       return st==='new'?mark(list.filter(r=>r[2]==='new').findIndex(r=>r[0]===label)+1,body):body}).join('')}</div></div>`;
@@ -890,7 +905,8 @@ const dsState=()=>S.ds=S.ds||{v:0,phone:true,after:true,zoom:100,chat:{}};
 const meId=()=>shared()&&SESSION?SESSION.user.email:S.role==='admin'?S.people[0]?.name||'Admin':TEAM[S.role]?.n||'You';
 const who=id=>{const p=S.people.find(x=>(shared()?x.email:x.name)===id);return {name:p?.name||id,role:p?.title||p?.role||''}};
 const reviewOf=p=>{const r=(S.reviews||{})[p.id];return r&&r.title===p.t?r:null};
-const variantsOf=p=>(S.drafts||{})[p.id+p.t]||reviewOf(p)?.variants||[{id:'v1',by:meId(),style:{...dsStyle}}];
+const solKey=id=>(picks(id).length?picks(id):[0]).join(',');
+const variantsOf=p=>((S.drafts||{})[p.id+p.t]||reviewOf(p)?.variants||[{id:'v1',by:meId(),style:{...dsStyle}}]).map(v=>({...v,style:{...v.style,sols:solKey(p.id)}}));
 const canDesign=()=>access(myRole()).features.design&&STUDIO_ROLES.includes(myRole());
 const dsSeg=(label,key,cur,opts)=>`<div class="ds-seg" role="group" aria-label="${label}">${opts.map(([v,n])=>`<button type="button" class="${cur===v?'on':''}" aria-pressed="${cur===v}" data-act="dsSet" data-arg="${key}|${v}">${n}</button>`).join('')}</div>`;
 // changes a variant; the draft stays on this computer until it is saved to the workspace
@@ -922,7 +938,7 @@ const peopleCount=n=>n+(n===1?' person':' people');
 const faces=ids=>`<span class="ds-faces">${ids.slice(0,6).map(k=>ava(who(k).name)).join('')}</span>`;
 function changeCount(kind,pid,style){
   if(kind==='gift') return (style.chips?4:3)+' changes on 2 pages';
-  const n=(picked(pid)?.after||[]).filter(r=>r[2]==='new').length;
+  const n=DESIGN[pid]?afterRows(pid,style.sols).filter(r=>r[2]==='new').length:0;
   return n+(n===1?' change':' changes')+' on 1 page';
 }
 const thumb=(kind,pid,style)=>`<div class="ds-thumb" aria-hidden="true"><div>${dsBoard(kind,pid,style,{after:true,phone:true,thumb:true})}</div></div>`;
@@ -987,16 +1003,17 @@ V.studio=id=>{
   if(!PROBLEMS.length) return V.problems();
   const p=P(id)||P(S.studio)||PROBLEMS[0]; id=p.id; S.studio=id;
   const st=dsState(), list=variantsOf(p), i=Math.min(st.v,list.length-1), v=list[i], s=v.style, kind=isGift(p.t)?'gift':'rows', edit=canDesign();
-  const saved=reviewOf(p), unsaved=!saved||!!(S.drafts||{})[id+p.t];
-  const sols=solsOf(id), n=S.tasks.find(t=>t.pid===id)?.sol??S.chosen[id]??0, sol=sols[n]||sols[0], T=real()?TECH[id][n]||TECH[id][0]:TECH[id];
-  const eng=real()?ownEng(id,n):T?`<div class="card col"><h2>Where to change</h2><dl class="kv"><dt>Page</dt><dd>${T.page}</dd><dt>Element</dt><dd>${T.el}</dd><dt>What we found</dt><dd>${T.found}</dd></dl></div>`:'';
-  const prompt=`${sol?.t||p.t}. Problem: ${p.sum} Keep checkout logic unchanged. Add a tracking event so the result can be measured.`;
+  const saved=reviewOf(p), unsaved=!saved||!!(S.drafts||{})[id+p.t]||(saved.variants[0].style.sols||'0')!==solKey(id);
+  const sols=solsOf(id), mine=solKey(id).split(',').map(Number).filter(i=>sols[i]), n=mine[0]??0, T=real()?TECH[id][n]||TECH[id][0]:TECH[id];
+  const eng=real()?mine.map(i=>`<b>${esc(sols[i].t)}</b>${ownEng(id,i)}`).join(''):T?`<div class="card col"><h2>Where to change</h2><dl class="kv"><dt>Page</dt><dd>${T.page}</dd><dt>Element</dt><dd>${T.el}</dd><dt>What we found</dt><dd>${T.found}</dd></dl></div>`:'';
+  const prompt=`${mine.map(i=>sols[i].t).join(' + ')||p.t}. Problem: ${p.sum} Keep checkout logic unchanged. Add a tracking event so the result can be measured.`;
   const swatches=(key,label)=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${label}</span><div class="row">${DS[key].map(([c,name])=>`<button type="button" class="ds-sw ${s[key]===c?'on':''}" style="background:${c}" aria-label="${label}: ${name}" title="${name}" aria-pressed="${s[key]===c}" ${edit?'':'disabled'} data-act="dsSet" data-arg="${key}|${c}">${s[key]===c?`<span style="color:${onColor(c)}">✓</span>`:''}</button>`).join('')}</div></div>`;
   const group=(key,label)=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${label}</span>${dsSeg(label,key,s[key],DS[key])}</div>`;
   const persona=kind==='gift'&&!shared()?`<div class="card col"><h2>Who this is for</h2><p class="small"><span class="an-chip">Gift giver</span> <span class="mid">Like Linda, 52, a teacher</span></p>${[['Share of online revenue','26%'],['Shopping on a phone','73%'],['Spend per gift','$20 to $40'],['Comes from','Facebook and Instagram ads'],['Busiest','Nov, Dec and Mother’s Day']].map(x=>`<div class="row between small"><span class="mid">${x[0]}</span><b>${x[1]}</b></div>`).join('')}<p class="small soft">Sample data.</p></div>`:'';
   return `<header><div class="grow"><p class="small soft">Studio</p><h1>${p.t}</h1><p class="row wrap small">${p.sev?pill(esc(p.sev),p.sev==='High'?'#e5484d':''):''}<span class="mid">Impacts</span><span class="an-chip">${p.kpi}${p.now?' · '+p.now+' → '+p.goal:''}</span></p></div>
     ${btn('See the problem','nav','problem/'+id,'alt')}<button class="btn" data-act="dsSave" ${edit&&unsaved?'':'disabled'}>${unsaved?'Save to workspace':'Saved to workspace'}</button></header>
   <div class="seg" role="group" aria-label="Problem">${PROBLEMS.map(x=>`<button class="${x.id===id?'on':''}" data-act="studio" data-arg="${x.id}">${x.t}</button>`).join('')}</div>
+  <p class="row wrap small"><span class="mid">${mine.length>1?mine.length+' solutions':'Solution'}</span>${mine.map(i=>`<span class="an-chip">${esc(sols[i].t)}</span>`).join('')}<a href="#problem/${id}">Change</a></p>
   <div class="row wrap between"><div class="row wrap" role="group" aria-label="Variants">${list.map((x,k)=>`<button class="chip ${k===i?'on':''}" aria-pressed="${k===i}" data-act="dsVar" data-arg="${k}">Variant ${k+1}</button>`).join('')}</div>
     <span class="row">${saved&&can('workspace')?btn('Open review','nav','workspace/'+id,'alt sm'):''}<button class="btn alt sm" data-act="dsAdd" ${edit&&list.length<6?'':'disabled'}>Add variant</button></span></div>
   <div class="ds-studio"><div class="card col ds-canvas"><div class="row wrap between">${dsSeg('Screen','phone',st.phone?'1':'0',[['0','Desktop'],['1','Phone']])}
@@ -2249,7 +2266,7 @@ root.addEventListener('change',e=>{const t=e.target,set=t.dataset.set;if(!set||S
 
 root.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)ACT[a.dataset.act](a.dataset.arg);else if(e.target.classList.contains('overlay'))ACT.close()});
 root.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='role'){S.role=e.target.value;render()}else if(c==='files')addFiles(e.target.files);
-  else if(c==='pick'){S.chosen[e.target.dataset.id]=+e.target.value;render();root.querySelector('input[data-change=pick]:checked')?.focus({preventScroll:true})}
+  else if(c==='pick'){const at=e.target.value;togglePick(e.target.dataset.id,+at);render();root.querySelector(`input[data-change=pick][value="${at}"]`)?.focus({preventScroll:true})}
   else if(c==='pickPeriod'){S.pick=+e.target.value;render()}
   else if(c==='kpiImport'){const file=e.target.files[0], here=+e.target.dataset.team;if(file){if(file.size>200000)toast('That file is too large for a KPI list');else file.text().then(t=>importKpis(t,here))}e.target.value=''}
   else if(c==='vSet'){const t=e.target,k=t.dataset.key,f=vf();
@@ -2278,7 +2295,7 @@ root.addEventListener('submit',e=>{
   else if(f.dataset.form==='social'){const v=(d.url||'').trim();if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v))return toast('Enter a page link, like instagram.com/yourbrand');S.social[f.dataset.id]=v;touch();render()}
   else if(f.dataset.form==='conn'){if(!d.v.trim())return void(document.getElementById('err').textContent='Enter a value to connect.');S.conn[modal.id]=1;touch();modal=null;toast('Connected, read-only (simulated)');render()}
   else if(f.dataset.form==='agent'){const v=(d.msg||'').trim();if(v)ask(v)}
-  else{const id=f.dataset.id;S.tasks.push({id:Date.now(),pid:id,sol:S.chosen[id]??0,who:d.who,due:d.due,note:(S.notes[id]||'').trim(),status:'todo'});toast('Assigned to '+TEAM[d.who].n);go('tasks')}
+  else{const id=f.dataset.id;S.tasks.push({id:Date.now(),pid:id,sol:S.chosen[id]??0,sols:picks(id),who:d.who,due:d.due,note:(S.notes[id]||'').trim(),status:'todo'});toast('Assigned to '+TEAM[d.who].n);go('tasks')}
 });
 ['dragover','dragleave','drop'].forEach(n=>document.addEventListener(n,e=>{
   if(n!=='dragleave')e.preventDefault();
@@ -2342,7 +2359,7 @@ function apply(v,force){
   SESSION.user=v.user;localStorage.setItem(SKEY,JSON.stringify(SESSION));
   S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:clean(m.title||''),role:m.role,team:S.teams[m.team]?m.team:0,status:'Active'}))
     .concat(Object.entries(d.invites||{}).map(([email,x])=>({name:clean(x.name),email:clean(email),title:clean(x.title||''),role:x.role,team:S.teams[x.team]?x.team:0,status:'Invited'})));
-  Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,notes:clean(d.notes),
+  Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,picks:d.picks||{},notes:clean(d.notes),
     reviews:clean(d.reviews||{}),groups:clean(d.groups||[]),tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});
   if(!typing()&&!modal) render(); else save();
   pushSettings();
@@ -2425,14 +2442,14 @@ function showInvite(who,emails){pop(popForm('invite','Send the invite',`<p class
 ACT.showInviteFor=i=>showInvite(S.people[i].name,S.people[i].email);
 ACT.addPerson=t=>shared()&&!isAdmin()?toast('Only an admin can add people.'):demoAdd(t);
 ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');const waiting=p.status==='Invited';if(confirm(waiting?'Cancel the invite for '+p.name+'?':'Remove '+p.name+'? Their tasks are removed too.')){send({op:waiting?'uninvite':'remove',email:p.email});go('settings/people')}};
-root.addEventListener('change',e=>{if(shared()&&e.target.dataset.change==='pick')send({op:'choose',pid:e.target.dataset.id,sol:+e.target.value})});
+root.addEventListener('change',e=>{if(shared()&&e.target.dataset.change==='pick'){const pid=e.target.dataset.id, sols=picks(pid);send({op:'choose',pid,sol:sols[0]??+e.target.value,sols})}});
 let noteTimer;
 root.addEventListener('input',e=>{const pid=e.target.dataset.note;if(!pid||!shared())return;const text=e.target.value;clearTimeout(noteTimer);noteTimer=setTimeout(()=>send({op:'note',pid,text}),800)});
 root.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form!=='company')return;
   const name=new FormData(f).get('company').trim();if(!name)return toast('Enter your company name');
   S.company=name;save();document.activeElement.blur();render();toast('Company name saved');if(shared())send({op:'company',text:name})});
 root.addEventListener('submit',e=>{const f=e.target;if(!shared()||f.dataset.form!=='assign')return;
-  const d=Object.fromEntries(new FormData(f)), pid=f.dataset.id;send({op:'assign',pid,sol:S.chosen[pid]??0,who:S.people[+d.who.slice(1)].email,due:d.due})});
+  const d=Object.fromEntries(new FormData(f)), pid=f.dataset.id;send({op:'assign',pid,sol:S.chosen[pid]??0,sols:picks(pid),who:S.people[+d.who.slice(1)].email,due:d.due})});
 if(location.protocol.startsWith('http')) fetch(SERVER+'/api/status').then(r=>r.json()).then(s=>{if(!s.accounts)return;ACCOUNTS=true;if(s.google)loadGoogle(s.google);render();sync(true)}).catch(()=>{});
 setInterval(()=>{if(!typing()&&!modal&&!S.wiz&&!S.editHome&&!JOB?.running&&!document.hidden)sync()},8000);
 
