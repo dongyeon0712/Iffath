@@ -112,6 +112,14 @@ def company_for(db, body, role):
     return None, (401, {"error": "That team password is not right. Ask your admin for it."})
 
 
+def take_invite(db, email):
+    """If an admin added this person before they signed up, give them the name, role and team chosen for them."""
+    member = db["members"][email]
+    invite = db["companies"][member["company"]]["ws"].get("invites", {}).pop(email, None)
+    if invite:
+        member.update({k: invite[k] for k in ("name", "title", "role", "team") if invite.get(k) not in (None, "")})
+
+
 def about_member(db, email):
     """What a signed-in person is told about themselves. Only admins see the team password."""
     m = db["members"][email]
@@ -144,6 +152,7 @@ def account(body, create):
             member = db["members"][email] = {"name": first.capitalize() or email, "salt": salt,
                                              "hash": scramble(password, salt),
                                              "role": role, "company": cid}
+            take_invite(db, email)
             db["companies"][cid]["version"] += 1
         else:
             if too_many(email, 10):
@@ -192,6 +201,7 @@ def google_account(body):
                 return refused
             member = db["members"][email] = {"name": name or email.split("@")[0], "salt": secrets.token_hex(16),
                                              "hash": "", "role": role, "company": cid}
+            take_invite(db, email)
             db["companies"][cid]["version"] += 1
             created = True
         token = new_session(db, email)
@@ -208,7 +218,8 @@ def who_is(token, db):
 
 def view(db, user):
     cid = user["company"]
-    members = [{"email": e, "name": m["name"], "role": m["role"], "team": m.get("team", 0)}
+    members = [{"email": e, "name": m["name"], "role": m["role"], "team": m.get("team", 0),
+                "title": m.get("title", "")}
                for e, m in db["members"].items() if m["company"] == cid]
     company = db["companies"][cid]
     return {"version": company["version"], "user": about_member(db, user["email"]), "members": members, "data": company["ws"]}
@@ -263,11 +274,33 @@ def change(db, user, body):
             place = m.get("team", 0) if m.get("team", 0) < len(teams) else 0
             place = into if place == gone else place
             m["team"] = place - (place > gone)
+        for m in ws.get("invites", {}).values():
+            place = into if m["team"] == gone else m["team"]
+            m["team"] = place - (place > gone)
         kept = teams[into]
         teams.pop(gone)
         used = sum(1 for m in staff if m["team"] == into - (into > gone))
         kept["seats"] = max(kept.get("seats", 1), used)
         ws["settingsVersion"] = ws.get("settingsVersion", 0) + 1
+    elif op == "invite" and admin and isinstance(body.get("people"), list):
+        # added by an admin, but yet to create their account
+        role, team = body.get("role"), body.get("team")
+        if role not in ROLES + MORE_ROLES and role not in ((ws.get("settings") or {}).get("customRoles") or {}):
+            return "That role does not exist."
+        if not isinstance(team, int) or not 0 <= team < 100:
+            return "That team does not exist."
+        invites, added = ws.setdefault("invites", {}), 0
+        for p in body["people"][:50]:
+            email = str(p.get("email", "") if isinstance(p, dict) else "").strip().lower()[:120]
+            if re.fullmatch(r"[^\s@<>\"]+@[^\s@<>\"]+\.[^\s@<>\"]+", email) and email not in db["members"] \
+                    and (email in invites or len(invites) < 100):
+                invites[email] = {"name": str(p.get("name", "")).strip()[:60] or email, "title": str(p.get("title", ""))[:80],
+                                  "role": role, "team": team}
+                added += 1
+        if not added:
+            return "Those people already have accounts, or the list of invites is full."
+    elif op == "uninvite" and admin and str(body.get("email")) in ws.get("invites", {}):
+        del ws["invites"][body["email"]]
     elif op == "renameTeam":
         # an admin renames any team; anyone else, except a Viewer, only their own
         teams, n = (ws.get("settings") or {}).get("teams") or [], body.get("team")

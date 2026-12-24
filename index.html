@@ -170,6 +170,10 @@ main{padding-bottom:96px}
 .sw{width:36px;height:20px;border-radius:999px;background:#cbd1db;position:relative;flex:none}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff}
 .sw[aria-checked="true"]{background:var(--blue)}.sw[aria-checked="true"]::after{left:18px}
+.wiz{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:22px}.wiz form{display:flex;flex-direction:column;gap:22px}
+.wsteps{display:flex;align-items:center;gap:12px;list-style:none;margin:0;padding:0}.wsteps li{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--soft)}.wsteps li+li{flex:1}.wsteps li+li::before{content:'';flex:1;height:2px;background:var(--line);margin-right:4px}
+.wsteps i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;border:1.5px solid var(--line)}.wsteps li.on{color:var(--ink)}.wsteps li.on i{border-color:transparent;background:#eff6ff;color:var(--blue)}
+.wiz .wcard{padding:28px;border-radius:20px;gap:20px}@media(max-width:600px){.wsteps li{font-size:0}.wsteps li.on{font-size:14px}}
 .steps-bar{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--soft)}.steps-bar .on{color:var(--blue);font-weight:600}
 .pick{border:1px solid var(--line);border-radius:8px;padding:14px;background:#fff}.pick.on{border:1.5px solid var(--blue);background:#eff6ff}
 td select{width:auto}
@@ -787,12 +791,12 @@ V.studio=id=>{
   const design=real()?optCard(id,n,sol):!isA?optCard(id,n,sol)+other:`${designCard(id)}<div class="card col"><h2>Specs for the designer, or for whoever builds it</h2>${S.design[id]?'<p class="small soft">These specs were written for the original design.</p>':''}<dl class="kv">${T.specs.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl></div>`;
   const tab=S.tab==='For engineering'||(S.tab!=='For design'&&S.role==='raj')?'For engineering':'For design';
   const role=tab==='For design'?'Designer':'Engineer';
-  const best=Object.keys(TEAM).find(k=>TEAM[k].r===role);
+  const best=Object.keys(TEAM).find(k=>!TEAM[k].invited&&TEAM[k].r===role);
   const approval=task?`<div class="card col">${pill('Sent to '+TEAM[task.who].n,'#10a85c')}<p>${esc(taskTitle(task))}</p>${btn('View tasks','nav','tasks','alt')}</div>`
    :S.role!=='admin'?`<div class="card col">${pill('Waiting for admin approval')}<p class="mid">Only an admin can assign this.${real()?'':' Switch “Viewing as” to Jonah.'}</p></div>`
    :`<form class="card col" data-form="assign" data-id="${id}">${pill('Waiting for your approval','wait')}<h2>Review before sending</h2>
       <div><div class="small soft">Will create</div>1 task in kae.do with ${tab==='For design'?'the before and after and specs':'the proposal, change notes and prompt'} attached</div>
-      <label class="f">Assignee<select name="who">${Object.entries(TEAM).map(([k,w])=>`<option value="${k}" ${k===best?'selected':''}>${w.n} · ${w.r}</option>`).join('')}</select></label>
+      <label class="f">Assignee<select name="who">${Object.entries(TEAM).filter(x=>!x[1].invited).map(([k,w])=>`<option value="${k}" ${k===best?'selected':''}>${w.n} · ${w.r}</option>`).join('')}</select></label>
       <label class="f">Due date<input type="date" name="due" required value="${new Date(Date.now()+14*864e5).toISOString().slice(0,10)}"></label>
       <div class="row wrap"><button class="btn">Approve and send</button>${real()?'':btn('Edit with AI','chat',id,'alt').replace('class=','type="button" class=')}</div>
       <div><div class="small soft">Status sync</div>On. The status updates here when the task moves.</div>
@@ -929,22 +933,24 @@ const WIZ=['Person','Team','Role','Access','Review'];
 // the team of the person looking at the page
 const myTeam=()=>{const me=shared()?S.people.find(p=>p.email===SESSION?.user.email):S.mode==='demo'&&S.role!=='admin'?S.people.find(p=>p.name===TEAM[S.role].n):S.people[0];return S.teams[me?.team]?me.team:0};
 const canRename=i=>isAdmin()||(myRole()!=='Viewer'&&myTeam()===i);
+// real accounts: a full team takes what it needs from the company's spare seats
+const seatsFree=i=>S.teams[i].seats-used(i)+(shared()?Math.max(0,OB_SEATS-S.teams.reduce((n,t)=>n+t.seats,0)):0);
 const newWiz=team=>({step:0,name:'',email:'',title:'',team:team||0,role:'Viewer',pages:{},flags:{},bulk:false,emails:''});
 function wizard(){
   const w=S.wiz=S.wiz||newWiz(), a=access(w.role), pages={...a.pages,...w.pages}, flags={sales:a.features.sales,invite:a.features.invite,...w.flags};
   const nav=next=>`<div class="row between">${btn(w.step?'Back':'Cancel','wizBack','','alt').replace('class=','type="button" class=')}<button class="btn">${next}</button></div>`;
   const custom=PAGES.filter(p=>pages[p[0]]!==a.pages[p[0]]);
   const body=[
-   `<h2>Who are you adding?</h2>${w.bulk?`<label class="f">Work emails<textarea name="emails" rows="5" placeholder="Paste emails, separated by commas or new lines">${esc(w.emails)}</textarea></label>`:`<label class="f">Name<input name="name" value="${esc(w.name)}" autocomplete="off"></label><label class="f">Work email<input name="email" value="${esc(w.email)}" placeholder="name@company.com" autocomplete="off"></label><label class="f">Job title (optional)<input name="title" value="${esc(w.title)}" autocomplete="off"></label>`}
+   `<h2>Who are you adding?</h2>${w.bulk?`<label class="f">Work emails<textarea name="emails" rows="5" placeholder="Paste emails, separated by commas or new lines">${esc(w.emails)}</textarea></label>`:`<label class="f">Name<input name="name" value="${esc(w.name)}" autocomplete="off"></label><label class="f">Work email<input name="email" value="${esc(w.email)}" placeholder="name@company.com" autocomplete="off"></label><label class="f"><span class="row between">Job title<span class="small soft">Optional</span></span><input name="title" value="${esc(w.title)}" autocomplete="off"></label>`}
     <button type="button" class="link" data-act="wizBulk">${w.bulk?'Add one person instead':'Adding many people? Paste a list of emails.'}</button>`,
-   `<h2>Which team?</h2>${S.teams.map((t,i)=>{const left=t.seats-used(i);return `<label class="choice ${w.team===i?'on':''}"><input type="radio" name="team" value="${i}" ${w.team===i?'checked':''} ${left<1?'disabled':''} data-set="wizTeam"><span class="grow">${esc(t.name)}</span><span class="small soft">${left} seats left</span></label>`}).join('')}
+   `<h2>Which team?</h2>${S.teams.map((t,i)=>{const left=seatsFree(i);return `<label class="choice ${w.team===i?'on':''}"><input type="radio" name="team" value="${i}" ${w.team===i?'checked':''} ${left<1?'disabled':''} data-set="wizTeam"><span class="grow">${esc(t.name)}</span><span class="small soft">${left} seats left</span></label>`}).join('')}
     <button type="button" class="link" data-act="addTeam">+ Add a new team</button>`,
    `<h2>Pick a role</h2><div class="three">${Object.entries(roleList()).map(([r,d])=>`<button type="button" class="pick ${w.role===r?'on':''}" aria-pressed="${w.role===r}" data-act="wizRole" data-arg="${esc(r)}"><b>${esc(r)}</b><br><span class="small soft">${esc(d)}</span></button>`).join('')}</div>`,
    `<h2>Fine-tune access</h2><p class="small soft">Starts from the ${esc(w.role)} role. Change only what you need.</p>${PAGES.map(p=>`<div class="line"><span class="grow">${p[1]}</span>${pages[p[0]]!==a.pages[p[0]]?pill('Custom','brand'):''}${levels(pages[p[0]],`data-set="wizPage" data-page="${p[0]}" aria-label="${p[1]}"`,w.role==='Admin')}</div>`).join('')}
     ${[['sales','See sales numbers'],['invite','Invite people']].map(f=>`<div class="line"><span class="grow">${f[1]}</span><button type="button" class="sw" role="switch" aria-checked="${flags[f[0]]}" aria-label="${f[1]}" data-act="wizFlag" data-arg="${f[0]}" ${w.role==='Admin'?'disabled':''}></button></div>`).join('')}`,
-   `<h2>Review and send</h2><dl class="kv"><dt>Person</dt><dd>${w.bulk?esc(w.emails):esc(w.name)+', '+esc(w.email)}</dd><dt>Team</dt><dd>${esc(S.teams[w.team].name)}</dd><dt>Role</dt><dd>${esc(w.role)}</dd><dt>Access</dt><dd>${custom.length?'Same as the role, plus: '+custom.map(p=>p[1]+' '+LEVELS[pages[p[0]]].toLowerCase()).join(', '):'Same as the role'}</dd><dt>Seat</dt><dd>Uses a seat from ${esc(S.teams[w.team].name)}. ${S.teams[w.team].seats-used(w.team)} left before this.</dd></dl>`][w.step];
-  return crumbs(['People','settings/people'],['Add a person'])+head('Add a person','Step '+(w.step+1)+' of 5')+`<div class="steps-bar">${WIZ.map((n,i)=>`<span class="${i===w.step?'on':''}">${i<w.step?'✓':i+1} ${n}</span>`).join('')}</div>
-    <form class="card col" data-form="wiz2" style="max-width:640px" novalidate>${body}${nav(w.step===4?'Send invite':'Continue')}</form>`;
+   `<h2>Review and send</h2><dl class="kv"><dt>Person</dt><dd>${w.bulk?esc(w.emails):esc(w.name)+', '+esc(w.email)}</dd><dt>Team</dt><dd>${esc(S.teams[w.team].name)}</dd><dt>Role</dt><dd>${esc(w.role)}</dd><dt>Access</dt><dd>${custom.length?'Same as the role, plus: '+custom.map(p=>p[1]+' '+LEVELS[pages[p[0]]].toLowerCase()).join(', '):'Same as the role'}</dd><dt>Seat</dt><dd>Uses a seat from ${esc(S.teams[w.team].name)}. ${seatsFree(w.team)} left before this.</dd></dl>`][w.step];
+  return crumbs(['People','settings/people'],['Add a person'])+head('Add a person','')+`<div class="wiz"><ol class="wsteps" aria-label="Step ${w.step+1} of 5">${WIZ.map((n,i)=>`<li class="${i===w.step?'on':''}" ${i===w.step?'aria-current="step"':''}><i>${i<w.step?'✓':i+1}</i>${n}</li>`).join('')}</ol>
+    <form data-form="wiz2" novalidate><div class="card col wcard">${body}</div>${nav(w.step===4?'Send invite':'Continue')}</form></div>`;
 }
 const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const emailList=v=>v.split(/[\s,;]+/).filter(Boolean);
@@ -953,14 +959,21 @@ function wizNext(d){
   if(w.step===0){
     if(w.bulk){w.emails=d.emails.trim();const l=emailList(w.emails);if(!l.length||!l.every(emailOk))return toast('Enter work emails, separated by commas or new lines')}
     else{w.name=d.name.trim();w.email=d.email.trim();w.title=d.title.trim();if(!w.name||!emailOk(w.email))return toast('Enter a name and a valid work email')}}
-  const need=w.bulk?emailList(w.emails).length:1, left=S.teams[w.team].seats-used(w.team);
+  const need=w.bulk?emailList(w.emails).length:1, left=seatsFree(w.team);
   if(w.step===1&&left<need) return toast(left<1?'That team has no seats left':'That team has only '+left+' seats left');
   if(w.step<4){w.step++;return render()}
   const list=w.bulk?emailList(w.emails).map(e=>({name:e,email:e,title:''})):[{name:w.name,email:w.email,title:w.title}];
   S.personAccess=S.personAccess||{};
-  list.forEach(x=>{S.people.push({...x,role:w.role,team:w.team,status:'Invited'});if(Object.keys(w.pages).length)S.personAccess[x.email]={...w.pages}});
+  list.forEach(x=>{if(shared())x.email=x.email.toLowerCase();else S.people.push({...x,role:w.role,team:w.team,status:'Invited'});if(Object.keys(w.pages).length)S.personAccess[x.email]={...w.pages}});
+  S.wiz=null;
+  if(shared()){
+    S.teams[w.team].seats=Math.max(S.teams[w.team].seats,used(w.team)+list.length);
+    go('settings/people');
+    send({op:'invite',people:list,role:w.role,team:w.team}).then(()=>{if(list.some(x=>S.people.some(p=>p.email===x.email.toLowerCase()&&p.status==='Invited')))showInvite(list.length===1?list[0].name:list.length+' people')});
+    return;
+  }
   S.flash=(list.length===1?'Invite sent to '+list[0].name+'. They show as Invited until they join.':list.length+' invites sent.')+' (Simulated in this prototype.)';
-  S.wiz=null;go('settings/people');
+  go('settings/people');
 }
 
 // ----- goals -----
@@ -1211,7 +1224,7 @@ const rows=list=>list.map(r=>[r.label,r.text||'—',r.kind==='button'?'cta':r.ki
 function useData(){
   if(!real()){({PROBLEMS,TEAM,TECH,DESIGN,OPT,ALT,IMPACT}=DEMO);return}
   if(!S.findings) S.analyzed=false;
-  TEAM=Object.fromEntries(S.people.map((p,i)=>['p'+i,{n:clean(p.name),r:p.role,c:'#2f6bff'}]));
+  TEAM=Object.fromEntries(S.people.map((p,i)=>['p'+i,{n:clean(p.name),r:p.role,c:'#2f6bff',invited:p.status==='Invited'}]));
   PROBLEMS=[];TECH={};DESIGN={};OPT={};ALT={};IMPACT={};
   const icon={data:'📊',comment:'💬',recording:'🎥',check:'🔍'};
   (S.findings?.problems||[]).slice(0,3).forEach((p,n)=>{
@@ -1488,7 +1501,7 @@ const SETFORMS={
     const byHand=()=>{box.focus();box.select();if(document.execCommand('copy'))done();else toast('Press Command and C to copy the selected text')};
     navigator.clipboard?navigator.clipboard.writeText(box.value).then(done,byHand):byHand()},
   wiz2:d=>wizNext(d),
-  role:d=>{const p=S.people[d.id];if(p.role!==d.role)delete S.personAccess?.[personKey(p)];p.role=d.role;p.team=+d.team;modal=null;render();if(shared())send({op:'member',email:p.email,role:p.role,team:p.team})},
+  role:d=>{const p=S.people[d.id];if(p.role!==d.role)delete S.personAccess?.[personKey(p)];p.role=d.role;p.team=+d.team;modal=null;render();if(shared())send(p.status==='Invited'?{op:'invite',people:[{email:p.email,name:p.name,title:p.title}],role:p.role,team:p.team}:{op:'member',email:p.email,role:p.role,team:p.team})},
   delteam:d=>{const i=+d.team,into=+d.moveTo;
     if(shared()&&(pushing||unsaved()||SYNCED===null)){pushSettings();return toast('Still saving your last change. Try again in a moment.')}
     const name=S.teams[i].name;modal=null;S.wiz=null;go('settings/people/teams');
@@ -1614,7 +1627,8 @@ function apply(v,force){
   loadSettings(v);
   const d=v.data, idx=e=>v.members.findIndex(m=>m.email===e);
   SESSION.user=v.user;localStorage.setItem(SKEY,JSON.stringify(SESSION));
-  S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:'',role:m.role,team:S.teams[m.team]?m.team:0,status:'Active'}));
+  S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:clean(m.title||''),role:m.role,team:S.teams[m.team]?m.team:0,status:'Active'}))
+    .concat(Object.entries(d.invites||{}).map(([email,x])=>({name:clean(x.name),email:clean(email),title:clean(x.title||''),role:x.role,team:S.teams[x.team]?x.team:0,status:'Invited'})));
   Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,notes:clean(d.notes),
     tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});
   if(!typing()&&!modal) render(); else save();
@@ -1692,8 +1706,9 @@ function inviteText(){
   const code=SESSION?.user.teamPassword;
   return `Join us on kae.do: ${location.origin+location.pathname}\nChoose “New here? Create an account”, pick your job, and enter the team password${code?': '+code:' (ask your admin for it)'}`;
 }
-ACT.addPerson=t=>shared()?pop(popForm('invite','Add people',`<p class="mid">Copy this invite and send it by email or chat. They create their own account, then show up here. You can set their team and role.</p><label class="f">Invite<textarea readonly rows="7">${esc(inviteText())}</textarea></label>`,'Copy invite')):demoAdd(t);
-ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');if(confirm('Remove '+p.name+'? Their tasks are removed too.')){send({op:'remove',email:p.email});go('settings/people')}};
+function showInvite(who){pop(popForm('invite','Send the invite',`<p class="mid">${esc(who)} now shows as Invited. kae.do can’t send email, so copy this and send it yourself. When they sign up with that email, they get the team and role you picked.</p><label class="f">Invite<textarea readonly rows="7">${esc(inviteText())}</textarea></label>`,'Copy invite'))}
+ACT.addPerson=t=>shared()&&!isAdmin()?toast('Only an admin can add people.'):demoAdd(t);
+ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');const waiting=p.status==='Invited';if(confirm(waiting?'Cancel the invite for '+p.name+'?':'Remove '+p.name+'? Their tasks are removed too.')){send({op:waiting?'uninvite':'remove',email:p.email});go('settings/people')}};
 root.addEventListener('change',e=>{if(shared()&&e.target.dataset.change==='pick')send({op:'choose',pid:e.target.dataset.id,sol:+e.target.value})});
 let noteTimer;
 root.addEventListener('input',e=>{const pid=e.target.dataset.note;if(!pid||!shared())return;const text=e.target.value;clearTimeout(noteTimer);noteTimer=setTimeout(()=>send({op:'note',pid,text}),800)});
