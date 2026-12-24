@@ -271,8 +271,12 @@ aside .demo{margin-top:0}
 .ob-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .ob-demo{padding:11px 22px;border-radius:999px;border:1.5px solid var(--blue);background:#eff6ff;color:var(--blue);font:600 15px "Instrument Sans",system-ui,sans-serif;cursor:pointer}
 .ob-demo:hover{background:var(--blue);color:#fff}
-.co{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:12px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}.co span{width:24px;height:24px;flex:none;border-radius:7px;background:#eff6ff;color:var(--blue);display:grid;place-items:center;font-weight:600}.co b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.co{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:12px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}.co .logo-mark{width:24px;height:24px;flex:none;border-radius:7px;background:#eff6ff;color:var(--blue);display:grid;place-items:center;font-weight:600}.co b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:780px){.co{width:100%}}
+.logo-mark{position:relative;overflow:hidden;flex:none}.logo-mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;opacity:0}.logo-mark img.ok{opacity:1}
+.logo-mark.big{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:#eff6ff;color:var(--blue);display:grid;place-items:center;font-weight:700;font-size:22px}
+.home-head{flex-wrap:wrap}.home-head>.grow{flex:1 1 220px}@media(max-width:780px){.home-head>.logo-mark.big{width:40px;height:40px;font-size:18px}}
+.me .me-name{display:inline;width:auto;height:auto;margin:0;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.me .me-name:hover{text-decoration:underline}
 .nav .chev{margin-left:auto;flex:none}.nav.sub{padding-left:26px;font-size:13px}@media(max-width:780px){.nav.sub{padding-left:8px}}
 .back{background:none;border:0;padding:0;color:var(--blue);font-weight:600;cursor:pointer}
 .crumbs{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.crumbs button{background:none;border:0;padding:0;color:var(--soft);cursor:pointer}.crumbs button:hover{color:var(--blue)}
@@ -661,10 +665,10 @@ const openProblems=()=>PROBLEMS.filter(p=>!started(p));
 const shell=(on,body)=>{
   const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?openProblems().length:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
   return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="klogo" aria-hidden="true">k</span><span class="mark">kae.do</span>${bell()}</div>
-  ${S.company?`<div class="co" title="${esc(S.company)}"><span aria-hidden="true">${esc(S.company[0].toUpperCase())}</span><b>${esc(S.company)}</b></div>`:''}
+  ${S.company?`<div class="co" title="${esc(S.company)}">${logoMark('')}<b>${esc(S.company)}</b></div>`:''}
   ${NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="${n[0]==='settings'?'settingsMenu':'nav'}" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''} ${n[0]==='settings'?`aria-expanded="${menuOpen()}"`:''}>${tile(n[2],n[3])}${n[1]}${n[0]==='settings'?`<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${menuOpen()?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg>`:''}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>${n[0]==='settings'?subNav():''}`).join('')}
   ${S.mode==='demo'?`<div style="margin-top:auto;padding:0 0 10px"><label class="f">Viewing as<select data-change="role">${[['admin',(S.mode==='demo'?'Jonah':esc(S.people[0]?.name||'You'))+' · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`:''}
-  ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(myself().name)}</span><span class="grow"><b>${esc(myself().name)}</b><br><span class="small soft">${esc(myself().role)}</span></span>
+  ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(myself().name)}</span><span class="grow">${shared()?`<button type="button" class="me-name" data-act="askName" title="Change your name" aria-label="Change your name, ${esc(myself().name)}"><b>${esc(myself().name)}</b></button>`:`<b>${esc(myself().name)}</b>`}<br><span class="small soft">${esc(myself().role)}</span></span>
     <button data-act="signOut" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div>`}
   </aside><main>${S.preview?`<div class="preview-bar"><span>Previewing as ${esc(S.preview)}.</span><button data-act="exitPreview">Exit preview</button></div>`:''}${backBar()}${body}</main></div>`;
 };
@@ -675,6 +679,20 @@ const parentOf=()=>{const [page,sub,x]=location.hash.replace(/^#\/?/,'').split('
   return page==='workspace'&&sub?'workspace':page==='analytics'&&sub?'analytics':page==='problem'?'problems':!page||page==='home'?'':'home'};
 const backBar=()=>depth>0||parentOf()?'<div><button class="back" data-act="back">← Back</button></div>':'';
 const head=(t,sub,right='')=>`<header><div class="grow"><h1>${t}</h1><p class="soft">${sub}</p></div>${right}</header>`;
+// ----- company logo: the one an admin uploaded, else the icon on the company's own website -----
+const FREE_MAIL=/^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|aol|proton|protonmail)\.|\.(example|test|local)$/;
+const siteHost=()=>{const v=String(S.website||(S.email||'').split('@')[1]||'').trim();
+  try{const h=new URL(/^https?:/i.test(v)?v:'https://'+v).hostname.toLowerCase();return /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(h)&&!FREE_MAIL.test(h)?h:''}catch(e){return ''}};
+const noLogo=new Set();
+const logoSources=()=>{if(S.mode!=='real') return [];
+  if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(S.logo||'')) return [S.logo];
+  const h=siteHost();return h?['/apple-touch-icon.png','/favicon.ico'].map(x=>'https://'+h+x).filter(u=>!noLogo.has(u)):[]};
+// the first letter shows until a picture has loaded, and stays if there is none
+const logoMark=cls=>{const [src,next]=logoSources();
+  return `<span class="logo-mark ${cls}" aria-hidden="true">${esc((S.company||(S.mode==='demo'?'Hearth':'?'))[0].toUpperCase())}${src?`<img data-logo data-next="${next||''}" src="${src}" alt="" referrerpolicy="no-referrer">`:''}</span>`};
+const greeting=()=>{const h=new Date().getHours();return h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening'};
+const myFirst=()=>String((S.mode==='demo'?(S.role==='admin'?'Jonah':TEAM[S.role]?.n):myself().name)||'').split(' ')[0];
+const homeHead=(sub,right='')=>`<header class="home-head">${logoMark('big')}<div class="grow"><h1>${greeting()}${myFirst()?', '+esc(myFirst()):''}</h1><p class="soft">${sub}</p></div>${right}</header>`;
 
 // long findings are cut to the essentials; the problem page has the detail
 const shortName=v=>String(v||'').split(/[;(]/)[0].trim();
@@ -763,7 +781,7 @@ function placeCard(from,to){
   list.splice(list.indexOf(from),1); list.splice(at,0,from); S.layout=list; render();
 }
 V.home=()=>{
-  if(!S.analyzed) return head('Welcome','Three steps to your first problems.')+needData();
+  if(!S.analyzed) return homeHead('Three steps to your first problems.')+needData();
   // a KPI needs attention if a top problem hits it, or it is 15% or more from its target
 const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
   if(PROBLEMS.some(p=>k[0].toLowerCase().includes(p.kpi.toLowerCase()))) return 'Top problem';
@@ -781,7 +799,7 @@ const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
   const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='say'||k==='todo';
   // the two small cards share a row only when they sit next to each other
   const span=(k,i)=>half(k)&&(half(shown[i-1]||'')||half(shown[i+1]||''))?(k==='say'?'s3':'s2'):'s5';
-  return head(S.mode==='demo'?'Good afternoon, Jonah':'Your problems are in',S.mode==='demo'?'Hearth and Co. · invented data pack · through Dec 21, 2026':'Found by Claude in your files. Check them against what you know.',
+  return homeHead(S.mode==='demo'?'Hearth and Co. · invented data pack · through Dec 21, 2026':esc(S.company||''),
     `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+
     `${edit?'<p class="small mid">Drag a card to a new spot, or use the arrows.</p>':''}
     <div class="homegrid ${edit?'editing':''}">${shown.map((k,i)=>`<div class="slot ${span(k,i)}" ${edit?`draggable="true" data-card="${k}"`:''}>
@@ -1249,7 +1267,7 @@ function peopleView(){
     `<div class="card row wrap between"><div><h2>Seats</h2><p class="small soft">${taken} of ${OB_SEATS} seats are in use. ${Math.max(0,OB_SEATS-taken)} are left.</p></div><span class="bar" style="width:220px"><i style="display:block;width:${Math.min(100,taken/OB_SEATS*100)}%"></i></span></div>
     <div class="row wrap">${['All','Active','Invited'].map(f=>`<button class="chip ${filter===f?'on':''}" aria-pressed="${filter===f}" data-act="peopleFilter" data-arg="${f}">${f} ${count(f)}</button>`).join('')}</div>`+
     peopleTable(rows.filter(r=>filter==='All'||r[0].status===filter),true)+
-    (own?`<form class="card col" data-form="company"><label class="ob-field"><b>Company name</b><input name="company" value="${esc(S.company||'')}" maxlength="120" autocomplete="off"></label><div><button class="btn">Save name</button></div></form>`:'')+(shared()&&teamCode()?`<div class="card">${teamCode()}</div>`:'');
+    (own?`<form class="card col" data-form="company"><label class="ob-field"><b>Company name</b><input name="company" value="${esc(S.company||'')}" maxlength="120" autocomplete="off"></label><label class="ob-field"><b>Company website</b><input name="website" value="${esc(S.website||'')}" maxlength="200" placeholder="www.yourcompany.com" autocomplete="off"></label><div><button class="btn">Save</button></div><div class="row wrap">${logoMark('big')}<label class="f">Company logo<input type="file" accept="image/*" data-change="logo"></label>${S.logo?'<button type="button" class="btn alt sm" data-act="logoRemove">Remove uploaded logo</button>':''}</div><p class="small soft">We show the icon from your website. Upload a logo if it is missing or wrong.</p></form>`:'')+(shared()&&teamCode()?`<div class="card">${teamCode()}</div>`:'');
 }
 const contextCount=t=>(t.context||[]).length;
 function teamsView(){
@@ -2330,6 +2348,8 @@ Object.assign(ACT,{
   rmPerson:i=>{if(confirm('Remove '+S.people[i].name+'?')){S.people.splice(+i,1);go('settings/people')}},
   resetPerson:i=>{delete S.personAccess[personKey(S.people[i])];render()},
   changeRole:i=>pop(popForm('role','Change role or team',`<input type="hidden" name="id" value="${i}">${pickOne('Role','role',Object.keys(roleList()).map(r=>[r,r]),S.people[i].role)}${pickOne('Team','team',S.teams.map((t,n)=>[String(n),t.name]),String(S.people[i].team))}`)),
+  logoRemove:()=>setLogo(''),
+  askName:()=>pop(popForm('myname','Your name',field('Name','name',myself().name))),
   askRename:a=>pop(popForm('renameteam','Rename team',`<input type="hidden" name="team" value="${+a}">${field('Team name','name',S.teams[+a].name)}`)),
   askDeleteTeam:a=>{const i=+a,t=S.teams[i],n=used(i);
     pop(popForm('delteam','Delete '+esc(t.name)+'?',`<input type="hidden" name="team" value="${i}"><p class="mid">Its goals, KPIs and context are removed for good.</p>${n?pickOne('Move '+(n===1?'its 1 person':'its '+n+' people')+' to','moveTo',S.teams.map((x,k)=>[String(k),x.name]).filter(x=>x[0]!==a),i?'0':'1'):`<input type="hidden" name="moveTo" value="${i?0:1}">`}`,'Delete team'))},
@@ -2352,6 +2372,7 @@ Object.assign(ACT,{
 const today=()=>new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});
 const fileKind=n=>({pdf:'PDF',doc:'Word',docx:'Word',xls:'Excel',xlsx:'Excel',csv:'Excel'}[n.split('.').pop().toLowerCase()]||'File');
 const SETFORMS={
+  myname:d=>{const name=String(d.name||'').trim();if(!name)return toast('Enter your name');modal=null;render();send({op:'myname',text:name})},
   wsSave:()=>saveDesign(S.wsm.sel),
   dsDel:()=>{const p=P(S.studio), vid=S.wsm?.delV;if(!p||!vid||!canDesign())return;
     const me=meId(), list=variantsOf(p), r=reviewOf(p), shown=r?.variants.some(x=>x.id===vid&&x.by===me), rest=list.filter(x=>x.by===me&&x.id!==vid);
@@ -2442,7 +2463,7 @@ root.addEventListener('submit',e=>{
   else if(f.dataset.form==='social'){const v=(d.url||'').trim();if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v))return toast('Enter a page link, like instagram.com/yourbrand');S.social[f.dataset.id]=v;touch();render()}
   else if(f.dataset.form==='conn'){if(!d.v.trim())return void(document.getElementById('err').textContent='Enter a value to connect.');S.conn[modal.id]=1;touch();modal=null;toast('Connected, read-only (simulated)');render()}
   else if(f.dataset.form==='agent'){const v=(d.msg||'').trim();if(v)ask(v)}
-  else{const id=f.dataset.id;S.tasks.push({id:Date.now(),pid:id,sol:S.chosen[id]??0,sols:picks(id),who:d.who,due:d.due,note:(S.notes[id]||'').trim(),status:'todo'});toast('Assigned to '+TEAM[d.who].n);go('tasks')}
+  else if(f.dataset.form==='assign'){const id=f.dataset.id;S.tasks.push({id:Date.now(),pid:id,sol:S.chosen[id]??0,sols:picks(id),who:d.who,due:d.due,note:(S.notes[id]||'').trim(),status:'todo'});toast('Assigned to '+TEAM[d.who].n);go('tasks')}
 });
 ['dragover','dragleave','drop'].forEach(n=>document.addEventListener(n,e=>{
   if(n!=='dragleave')e.preventDefault();
@@ -2506,7 +2527,7 @@ function apply(v,force){
   SESSION.user=v.user;localStorage.setItem(SKEY,JSON.stringify(SESSION));
   S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:clean(m.title||''),role:m.role,team:S.teams[m.team]?m.team:0,status:'Active'}))
     .concat(Object.entries(d.invites||{}).map(([email,x])=>({name:clean(x.name),email:clean(email),title:clean(x.title||''),role:x.role,team:S.teams[x.team]?x.team:0,status:'Invited'})));
-  Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,picks:d.picks||S.picks||{},notes:clean(d.notes),
+  Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,website:clean(d.website)||S.website,logo:d.logo||'',findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,picks:d.picks||S.picks||{},notes:clean(d.notes),
     reviews:clean(d.reviews||{}),groups:clean(d.groups||[]),tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});
   if(!typing()&&!modal) render(); else save();
   pushSettings();
@@ -2540,7 +2561,7 @@ obFinish=function(){
   if(!ACCOUNTS) return oldFinish();
   if(!SESSION){S.ob=obNew();return render()}
   const member=obMember();oldFinish();
-  if(member) sync(true); else send({op:'company',text:S.company||''});
+  if(member) sync(true); else send({op:'company',text:S.company||'',website:S.website||''});
 };
 ACT.obFinish=obFinish;
 ACT.gaOn=gaConnect;
@@ -2594,7 +2615,18 @@ let noteTimer;
 root.addEventListener('input',e=>{const pid=e.target.dataset.note;if(!pid||!shared())return;const text=e.target.value;clearTimeout(noteTimer);noteTimer=setTimeout(()=>send({op:'note',pid,text}),800)});
 root.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form!=='company')return;
   const name=new FormData(f).get('company').trim();if(!name)return toast('Enter your company name');
-  S.company=name;save();document.activeElement.blur();render();toast('Company name saved');if(shared())send({op:'company',text:name})});
+  const website=String(new FormData(f).get('website')||'').trim();
+  S.company=name;S.website=website;noLogo.clear();save();document.activeElement.blur();render();toast('Company details saved');if(shared())send({op:'company',text:name,website})});
+// load and error events do not bubble, so they are caught on the way down
+root.addEventListener('load',e=>{if(e.target.matches?.('img[data-logo]'))e.target.classList.add('ok')},true);
+root.addEventListener('error',e=>{const i=e.target;if(!i.matches?.('img[data-logo]'))return;noLogo.add(i.getAttribute('src'));if(i.dataset.next){i.src=i.dataset.next;i.dataset.next=''}else i.remove()},true);
+const setLogo=logo=>{S.logo=logo;save();render();toast(logo?'Logo saved':'Logo removed');if(shared())send({op:'logo',logo})};
+// any picture is redrawn small, as a PNG, before it is kept
+root.addEventListener('change',e=>{const t=e.target;if(t.dataset.change!=='logo'||!t.files[0])return;
+  const img=new Image(), url=URL.createObjectURL(t.files[0]), fail=()=>toast('That file could not be read as a picture');
+  img.onload=()=>{const w=img.width||128,h=img.height||128,k=Math.min(1,128/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);const data=c.toDataURL('image/png');if(data.length>80000)return fail();setLogo(data)};
+  img.onerror=()=>{URL.revokeObjectURL(url);fail()};img.src=url});
 root.addEventListener('submit',e=>{const f=e.target;if(!shared()||f.dataset.form!=='assign')return;
   const d=Object.fromEntries(new FormData(f)), pid=f.dataset.id;send({op:'assign',pid,sol:S.chosen[pid]??0,sols:picks(pid),who:S.people[+d.who.slice(1)].email,due:d.due})});
 if(location.protocol.startsWith('http')) fetch(SERVER+'/api/status').then(r=>r.json()).then(s=>{if(!s.accounts)return;ACCOUNTS=true;if(s.google)loadGoogle(s.google);render();sync(true)}).catch(()=>{});

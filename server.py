@@ -415,6 +415,12 @@ def change(db, user, body):
         ws["settingsVersion"] = ws.get("settingsVersion", 0) + 1
     elif op == "company" and admin:
         ws["company"] = str(body.get("text", ""))[:120]
+        if "website" in body:
+            ws["website"] = str(body["website"]).strip()[:200]
+    elif op == "logo" and admin and re.fullmatch(r"(data:image/png;base64,[A-Za-z0-9+/=]{1,80000})?", str(body.get("logo"))):
+        ws["logo"] = body["logo"]
+    elif op == "myname" and str(body.get("text", "")).strip():
+        db["members"][user["email"]]["name"] = " ".join(str(body["text"]).split())[:60]  # your own name only
     elif op == "remove" and admin and colleague(body.get("email")) and body["email"] != user["email"]:
         gone = body["email"]
         del db["members"][gone]
