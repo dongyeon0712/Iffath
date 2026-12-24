@@ -349,6 +349,7 @@ form.modal{max-height:90vh;overflow:auto}
 .ds-seg{display:inline-flex;background:#f3f4f6;border-radius:99px;padding:3px;gap:2px}.ds-seg button{border:0;background:none;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;font-weight:600;color:#4a5565;cursor:pointer}
 .ds-seg button.on{background:var(--blue);color:#fff}
 .ds-sw{width:28px;height:28px;border-radius:99px;border:1px solid #d0d5dd;cursor:pointer;display:grid;place-items:center;font-weight:700}.ds-sw.on{outline:2px solid var(--blue);outline-offset:2px}
+.ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
 .ds-think i{width:7px;height:7px;border-radius:50%;background:#6b7280;animation:ds-dot 1.2s infinite}.ds-think i:nth-child(2){animation-delay:.15s}.ds-think i:nth-child(3){animation-delay:.3s}
 @keyframes ds-dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-4px)}}
@@ -1006,7 +1007,7 @@ async function askAI(text){
     const r=await call('/api/design',{title:p.t,problem:p.sum,request:text,history,rows,style:v.style});
     if(r.options.length)(st.ideas=st.ideas||{})[p.id]=clean(r.options);
     turn[1]=r.reply||r.options.length+' ideas below. Pick one to put it on your design.';
-  }catch(e){turn[1]=e.message}
+  }catch(e){turn[1]=e instanceof TypeError?'I couldn’t reach kae.do just now. Try again in a minute.':e.message}
   aiBusy=null;render();
   if(document.activeElement===document.body) document.getElementById('ds-msg')?.focus({preventScroll:true});
 }
@@ -1149,7 +1150,7 @@ V.studio=id=>{
   <div class="col">${edit?`${persona}
     <div class="card col"><div class="row between"><h2>Design system</h2><span class="small soft">Variant ${i+1}</span></div>${swatches('btn','Button color')}${swatches('card','Card color')}${group('corners','Corners')}${group('spacing','Spacing')}
       <label class="f">Text<select data-change="dsFont">${DS.font.map(f=>`<option value="${f[0]}" ${s.font===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>
-    <div class="card col"><h2>Ask for a change</h2><p class="small soft">${shared()?'Chat with the AI. Ask for a change and it suggests ways to do it.':'In the demo, only simple style changes work.'}</p>
+    <div class="card col"><h2 class="row"><svg class="ai-star" viewBox="4 4 22 22" aria-hidden="true"><defs><linearGradient id="ai-grad" gradientUnits="userSpaceOnUse" x1="4" y1="28" x2="28" y2="4"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#9d174d"/></linearGradient></defs><path d="M15 4c1.200 7 4 9.800 11 11-7 1.200-9.800 4-11 11-1.200-7-4-9.800-11-11 7-1.200 9.800-4 11-11z" fill="url(#ai-grad)"/></svg>Ask for a change</h2><p class="small soft">${shared()?'Chat with the AI. Ask for a change and it suggests ways to do it.':'In the demo, only simple style changes work.'}</p>
       <div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-4).map((m,k,all)=>`<p class="ds-you">${esc(m[0])}</p>${busy&&k===all.length-1?thinking:m[1]?`<p class="ds-ai">${esc(m[1])}</p>`:''}`).join('')}</div>
       ${(busy?[]:ideas).map((o,k)=>`<div class="ds-idea"><b class="small">${esc(o.name)}</b><p class="small mid">${esc(o.what)}</p><button type="button" class="btn alt sm" data-act="dsIdea" data-arg="${k}" aria-label="Use ${esc(o.name)}">Use this</button></div>`).join('')}
       <form data-form="dsChat" class="row"><input name="msg" id="ds-msg" aria-label="Message the AI" placeholder="Message the AI" maxlength="400" ${busy?'disabled':''} style="flex:1;min-width:0"><button class="btn sm" aria-label="Send" ${busy?'disabled':''}>→</button></form></div>`
