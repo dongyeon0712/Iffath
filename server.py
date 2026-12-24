@@ -284,7 +284,7 @@ def change(db, user, body):
     elif op == "ungroup" and admin and any(g["id"] == body.get("id") for g in ws.get("groups", [])):
         ws["groups"] = [g for g in ws["groups"] if g["id"] != body["id"]]  # its saved designs go with it
         ws["reviews"] = {k: r for k, r in ws.get("reviews", {}).items() if r.get("group") != body["id"]}
-    elif op in ("review", "decide", "approve", "comment"):
+    elif op in ("review", "unvariant", "decide", "approve", "comment"):
         # designs saved from Studio, and what the team says about them
         reviews = ws.setdefault("reviews", {})
         r, me = reviews.get(pid), user["email"]
@@ -328,6 +328,12 @@ def change(db, user, body):
                             "sev": str(body.get("sev", ""))[:20], "where": str(body.get("where", ""))[:120],
                             "approvals": {k: [i for i in ids if i in same] for k, ids in old["approvals"].items()} if old else {},
                             "decisions": decisions, "comments": old["comments"] if old else []}
+        elif op == "unvariant" and r and can_design(db, user) and r["title"] == str(body.get("title", ""))[:200] \
+                and any(v["id"] == body.get("variant") and v["by"] == me for v in r["variants"]):
+            r["variants"] = [v for v in r["variants"] if v["id"] != body["variant"]]  # only the person who made it
+            r["approvals"] = {k: [i for i in ids if i != body["variant"]] for k, ids in r["approvals"].items()}
+            if not r["variants"]:
+                del reviews[pid]  # nothing left to review
         elif op == "decide" and r and not viewer and (admin or me == r["creator"]) and body.get("key") in ("who", "for", "run", "keep", "stop"):
             r["decisions"][body["key"]] = str(body.get("text", ""))[:200]
         elif op == "approve" and r and member_of(r.get("group")) and me != r["creator"] and any(v["id"] == body.get("variant") for v in r["variants"]):

@@ -815,13 +815,11 @@ function dateMenu(r){
 }
 const mentionLine=m=>{const s=SOCIAL.find(x=>x[0]===m[0]);const tone={pos:['Happy','#10a85c'],neg:['Frustrated','#e5484d'],neu:['Asking','#f08a24']}[m[3]];
   return `<div class="line">${tile(s[2],s[3])}<div class="grow">“${m[1]}”<div class="small soft">${s[1]} · ${m[2]}</div></div>${pill(tone[0],tone[1])}</div>`};
-// what the person viewing still has to do
+// designs waiting for this person's approval. With none, the card is left out
 const todoCard=()=>{
-  const admin=S.role==='admin';
-  const items=S.tasks.filter(t=>t.status!=='done'&&(admin||t.who===S.role)).map(t=>[taskTitle(t),TEAM[t.who].n+' · due '+new Date(t.due+'T00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}),STAT[t.status][0],'tasks']);
-  if(admin) PROBLEMS.filter(p=>!S.tasks.some(t=>t.pid===p.id)).forEach(p=>items.push([(S.chosen[p.id]===undefined?'Pick a solution: ':'Review and assign: ')+p.t,shortName(p.kpi)+' '+figure(p.now)+' → '+figure(p.goal),p.sev,(S.chosen[p.id]===undefined?'problem/':'studio/')+p.id]));
-  return `<div class="card"><div class="row between"><h2>Action items</h2><span class="small soft">${items.length} open</span></div>
-   ${items.map(x=>`<button class="line" data-act="nav" data-arg="${x[3]}"><span class="soft" aria-hidden="true">○</span><span class="grow"><b>${esc(x[0])}</b><br><span class="small soft">${x[1]}</span></span>${pill(x[2])}<span class="soft">›</span></button>`).join('')||'<p class="mid">Nothing to do right now.</p>'}</div>`;
+  const me=meId(), items=Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&r.creator!==me&&!r.approvals[me]?.length&&!S.tasks.some(t=>t.pid===pid)).sort((x,y)=>y[1].at-x[1].at);
+  return items.length?`<div class="card"><div class="row between"><h2>Action items</h2><span class="small soft">${items.length} to approve</span></div>
+   ${items.map(([pid,r])=>`<button class="line" data-act="nav" data-arg="workspace/${esc(pid)}"><span class="soft" aria-hidden="true">○</span><span class="grow"><b>Approve: ${esc(r.title)}</b><br><span class="small soft">${esc(groupOf(r).name)} · from ${esc(who(r.creator).name)} · ${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></span>${r.sev?pill(esc(r.sev)):''}<span class="soft">›</span></button>`).join('')}</div>`:'';
 };
 
 const mentionsCard=n=>{
@@ -1120,7 +1118,7 @@ V.studio=id=>{
       ${mine.length>1?`<span class="row"><button type="button" class="btn alt sm" data-act="dsSol" data-arg="${id}|${order[(at+order.length-1)%order.length]}">← Previous</button><span class="small soft">${at+1} of ${order.length}</span><button type="button" class="btn alt sm" data-act="dsSol" data-arg="${id}|${order[(at+1)%order.length]}">Next →</button></span>`:''}</div>
     ${kind==='gift'&&mine.length>1?'<p class="small soft">The Gift pages screen is the same for every solution.</p>':''}</section>`:''}
   <div class="row wrap between"><div class="ds-tabs" role="group" aria-label="Variants" style="flex:1">${list.map((x,k)=>`<button type="button" class="${k===i?'on':''}" aria-pressed="${k===i}" data-act="dsVar" data-arg="${k}" style="flex:0 1 auto"><b>Variant ${k+1}${saved&&!saved.variants.some(o=>o.id===x.id)?' · not saved':''}</b><span>${esc(byline(x.by))}</span></button>`).join('')}</div>
-    <span class="row">${saved&&can('workspace')?btn('Open review','nav','workspace/'+id,'alt sm'):''}${edit?'<button class="btn alt sm" data-act="dsAdd">Add variant</button>':''}</span></div>
+    <span class="row">${saved&&can('workspace')?btn('Open review','nav','workspace/'+id,'alt sm'):''}${edit&&v.by===meId()&&(isSaved||(S.drafts||{})[p.id+p.t]?.length)?`<button type="button" class="btn alt sm" data-act="dsDelAsk" data-arg="${esc(v.id)}">Remove variant ${i+1}</button>`:''}${edit?'<button class="btn alt sm" data-act="dsAdd">Add variant</button>':''}</span></div>
   ${!edit&&!saved?'<p class="small mid">No design has been shared with you yet. This is the suggested screen.</p>':''}
   <div class="ds-studio"><div class="card col ds-canvas"><div class="row wrap between">${dsSeg('Screen','phone',st.phone?'1':'0',[['0','Desktop'],['1','Phone']])}
       <label class="small row">Zoom <select data-change="dsZoom" class="level">${[75,100,125].map(z=>`<option value="${z}" ${st.zoom===z?'selected':''}>${z}%</option>`).join('')}</select></label>
@@ -1245,10 +1243,10 @@ const peopleTable=(rows,withTeam)=>`<div class="card" style="overflow-x:auto"><t
 const flash=()=>{const m=S.flash;delete S.flash;return m?`<div class="card note-ok" role="status">${esc(m)}</div>`:''};
 function peopleView(){
   const filter=S.peopleFilter||'All', rows=S.people.map((p,i)=>[p,i]);
-  const set=S.teams.reduce((n,t)=>n+t.seats,0), count=f=>rows.filter(r=>f==='All'||r[0].status===f).length;
+  const taken=S.people.length, count=f=>rows.filter(r=>f==='All'||r[0].status===f).length;
   const own=S.mode==='real'&&(!shared()||SESSION?.user.role==='Admin');
   return head('People',S.people.length+' '+(S.people.length===1?'person':'people'),can('people')?btn('Add people','addPerson'):'')+peopleTabs('Everyone')+flash()+
-    `<div class="card row wrap between"><div><h2>Seats</h2><p class="small soft">${set} of ${OB_SEATS} are set aside for teams. ${Math.max(0,OB_SEATS-set)} are left.</p></div><span class="bar" style="width:220px"><i style="display:block;width:${Math.min(100,set/OB_SEATS*100)}%"></i></span></div>
+    `<div class="card row wrap between"><div><h2>Seats</h2><p class="small soft">${taken} of ${OB_SEATS} seats are in use. ${Math.max(0,OB_SEATS-taken)} are left.</p></div><span class="bar" style="width:220px"><i style="display:block;width:${Math.min(100,taken/OB_SEATS*100)}%"></i></span></div>
     <div class="row wrap">${['All','Active','Invited'].map(f=>`<button class="chip ${filter===f?'on':''}" aria-pressed="${filter===f}" data-act="peopleFilter" data-arg="${f}">${f} ${count(f)}</button>`).join('')}</div>`+
     peopleTable(rows.filter(r=>filter==='All'||r[0].status===filter),true)+
     (own?`<form class="card col" data-form="company"><label class="ob-field"><b>Company name</b><input name="company" value="${esc(S.company||'')}" maxlength="120" autocomplete="off"></label><div><button class="btn">Save name</button></div></form>`:'')+(shared()&&teamCode()?`<div class="card">${teamCode()}</div>`:'');
@@ -2274,6 +2272,10 @@ const ACT={
   dsIdea:k=>useIdea(k),
   dsSol:a=>{const [id,i]=a.split('|'),st=dsState();(st.view=st.view||{})[id]=i==='all'?'all':+i;st.after=true;render();root.querySelector(`.ds-tabs [data-arg="${a}"]`)?.focus({preventScroll:true})},
   dsAdd:()=>dsEdit(null,true),
+  dsDelAsk:vid=>{const p=P(S.studio);if(!p||!canDesign())return;
+    const list=variantsOf(p), k=list.findIndex(x=>x.id===vid&&x.by===meId()), saved=reviewOf(p)?.variants;if(k<0)return;
+    const shown=saved?.some(x=>x.id===vid&&x.by===meId()), last=shown&&saved.length===1;S.wsm={...S.wsm,delV:vid};
+    pop(modalBox('Remove variant '+(k+1)+'?',`<p>${shown?'It will be removed for everyone, with its approvals.':'It is not saved yet, so only you have seen it.'}</p><p class="mid">${last?'It is the only saved variant, so this design also leaves the workspace, with its comments. ':''}This cannot be undone.</p>`,'<button class="btn">Remove variant</button>','dsDel'))},
   drOpen:()=>{S.drOpen=!S.drOpen;render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   drPick:k=>{S.dr={cmp:true,...S.dr,k};S.drOpen=k==='custom';render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   dsOpen:a=>{const [pid,k]=a.split('|');dsState().v=+k;dsState().after=true;go('studio/'+pid);window.scrollTo(0,0)},
@@ -2351,6 +2353,16 @@ const today=()=>new Date().toLocaleDateString('en-US',{month:'short',day:'numeri
 const fileKind=n=>({pdf:'PDF',doc:'Word',docx:'Word',xls:'Excel',xlsx:'Excel',csv:'Excel'}[n.split('.').pop().toLowerCase()]||'File');
 const SETFORMS={
   wsSave:()=>saveDesign(S.wsm.sel),
+  dsDel:()=>{const p=P(S.studio), vid=S.wsm?.delV;if(!p||!vid||!canDesign())return;
+    const me=meId(), list=variantsOf(p), r=reviewOf(p), shown=r?.variants.some(x=>x.id===vid&&x.by===me), rest=list.filter(x=>x.by===me&&x.id!==vid);
+    if((S.drafts||{})[p.id+p.t]){if(rest.length)S.drafts[p.id+p.t]=rest;else delete S.drafts[p.id+p.t]}
+    if(shown){
+      r.variants=r.variants.filter(x=>x.id!==vid);
+      Object.keys(r.approvals).forEach(k=>r.approvals[k]=r.approvals[k].filter(x=>x!==vid));
+      if(!r.variants.length) delete S.reviews[p.id];
+    }
+    dsState().v=Math.max(0,Math.min(dsState().v,list.length-2));modal=null;render();toast('Variant removed');
+    if(shown&&shared())send({op:'unvariant',pid:p.id,title:p.t,variant:vid})},
   wsDelete:()=>{const id=S.wsm?.del;if(!id||myRole()!=='Admin')return;
     S.groups=(S.groups||[]).filter(g=>g.id!==id);
     S.reviews=Object.fromEntries(Object.entries(S.reviews||{}).filter(x=>x[1].group!==id));
