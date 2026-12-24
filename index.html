@@ -347,6 +347,11 @@ form.modal{max-height:90vh;overflow:auto}
 .ds-seg{display:inline-flex;background:#f3f4f6;border-radius:99px;padding:3px;gap:2px}.ds-seg button{border:0;background:none;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;font-weight:600;color:#4a5565;cursor:pointer}
 .ds-seg button.on{background:var(--blue);color:#fff}
 .ds-sw{width:28px;height:28px;border-radius:99px;border:1px solid #d0d5dd;cursor:pointer;display:grid;place-items:center;font-weight:700}.ds-sw.on{outline:2px solid var(--blue);outline-offset:2px}
+.more{display:flex;flex-wrap:wrap;align-items:center;gap:20px;background:#eff6ff;border-radius:16px;padding:24px}.more-main{flex:1 1 320px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}.more-main h2{font-size:24px}.more-main p{color:var(--soft)}
+.more-tag{background:#fff;color:var(--blue);font-weight:600;font-size:12px;border-radius:10px;padding:6px 10px}.more .btn{border-radius:999px;padding:10px 20px}
+.more-list{flex:1 1 260px;max-width:360px;background:#fff;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.more-step{display:flex;align-items:center;gap:12px;background:none;border:0;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.more-step i{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid #8b93a1;display:grid;place-items:center;font-style:normal;font-size:13px}.more-step.done i{background:var(--blue);border-color:var(--blue);color:#fff}
+.sr-done{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -704,7 +709,27 @@ const logoMark=cls=>{const [src,next]=logoSources();
   return `<span class="logo-mark ${cls}" aria-hidden="true">${esc((S.company||(S.mode==='demo'?'Hearth':'?'))[0].toUpperCase())}${src?`<img data-logo data-next="${next||''}" src="${src}" alt="" referrerpolicy="no-referrer">`:''}</span>`};
 const greeting=()=>{const h=new Date().getHours();return h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':'Good evening'};
 const myFirst=()=>String((S.mode==='demo'?(S.role==='admin'?'Jonah':TEAM[S.role]?.n):myself().name)||'').split(' ')[0];
-const homeHead=(sub,right='')=>`<header class="home-head">${logoMark('big')}<div class="grow">${S.mode==='demo'||S.company?`<p class="eyebrow">${S.mode==='demo'?'Hearth and Co.':esc(S.company)}</p>`:''}<h1>${greeting()}${myFirst()?', '+esc(myFirst()):''}</h1><p class="soft">${sub}</p></div><div class="row">${right}<span class="bell-wrap">${bell()}</span></div></header>`;
+// ----- Home panel asking the admin for more about the company, until all three are in -----
+function contextSteps(){
+  seedGoals();
+  return [['Add your KPIs and goals',!!S.north?.name||S.teams.some(t=>t.kpis?.length),'nav','settings/goals'],
+    ['Upload business documents',!!(FILES.length||S.findings||S.teams.some(t=>t.context?.some(c=>c.kind!=='Link'&&c.kind!=='Note'))),'nav','connect'],
+    ['Describe what each team does',S.teams.every(t=>t.about?.trim()),'askTeams','']];
+}
+function contextBanner(){
+  if(!real()||S.role!=='admin') return '';  // only an admin can add these
+  const steps=contextSteps(), done=steps.filter(x=>x[1]).length; if(done===steps.length) return '';
+  return `<section class="more" aria-label="Tell us more about your company"><div class="more-main"><span class="more-tag">Better answers</span><h2>Tell us more about ${esc(S.company||'your company')}</h2>
+    <p>Add your goals, KPIs and business documents. We will find sharper problems and give answers that are about 2x more accurate, so your business can grow faster.</p>
+    <div class="row wrap">${btn('Add KPIs and goals','nav','settings/goals')}${btn('Upload a document','nav','connect','alt')}</div></div>
+    <div class="more-list"><div class="row between"><b>Add more context</b><span class="small soft">${done} of ${steps.length}</span></div>
+    ${steps.map(([label,ok,act,arg])=>`<button type="button" class="more-step ${ok?'done':''}" data-act="${act}" data-arg="${arg}"><i aria-hidden="true">${ok?'✓':''}</i><span>${label}${ok?'<span class="sr-done"> (done)</span>':''}</span></button>`).join('')}</div></section>`;
+}
+// what was typed in, so the analysis can use it
+const companyContext=()=>{seedGoals();const n=S.north;return [n?.name?'Company goal: '+[n.name,n.now&&'now '+n.now,n.target&&'target '+n.target,n.by].filter(Boolean).join(', '):'',
+  ...S.teams.map(t=>[t.about?.trim()&&'does: '+t.about.trim(),t.kpis?.length&&'measures: '+t.kpis.map(k=>k.name+(k.target?' (target '+k.target+')':'')).join('; '),
+    ...(t.context||[]).filter(c=>c.text).map(c=>c.name+': '+c.text.slice(0,300))].filter(Boolean)).map((x,i)=>x.length?'Team '+S.teams[i].name+' '+x.join('. '):'')].filter(Boolean).join('\n').slice(0,4000)};
+const homeHead=(sub,right='')=>`<header class="home-head">${logoMark('big')}<div class="grow">${S.mode==='demo'||S.company?`<p class="eyebrow">${S.mode==='demo'?'Hearth and Co.':esc(S.company)}</p>`:''}<h1>${greeting()}${myFirst()?', '+esc(myFirst()):''}</h1><p class="soft">${sub}</p></div><div class="row">${right}<span class="bell-wrap">${bell()}</span></div></header>${contextBanner()}`;
 
 // long findings are cut to the essentials; the problem page has the detail
 const shortName=v=>String(v||'').split(/[;(]/)[0].trim();
@@ -2142,7 +2167,7 @@ async function analyseReal(){
     const files=[];
     for(const f of FILES) if(video.test(f.name)) files.push(...await frames(f)); else files.push({name:f.name,data:await b64(f)});
     if(!files.length&&!gaReady()) throw new Error('Those recordings could not be opened in this browser. Try MP4 (H.264) or add screenshots.');
-    const start=await api('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Session':SESSION?.token||''},body:JSON.stringify({files,company:S.company||'',website:S.website||'',goal:S.goalText||''})});
+    const start=await api('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Session':SESSION?.token||''},body:JSON.stringify({files,company:S.company||'',website:S.website||'',goal:S.goalText||'',context:companyContext()})});
     const began=Date.now(), mine=S;
     let job={status:'running'}, missed=0;
     do{JOB.note='Claude is reading your files… '+Math.round((Date.now()-began)/1000)+'s. This usually takes a few minutes.';
@@ -2384,6 +2409,7 @@ Object.assign(ACT,{
   editKpi:a=>{const [i,n]=a.split('|'),k=S.teams[i].kpis[n]||{kind:'KPI'};
     pop(popForm('kpi',S.teams[i].kpis[n]?'Edit KPI':'Add a KPI',`<input type="hidden" name="team" value="${i}"><input type="hidden" name="n" value="${n}">${field('Name','name',k.name)}${pickOne('Type','kind',[['KPI','KPI'],['Metric','Metric'],['Guardrail','Guardrail']],k.kind)}${field('Now','now',k.now)}${field('Target','target',k.target)}${field('Owner','owner',k.owner)}`,'Save',S.teams[i].kpis[n]?btn('Remove','rmKpi',a,'alt sm').replace('class=','type="button" class='):''))},
   rmKpi:a=>{const [i,n]=a.split('|');S.teams[i].kpis.splice(+n,1);modal=null;render()},
+  askTeams:()=>pop(popForm('teamsabout','What each team does',S.teams.map((t,i)=>`<label class="f">${esc(t.name)}<textarea name="t${i}" rows="3" maxlength="300" placeholder="For example, we run the website and app">${esc(t.about||'')}</textarea></label>`).join(''))),
   addContext:a=>{const [i,tab]=a.split('|');contextPop(i,tab)},
   rmContext:a=>{const [i,n]=a.split('|');if(confirm('Remove '+S.teams[i].context[n].name+'?')){S.teams[i].context.splice(+n,1);render()}},
   template:n=>{const a=document.createElement('a'),md=TEMPLATES[n].startsWith('#');a.href=URL.createObjectURL(new Blob([TEMPLATES[n]],{type:md?'text/markdown':'text/csv'}));a.download=n.replace(/[^\w ]/g,'').trim()+(md?'.md':'.csv');a.click();URL.revokeObjectURL(a.href)},
@@ -2399,6 +2425,7 @@ const fileKind=n=>({pdf:'PDF',doc:'Word',docx:'Word',xls:'Excel',xlsx:'Excel',cs
 const SETFORMS={
   myname:d=>{const name=String(d.name||'').trim();if(!name)return toast('Enter your name');modal=null;render();send({op:'myname',text:name})},
   wsSave:()=>saveDesign(S.wsm.sel),
+  teamsabout:d=>{S.teams.forEach((t,i)=>t.about=String(d['t'+i]||'').trim());modal=null;render();toast('Saved')},
   dsDel:()=>{const p=P(S.studio), vid=S.wsm?.delV;if(!p||!vid||!canDesign())return;
     const me=meId(), list=variantsOf(p), r=reviewOf(p), shown=r?.variants.some(x=>x.id===vid&&x.by===me), rest=list.filter(x=>x.by===me&&x.id!==vid);
     if((S.drafts||{})[p.id+p.t]){if(rest.length)S.drafts[p.id+p.t]=rest;else delete S.drafts[p.id+p.t]}

@@ -1047,6 +1047,7 @@ class Handler(SimpleHTTPRequestHandler):
                 with open(os.path.join(folder, "files.txt"), "w") as out:
                     out.write("\n".join(names))
                 about = {k: str(body.get(k, ""))[:600] for k in ("company", "website", "goal")}
+                about["teams_and_kpis"] = str(body.get("context", ""))[:4000]
                 context = "What the person told us (context only): " + json.dumps(about)
                 job_id = uuid.uuid4().hex
                 count_one()
