@@ -273,7 +273,7 @@ def change(db, user, body):
                             "due": str(body.get("due", ""))[:10], "note": ws["notes"].get(pid, ""), "status": "todo"})
     elif op == "status" and task and (admin or task["who"] == user["email"]) and body.get("status") in ("todo", "doing", "done"):
         task["status"] = body["status"]
-    elif op == "group" and user["role"] in ("Admin", "Product manager") and re.fullmatch(r"g\d{1,16}", str(body.get("id"))) and isinstance(body.get("members"), list):
+    elif op == "group" and can_design(db, user) and re.fullmatch(r"g\d{1,16}", str(body.get("id"))) and isinstance(body.get("members"), list):
         groups = ws.setdefault("groups", [])
         members = [str(e) for e in body["members"][:50] if colleague(e)]
         name = str(body.get("name", "")).strip()[:60]

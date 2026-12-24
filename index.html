@@ -959,7 +959,7 @@ function variantsOf(p){
 }
 const inMarketing=()=>!S.preview&&/marketing/i.test(S.teams[S.people.find(x=>(shared()?x.email:x.name)===meId())?.team]?.name||'');
 const canDesign=()=>access(myRole()).features.design&&(EDIT_ROLES.includes(myRole())||inMarketing());
-const canMake=()=>['Admin','Product manager'].includes(myRole());
+const canMake=()=>canDesign(); // whoever can change designs can set up a workspace
 const byline=id=>{if(!id) return 'Suggested screen';const w=who(id);if(w.role==='Viewer'){const t=S.teams[S.people.find(x=>(shared()?x.email:x.name)===id)?.team]?.name;if(t) w.role=t}return w.role&&w.role!==w.name?w.role+', '+w.name:w.name};
 const nextId=list=>'v'+(1+Math.max(0,...list.map(x=>+x.id.slice(1))));
 const dsSeg=(label,key,cur,opts)=>`<div class="ds-seg" role="group" aria-label="${label}">${opts.map(([v,n])=>`<button type="button" class="${cur===v?'on':''}" aria-pressed="${cur===v}" data-act="dsSet" data-arg="${key}|${v}">${n}</button>`).join('')}</div>`;
@@ -1031,7 +1031,7 @@ function saveBox(){
   if(g) m.sel=g.id;
   const inner=`<label class="f">Select workspace<select data-change="wsSel" ${g?'':'disabled'}>${g?list.map(x=>`<option value="${esc(x.id)}" ${x===g?'selected':''}>${esc(x.name)} · ${peopleCount(x.members.length)}</option>`).join(''):'<option>No workspaces yet</option>'}</select></label>
     ${g?`<div class="ds-pick">${thumb(kind,p.id,v[k].style)}<div><b>${p.t}</b><p class="small mid">${v.length>1?v.length+' variants':'Variant 1'} · ${changeCount(kind,p.id,v[k].style)}</p></div></div>${canMake()?'<button type="button" class="link" data-act="wsNew" data-arg="save">+ Create another workspace</button>':''}`
-      :`<div class="ds-empty"><p class="mid">You have no workspace yet.</p>${canMake()?'<button type="button" class="btn" data-act="wsNew" data-arg="save">Create workspace</button>':'<p class="small soft">Ask an admin or product manager to create one and add you.</p>'}</div>`}`;
+      :`<div class="ds-empty"><p class="mid">You have no workspace yet.</p>${canMake()?'<button type="button" class="btn" data-act="wsNew" data-arg="save">Create workspace</button>':'<p class="small soft">Ask an admin to add you to one.</p>'}</div>`}`;
   return modalBox('Save to workspace',inner,`<button class="btn" ${g?'':'disabled'}>Save</button>`,'wsSave');
 }
 const chosenPeople=()=>{const m=S.wsm;return activePeople().filter(p=>(m.teams.includes(p.team)||idOf(p)===meId())&&!m.gone.includes(idOf(p)))};
