@@ -347,7 +347,7 @@ form.modal{max-height:90vh;overflow:auto}
 .ds-seg{display:inline-flex;background:#f3f4f6;border-radius:99px;padding:3px;gap:2px}.ds-seg button{border:0;background:none;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;font-weight:600;color:#4a5565;cursor:pointer}
 .ds-seg button.on{background:var(--blue);color:#fff}
 .ds-sw{width:28px;height:28px;border-radius:99px;border:1px solid #d0d5dd;cursor:pointer;display:grid;place-items:center;font-weight:700}.ds-sw.on{outline:2px solid var(--blue);outline-offset:2px}
-.upd-strip{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px;color:#374151}
+.upd{white-space:nowrap}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
 .ds-think i{width:7px;height:7px;border-radius:50%;background:#6b7280;animation:ds-dot 1.2s infinite}.ds-think i:nth-child(2){animation-delay:.15s}.ds-think i:nth-child(3){animation-delay:.3s}
@@ -811,8 +811,8 @@ const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
   const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='say'||k==='todo';
   // the two small cards share a row only when they sit next to each other
   const span=(k,i)=>half(k)&&(half(shown[i-1]||'')||half(shown[i+1]||''))?(k==='say'?'s3':'s2'):'s5';
-  return homeHead(S.mode==='demo'?'Hearth and Co. · invented data pack · through Dec 21, 2026':esc(S.company||''),
-    `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+updatedStrip()+
+  return homeHead([S.mode==='demo'?'Hearth and Co. · invented data pack · through Dec 21, 2026':esc(S.company||''),updatedNote()].filter(Boolean).join(' · '),
+    `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+
     `${edit?'<p class="small mid">Drag a card to a new spot, or use the arrows.</p>':''}
     <div class="homegrid ${edit?'editing':''}">${shown.map((k,i)=>`<div class="slot ${span(k,i)}" ${edit?`draggable="true" data-card="${k}"`:''}>
       ${edit?`<div class="movebar row"><span class="grow">⠿ ${cards[k][0]}</span><button class="btn alt sm" data-act="moveCard" data-arg="${k}|-1" aria-label="Move ${cards[k][0]} up" ${i?'':'disabled'}>↑</button><button class="btn alt sm" data-act="moveCard" data-arg="${k}|1" aria-label="Move ${cards[k][0]} down" ${i<shown.length-1?'':'disabled'}>↓</button></div>`:''}${cards[k][1]}</div>`).join('')}</div>`;
@@ -1895,12 +1895,12 @@ function seedDocs(){
 
 // ---------- data freshness ----------
 const touch=()=>{S.updated=Date.now()};
-// Home shows it as a strip under the greeting; the other pages keep the small line at the top
-function updatedStrip(){
+// Home shows it beside the company name; the other pages keep the small line at the top
+function updatedNote(){
   if(!hasData()) return '';
   if(!S.updated) touch();
   const d=new Date(S.updated);
-  return `<div class="upd-strip"><span>Last updated at <b>${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</b> on <b>${d.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'})}</b></span></div>`;
+  return `<span class="upd">Last updated at ${d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})} on ${d.toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'})}</span>`;
 }
 function updatedBar(sec){
   const bar=inner=>inner?`<div class="row wrap small mid" style="justify-content:flex-end">${inner}</div>`:'';
