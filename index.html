@@ -1346,7 +1346,10 @@ function wizNext(d){
   if(shared()){
     S.teams[w.team].seats=Math.max(S.teams[w.team].seats,used(w.team)+list.length);
     go('settings/people');
-    send({op:'invite',people:list,role:w.role,team:w.team}).then(()=>{if(list.some(x=>S.people.some(p=>p.email===x.email.toLowerCase()&&p.status==='Invited')))showInvite(list.length===1?list[0].name:list.length+' people',list.map(x=>x.email).join(','))});
+    const permission=GOOGLE?mailToken():null;permission?.catch(()=>{});
+    send({op:'invite',people:list,role:w.role,team:w.team}).then(()=>{if(!list.some(x=>S.people.some(p=>p.email===x.email.toLowerCase()&&p.status==='Invited')))return;
+      const who=list.length===1?list[0].name:list.length+' people', emails=list.map(x=>x.email).join(',');
+      if(permission) mailInvites(permission,who,emails); else showInvite(who,emails)});
     return;
   }
   S.flash=(list.length===1?'Invite sent to '+list[0].name+'. They show as Invited until they join.':list.length+' invites sent.')+' (Simulated in this prototype.)';
@@ -2579,8 +2582,9 @@ const shared=()=>ACCOUNTS&&S.mode==='real';
 function myself(){return shared()&&SESSION?SESSION.user:{name:S.people[0]?.name||'You',role:'Admin'}}
 ACT.obGoogle=()=>ACCOUNTS?toast('Google sign-in is not set up yet. Use your email and a password.'):demoGoogle();
 // real Google sign-in, shown only once the server has a Google Client ID
-let GOOGLE=false, GCRED=null;
+let GOOGLE=false, GCRED=null, GMAIL_CLIENT='';
 function loadGoogle(id){
+  GMAIL_CLIENT=id;
   const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
   sc.onload=()=>{google.accounts.id.initialize({client_id:id,callback:r=>withGoogle({credential:r.credential})});GOOGLE=true;render()};
   document.head.appendChild(sc);
@@ -2611,7 +2615,36 @@ function inviteText(){
 }
 // opens the admin’s own mail app with the message written; they press Send there
 const mailLink=emails=>'mailto:'+encodeURIComponent(emails).replace(/%40/g,'@').replace(/%2C/g,',')+'?subject='+encodeURIComponent('Join us on kae.do')+'&body='+encodeURIComponent(inviteText());
-function showInvite(who,emails){pop(popForm('invite','Send the invite',`<p class="mid">${esc(who)} now shows as Invited. kae.do can’t send email, so copy this and send it yourself. When they sign up with that email, they get the team and role you picked.</p><label class="f">Invite<textarea readonly rows="7">${esc(inviteText())}</textarea></label><a class="link" href="${esc(mailLink(emails))}">Open in email to ${esc(emails.split(',').length===1?emails:who)}</a>`,'Copy invite'))}
+// ----- invites sent from the admin's own Gmail -----
+// Google asks the person to allow it. The permission is kept in memory only, for under an hour
+let MAIL=null;
+function mailToken(){
+  if(MAIL&&Date.now()<MAIL.until) return Promise.resolve(MAIL.token);
+  return new Promise((ok,no)=>{const fail=m=>no(new Error(m));
+    google.accounts.oauth2.initTokenClient({client_id:GMAIL_CLIENT,scope:'https://www.googleapis.com/auth/gmail.send',login_hint:SESSION?.user.email||'',
+      callback:r=>{if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/gmail.send'))return fail('Permission to send was not given.');
+        MAIL={token:r.access_token,until:Date.now()+(+r.expires_in-60)*1000};ok(r.access_token)},
+      error_callback:e=>fail(e?.type==='popup_failed_to_open'?'Your browser blocked the Google window.':'The Google window was closed.')}).requestAccessToken()});
+}
+const mailB64=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+async function gmailSend(token,to){
+  const message=['To: '+to.replace(/[\r\n,]/g,''),'Subject: Join us on kae.do','MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',mailB64(inviteText())].join('\r\n');
+  const r=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({raw:mailB64(message).replace(/\+/g,'-').replace(/\//g,'_')})});
+  if(r.ok) return;
+  if(r.status===401) MAIL=null;
+  const j=await r.json().catch(()=>({}));
+  throw new Error('Gmail did not send it: '+(j.error?.message||'code '+r.status));
+}
+// one message each, so people do not see each other's address
+async function mailInvites(permission,who,emails){
+  const left=emails.split(',');
+  try{const token=await permission;
+    while(left.length){await gmailSend(token,left[0]);left.shift()}
+    modal=null;render();toast('Invite emailed to '+who)
+  }catch(e){showInvite(who,left.join(','),e instanceof TypeError?'Gmail could not be reached.':e.message)}
+}
+ACT.mailNow=emails=>{const n=emails.split(',');toast('Sending…');mailInvites(mailToken(),n.length===1?(S.people.find(p=>p.email===n[0])?.name||n[0]):n.length+' people',emails)};
+function showInvite(who,emails,problem){pop(popForm('invite','Send the invite',`${problem?`<p class="small" role="alert" style="color:#b42318">${esc(problem)}</p>`:''}<p class="mid">${esc(who)} now shows as Invited. ${GOOGLE?'Send this from your Gmail, or copy it.':'kae.do can’t send email, so copy this and send it yourself.'} When they sign up with that email, they get the team and role you picked.</p><label class="f">Invite<textarea readonly rows="7">${esc(inviteText())}</textarea></label>${GOOGLE?`<div><button type="button" class="btn" data-act="mailNow" data-arg="${esc(emails)}">Send with Gmail</button></div>`:''}<a class="link" href="${esc(mailLink(emails))}">Open in email to ${esc(emails.split(',').length===1?emails:who)}</a>`,'Copy invite'))}
 ACT.showInviteFor=i=>showInvite(S.people[i].name,S.people[i].email);
 ACT.addPerson=t=>shared()&&!isAdmin()?toast('Only an admin can add people.'):demoAdd(t);
 ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');const waiting=p.status==='Invited';if(confirm(waiting?'Cancel the invite for '+p.name+'?':'Remove '+p.name+'? Their tasks are removed too.')){send({op:waiting?'uninvite':'remove',email:p.email});go('settings/people')}};
