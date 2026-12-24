@@ -325,6 +325,33 @@ form.modal{max-height:90vh;overflow:auto}
 .mood.m3{height:12px}
 .key{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 @media(forced-colors:active){.m-pos,.m-neu,.m-neg{forced-color-adjust:none}}
+.ds-studio{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.ds-review{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media(max-width:1000px){.ds-studio,.ds-review{grid-template-columns:minmax(0,1fr)}}
+.ds-scroll{overflow:auto;max-height:1100px}.ds-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.ds-two.phone{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));max-width:700px;margin:0 auto}
+.ds{color:#1d2b22;font-size:13px;line-height:1.35}.ds.phone{max-width:340px;margin:0 auto}
+.ds-page{background:#f5f1e6;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:var(--g)}
+.ds-page h3{font-size:24px;font-weight:300;font-family:inherit}.ds-page h4{font-size:16px;font-weight:400;margin:0;font-family:inherit}.ds-page p{margin:0;font-weight:300}
+.ds-bar{display:flex;gap:10px;align-items:center;background:#10291f;color:#fff;border-radius:var(--r);padding:12px;font-size:15px}
+.ds-card{background:var(--c);border-radius:var(--r);padding:var(--g);display:flex;flex-direction:column;gap:6px;min-width:0}
+.ds-input{display:block;background:#fff;border-radius:var(--r);padding:8px 12px;color:#5f665c;border:1px solid #e4ded0}
+.ds-btn{display:block;text-align:center;background:var(--b);color:var(--bt);border-radius:var(--r);padding:11px 14px;font-weight:600}
+.ds-btn.big{padding:17px 14px;font-size:16px}.ds-btn.sm{padding:8px 12px;font-size:12px}
+.ds-chips{display:flex;gap:6px;flex-wrap:wrap}.ds-chips span{flex:1;text-align:center;background:#fff;border:1px solid #ddd6c6;border-radius:var(--r);padding:7px 10px;white-space:nowrap}
+.ds-chips span.on{background:var(--b);color:var(--bt)}
+.ds-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ds-img{display:block;aspect-ratio:1;border-radius:calc(var(--r)/2)}
+.ds-go{display:grid;place-items:center;width:26px;height:26px;border-radius:99px;background:#a8543a;color:#fff;font-style:normal}
+.ds-mark{position:relative;border:2px dashed #155dfc;border-radius:calc(var(--r) + 4px);padding:4px;display:flex;flex-direction:column;gap:var(--g)}
+.ds-mark>em{position:absolute;top:-9px;left:-9px;width:19px;height:19px;border-radius:99px;background:#155dfc;color:#fff;font-style:normal;font-size:11px;font-weight:700;display:grid;place-items:center;z-index:1}
+.ds-seg{display:inline-flex;background:#f3f4f6;border-radius:99px;padding:3px;gap:2px}.ds-seg button{border:0;background:none;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;font-weight:600;color:#4a5565;cursor:pointer}
+.ds-seg button.on{background:var(--blue);color:#fff}
+.ds-sw{width:28px;height:28px;border-radius:99px;border:1px solid #d0d5dd;cursor:pointer;display:grid;place-items:center;font-weight:700}.ds-sw.on{outline:2px solid var(--blue);outline-offset:2px}
+.ds-you{align-self:flex-end;background:#eff4ff;color:#1849a9;border-radius:12px;padding:8px 12px;font-size:13px}.ds-ai{align-self:flex-start;background:#f3f4f6;border-radius:12px;padding:8px 12px;font-size:13px}
+.ds-var{display:flex;gap:16px;border:1px solid var(--line);border-radius:12px;padding:12px}.ds-var.lead{border:2px solid var(--blue)}
+.ds-thumb{width:190px;height:300px;overflow:hidden;flex:none;border-radius:10px;pointer-events:none}.ds-thumb>div{zoom:.56}
+.ds-score{display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:10px;align-items:center;font-size:13px}
+@media(max-width:600px){.ds-var{flex-direction:column}.ds-thumb{width:100%}}
 </style>
 </head>
 <body>
@@ -334,11 +361,11 @@ form.modal{max-height:90vh;overflow:auto}
 (() => {
 // ---------- icons ----------
 const I={
- home:'M3 11l9-7 9 7M5 10v10h14V10',studio:'M4 20l4-1 11-11-3-3L5 16zM13 7l3 3',gear:'M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2M14 4v4M6 10v4M14 16v4',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',chat:'M4 5h16v11H9l-5 4z',
+ home:'M3 11l9-7 9 7M5 10v10h14V10',studio:'M4 20l4-1 11-11-3-3L5 16zM13 7l3 3',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',gear:'M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2M14 4v4M6 10v4M14 16v4',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',chat:'M4 5h16v11H9l-5 4z',
  video:'M3 6h12v12H3zM15 10l6-3v10l-6-3',list:'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',check:'M4 4h16v16H4zM8 12l3 3 5-6',
  chart:'M4 4v16h16M8 15l4-4 3 2 5-6',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',dot:'M12 9a3 3 0 100 6 3 3 0 000-6z',play:'M7 5l12 7-12 7z'
 };
-const EMOJI={'🎨':'studio','⚙️':'gear','🏠':'home','🔌':'plug','👂':'chat','💬':'chat','🛍️':'chart','🧪':'chart','📸':'chat','🎥':'video','🎬':'video','🎞️':'video','▶️':'play','🧩':'list','🗒️':'list','✅':'check','🏆':'chart','🏁':'chart','📊':'chart','📈':'chart','🔍':'search'};
+const EMOJI={'🗂️':'grid','🎨':'studio','⚙️':'gear','🏠':'home','🔌':'plug','👂':'chat','💬':'chat','🛍️':'chart','🧪':'chart','📸':'chat','🎥':'video','🎬':'video','🎞️':'video','▶️':'play','🧩':'list','🗒️':'list','✅':'check','🏆':'chart','🏁':'chart','📊':'chart','📈':'chart','🔍':'search'};
 const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${I[n]||I.dot}"/></svg>`;
 // ---------- from "How to USE.docx" (invented data pack for Hearth and Co.) ----------
 const KPIS=[ // name, owner, 2024, 2025, 2026 to Dec 21, target end of 2027
@@ -592,7 +619,7 @@ const SERIES={'1W':[45,44,45,46,45,46,46],'1M':[41,42,41,43,43,44,43,45,44,46,46
 
 // ---------- screens ----------
 
-const NAV=[['home','Home','🏠','#2f6bff'],['problems','Problems','🧩','#8b5cf6'],['analytics','Analytics','📊','#155dfc'],['studio','Studio','🎨','#ec4899'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4'],['settings','Settings','⚙️','#6a7282']];
+const NAV=[['home','Home','🏠','#2f6bff'],['problems','Problems','🧩','#8b5cf6'],['analytics','Analytics','📊','#155dfc'],['studio','Studio','🎨','#ec4899'],['workspace','Workspace','🗂️','#155dfc'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4'],['settings','Settings','⚙️','#6a7282']];
 const started=p=>S.tasks.some(t=>t.pid===p.id&&t.status!=='todo');
 const openProblems=()=>PROBLEMS.filter(p=>!started(p));
 const shell=(on,body)=>{
@@ -809,50 +836,127 @@ V.problem=id=>{
   `<div class="col" style="max-width:1120px">${overview}</div>`;
 };
 
+// ---------- Studio: try variants of a design; Workspace: the team reviews and approves them ----------
+const DS={btn:[['#cf7a59','Terracotta'],['#10291f','Deep green'],['#2f6b4a','Forest green'],['#9aa584','Sage']],
+  card:[['#ece5d5','Sand'],['#faf7f0','Cream'],['#ffffff','White'],['#dbe4d6','Mint']],
+  corners:[['square','Square',3],['soft','Soft',10],['round','Round',22]],spacing:[['tight','Tight',7],['normal','Normal',12],['roomy','Roomy',18]],
+  font:[['poppins','Poppins Light','Poppins,system-ui,sans-serif'],['system','System sans','system-ui,sans-serif'],['serif','Serif','Georgia,serif']]};
+const dsStyle={btn:'#10291f',card:'#ece5d5',corners:'round',spacing:'normal',font:'poppins',chips:true,big:false};
+// only listed values ever reach the page, whatever was saved
+const dsPick=(k,v)=>DS[k].find(x=>x[0]===v)||DS[k].find(x=>x[0]===dsStyle[k]);
+const lum=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4).reduce((a,c,i)=>a+c*[.2126,.7152,.0722][i],0);
+const onColor=bg=>1.05/(lum(bg)+.05)>=4.5?'#ffffff':'#10140f';
+const isGift=t=>/gift/i.test(t||'');
+function dsBoard(kind,pid,style,o){
+  const b=dsPick('btn',style.btn)[0], vars=`--b:${b};--bt:${onColor(b)};--c:${dsPick('card',style.card)[0]};--r:${dsPick('corners',style.corners)[2]}px;--g:${dsPick('spacing',style.spacing)[2]}px;font-family:${dsPick('font',style.font)[2]}`;
+  const mark=(n,body)=>o.after?`<div class="ds-mark" aria-label="Change ${n}"><em>${n}</em>${body}</div>`:'';
+  if(kind!=='gift'){
+    const base=DESIGN[pid]; if(!base) return '<p class="mid">This design came from an earlier analysis.</p>';
+    const d=picked(pid), list=o.after?d.after:base.before;
+    return `<div class="ds ${o.phone?'phone':''}" style="${vars}"><div class="ds-page"><div class="ds-bar">${esc(base.screen)}</div>${list.map(([label,value,st=''])=>{
+      const body=st.startsWith('cta')?`<div class="ds-btn ${style.big?'big':''}">${value}</div>`:`<div class="ds-card"><small>${label}</small><span>${value}</span></div>`;
+      return st==='new'?mark(list.filter(r=>r[2]==='new').findIndex(r=>r[0]===label)+1,body):body}).join('')}</div></div>`;
+  }
+  const top=`<div class="ds-bar"><span aria-hidden="true">☰</span> Hearth and Co.<span class="grow"></span><span aria-hidden="true">♡ 🛒</span></div>`;
+  const item=(cat,name,price,tone)=>`<div class="ds-card ds-item"><span class="ds-img" style="background:${tone}"></span><small>${cat}</small><span>${name}</span><span class="row between"><b>${price}</b><i class="ds-go" aria-hidden="true">›</i></span></div>`;
+  const chips=on=>`<div class="ds-chips">${['Up to $15','Up to $25','Up to $50'].map((x,i)=>`<span class="${i===on?'on':''}">${x}</span>`).join('')}</div>`;
+  const wrap=`<div class="ds-card ds-wrap"><b>Gift wrap, $4.99</b><small>Add it to any gift in your basket</small><div class="row between"><span class="ds-input">ZIP code</span><span class="ds-btn sm">See delivery date</span></div></div>`;
+  const grid=(a,c)=>`<div class="ds-grid">${a}${c}</div>`;
+  const one=`<div class="ds-page">${top}<div class="ds-input">What are you looking for?</div><small>Home / Decor and Gifts</small><h3>Decor and Gifts</h3><p>Frames, vases, mirrors, rugs and gifts that finish a room.</p>
+    ${mark(1,`<div class="ds-card"><h4>Find a gift</h4><small>Pick who it is for and what you want to spend.</small><span class="ds-input">Who is it for ▾</span>${grid('<span class="ds-input">Budget ▾</span>','<span class="ds-input">Occasion ▾</span>')}<span class="ds-btn ${style.big?'big':''}">Show gifts ›</span></div>`)}
+    ${style.chips?mark(2,chips(-1)):''}${mark(3,wrap)}
+    <div class="ds-chips"><span>Price ▾</span><span>Color ▾</span><span>Size ▾</span></div><small>16 items · Most relevant ▾</small>
+    ${grid(item('DECOR AND GIFTS','Gift card, $25, in gift box','$25.00','#faf7f0'),item('DECOR AND GIFTS','Gallery frame set, 7 pieces','$39.99','#dbe4d6'))}
+    ${grid(item('DECOR AND GIFTS','Cotton woven area rug, 3 x 5 ft','$34.99','#ddd5c6'),item('DECOR AND GIFTS','Woven storage basket','$14.99','#dbe4d6'))}</div>`;
+  if(!o.after||o.thumb) return `<div class="ds ${o.phone?'phone':''}" style="${vars}">${one}</div>`;
+  const two=`<div class="ds-page">${top}<small>Home / Gift guide</small><h3>Gift guide</h3><p>Pick by who it is for and what you want to spend.</p>${style.chips?mark(2,chips(1)):''}
+    ${mark(4,`<h4>For mom</h4>${grid(item('BASICS','Hand cream trio gift set','$12.99','#faf7f0'),item('BATH','Bath bomb gift box, 6 pieces','$14.99','#dbe4d6'))}<h4>For a friend</h4>${grid(item('CANDLES','Mini candle trio gift set','$14.99','#ddd5c6'),item('KITCHEN','Mug gift set, 2 mugs and cocoa mix','$16.99','#faf7f0'))}`)}${mark(3,wrap)}</div>`;
+  const head=(n,t,s)=>`<p class="small mid"><span class="an-chip">Page ${n} of 2</span> <b>${t}</b> ${s}</p>`;
+  return `<div class="ds-two ${o.phone?'phone':''}"><div>${head(1,'Gifts page','Gift shopping')}<div class="ds" style="${vars}">${one}</div></div><div>${head(2,'Gift guide','Opens from Show gifts')}<div class="ds" style="${vars}">${two}</div></div></div>`;
+}
+const dsState=()=>S.ds=S.ds||{v:0,phone:true,after:true,zoom:100,chat:{}};
+const meId=()=>shared()&&SESSION?SESSION.user.email:S.role==='admin'?S.people[0]?.name||'Admin':TEAM[S.role]?.n||'You';
+const who=id=>{const p=S.people.find(x=>(shared()?x.email:x.name)===id);return {name:p?.name||id,role:p?.title||p?.role||''}};
+const reviewOf=p=>{const r=(S.reviews||{})[p.id];return r&&r.title===p.t?r:null};
+const variantsOf=p=>(S.drafts||{})[p.id+p.t]||reviewOf(p)?.variants||[{id:'v1',by:meId(),style:{...dsStyle}}];
+const canDesign=()=>access(myRole()).features.design&&myRole()!=='Viewer';
+const dsSeg=(label,key,cur,opts)=>`<div class="ds-seg" role="group" aria-label="${label}">${opts.map(([v,n])=>`<button type="button" class="${cur===v?'on':''}" aria-pressed="${cur===v}" data-act="dsSet" data-arg="${key}|${v}">${n}</button>`).join('')}</div>`;
+// changes a variant; the draft stays on this computer until it is saved to the workspace
+function dsEdit(change){
+  const p=P(S.studio); if(!p||!canDesign()) return toast('Your role cannot change designs');
+  const list=JSON.parse(JSON.stringify(variantsOf(p))), i=Math.min(dsState().v,list.length-1);
+  change(list,i); (S.drafts=S.drafts||{})[p.id+p.t]=list; render();
+}
+function dsAsk(text){
+  const t=text.toLowerCase(), done=[], c={};
+  const color=/forest/.test(t)?'#2f6b4a':/terracotta|orange/.test(t)?'#cf7a59':/sage/.test(t)?'#9aa584':/(deep|dark) green/.test(t)?'#10291f':null;
+  if(color){c.btn=color;done.push('the buttons are '+dsPick('btn',color)[1].toLowerCase())}
+  const card=['sand','cream','white','mint'].find(n=>new RegExp(n+'.*card|card.*'+n).test(t));
+  if(card){c.card=DS.card.find(x=>x[1].toLowerCase()===card)[0];done.push('cards are '+card)}
+  if(/bigger|larger/.test(t)){c.big=true;done.push('the main button is bigger')}else if(/smaller/.test(t)){c.big=false;done.push('the main button is smaller')}
+  const corner=['square','soft','round'].find(n=>t.includes(n)); if(corner){c.corners=corner;done.push('corners are '+corner)}
+  const space=/tight|compact|shorter/.test(t)?'tight':/roomy|more space|spacious/.test(t)?'roomy':null; if(space){c.spacing=space;done.push('spacing is '+space)}
+  if(/(remove|drop|hide|without|no ).*(chip|budget)/.test(t)){c.chips=false;done.push('the budget chips are gone')}else if(/(add|show|bring).*(chip|budget)/.test(t)){c.chips=true;done.push('the budget chips are back')}
+  const answer=done.length?'Done. '+done.join(', ').replace(/^./,x=>x.toUpperCase())+'.':'I can change button and card color, button size, corners, spacing and the budget chips. Try “use terracotta and square corners”.';
+  const p=P(S.studio), st=dsState(); (st.chat[p.id]=st.chat[p.id]||[]).push([text,answer]);
+  if(done.length) dsEdit((list,i)=>Object.assign(list[i].style,c)); else render();
+}
 V.studio=id=>{
   if(!S.analyzed) return head('Studio','Design and engineering work for your chosen solutions.')+needData();
   if(!PROBLEMS.length) return V.problems();
   const p=P(id)||P(S.studio)||PROBLEMS[0]; id=p.id; S.studio=id;
-  if(S.chosen[id]===undefined&&!S.tasks.some(t=>t.pid===id)) return head('Studio','Design and engineering work for your chosen solutions.',btn('← Back to problems','nav','problems','alt'))+
-    `<div class="seg" role="group" aria-label="Problem">${PROBLEMS.map(x=>`<button class="${x.id===id?'on':''}" data-act="studio" data-arg="${x.id}">${x.t}</button>`).join('')}</div>
-    <div class="card col" style="align-items:center;text-align:center;padding:48px"><h2>Pick a solution first</h2><p class="mid">${p.t}</p>${btn('See suggested solutions','nav','problem/'+id)}</div>`;
-  const sols=solsOf(id), task=S.tasks.find(t=>t.pid===id), n=task?task.sol:(S.chosen[id]??0), sol=sols[n], T=real()?TECH[id][n]:TECH[id], isA=n===0&&!real();
-  const name=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i];
-  const prompt=`${sol.t}. Problem: ${p.sum} ${real()?'Where: '+T.where+'. Changes: '+T.changes.join('; ')+'. ':''}${isA?'Change: '+T.el+' on '+T.page+'. ':''}Keep checkout logic unchanged. Add a tracking event so the result can be measured.`;
-  const other=`<div class="card col"><h2>What to build</h2><p>${esc(sol.t)}</p><p class="mid">${sol.pro}. Trade-off: ${sol.con.toLowerCase()}.</p><p class="small soft">Detailed change notes are written for Option A only in this prototype.</p></div>`;
-  const eng=real()?ownEng(id,n):!isA?other:`<div class="card col"><h2>Where to change</h2><dl class="kv"><dt>Page</dt><dd>${T.page}</dd><dt>Element</dt><dd>${T.el}</dd><dt>What we found</dt><dd>${T.found}</dd><dt>How we know</dt><dd>${T.how}</dd></dl></div>
-    <div class="card col"><div class="row wrap between"><h2>Suggested change (a starting point, review before using)</h2>${pill('Not applied to your site','#e5484d')}</div>
-      <div class="diff">${T.diff.map(d=>`<div>${pill(d[0],d[0]==='+'?'#10a85c':'#e5484d')}<code>${esc(d[1])}</code></div>`).join('')}</div><p class="small soft">kae.do never edits or deploys your site.</p></div>
-    <div class="card col"><h2>How to check it works</h2><ol class="steps">${T.checks.map(c=>`<li>${c}</li>`).join('')}</ol></div>`;
-  const D=DESIGN[id];
-  const design=real()?optCard(id,n,sol):!isA?optCard(id,n,sol)+other:`${designCard(id)}<div class="card col"><h2>Specs for the designer, or for whoever builds it</h2>${S.design[id]?'<p class="small soft">These specs were written for the original design.</p>':''}<dl class="kv">${T.specs.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl></div>`;
-  const tab=S.tab==='For engineering'||(S.tab!=='For design'&&S.role==='raj')?'For engineering':'For design';
-  const role=tab==='For design'?'Designer':'Engineer';
-  const best=Object.keys(TEAM).find(k=>!TEAM[k].invited&&TEAM[k].r===role);
-  const approval=task?`<div class="card col">${pill('Sent to '+TEAM[task.who].n,'#10a85c')}<p>${esc(taskTitle(task))}</p>${btn('View tasks','nav','tasks','alt')}</div>`
-   :S.role!=='admin'?`<div class="card col">${pill('Waiting for admin approval')}<p class="mid">Only an admin can assign this.${real()?'':' Switch “Viewing as” to Jonah.'}</p></div>`
-   :`<form class="card col" data-form="assign" data-id="${id}">${pill('Waiting for your approval','wait')}<h2>Review before sending</h2>
-      <div><div class="small soft">Will create</div>1 task in kae.do with ${tab==='For design'?'the before and after and specs':'the proposal, change notes and prompt'} attached</div>
-      <label class="f">Assignee<select name="who">${Object.entries(TEAM).filter(x=>!x[1].invited).map(([k,w])=>`<option value="${k}" ${k===best?'selected':''}>${w.n} · ${w.r}</option>`).join('')}</select></label>
-      <label class="f">Due date<input type="date" name="due" required value="${new Date(Date.now()+14*864e5).toISOString().slice(0,10)}"></label>
-      <div class="row wrap"><button class="btn">Approve and send</button>${real()?'':btn('Edit with AI','chat',id,'alt').replace('class=','type="button" class=')}</div>
-      <div><div class="small soft">Status sync</div>On. The status updates here when the task moves.</div>
-      <div><div class="small soft">Sent by</div>kae.do on behalf of ${esc(real()?S.people[0].name:'Jonah')}</div>
-      <p class="small soft">Direct deployment to your live site is not offered.</p></form>`;
-
-  return head('Studio','Design and engineering work for your chosen solutions.',btn('← Back to problems','nav','problems','alt'))+
-  `<div class="seg" role="group" aria-label="Problem">${PROBLEMS.map(x=>`<button class="${x.id===id?'on':''}" data-act="studio" data-arg="${x.id}">${x.t}</button>`).join('')}</div>
-  <div class="card row wrap between"><span class="grow"><span class="small soft">${name(n)}${task?' · assigned':''}</span><br><b>${esc(sol.t)}</b></span>${btn('See the problem','nav','problem/'+id,'alt sm')}${task?'':btn('Change solution','nav','problem/'+id,'alt sm')}</div>
-  <div class="tabs" role="tablist">${['For design','For engineering'].map(t=>`<button role="tab" aria-selected="${tab===t}" class="${tab===t?'on':''}" data-act="tab" data-arg="${t}">${t}</button>`).join('')}</div>
-  <div class="sol"><div class="col">${tab==='For design'?design:eng+`<div class="card col"><h2>Prompt for your coding tool</h2><div class="box">${esc(prompt)}</div><div>${btn('Copy prompt','copy','','alt sm')}</div></div>`}</div>
-  <div class="col">
-    ${tab==='For design'&&isA?`<div class="card col"><h2>Why this design</h2>${D.why.map(w=>`<div class="row" style="align-items:flex-start"><span class="up">✓</span><span>${w}</span></div>`).join('')}
-      <div class="row wrap">${btn('▶ Watch clip','clip',D.clip,'alt sm')}${btn('All evidence','nav','problem/'+id,'alt sm')}</div></div>
-    <div class="card col"><span class="small soft">Design effort</span><div class="row">${pill(sol.eff,'#10a85c')}<span>${D.effort}</span></div><p class="small soft">No designer on the team? Skip to “For engineering”.</p></div>`:`    <div class="card col"><h2>Estimate</h2>${[['Effort',sol.days?sol.eff+' · '+sol.days+(sol.days>1?' days':' day'):sol.eff],['Risk',isA?T.risk:real()?'Not assessed':sol.eff==='High'?'Higher · larger change':'Not assessed'],['Confidence',sol.conf]].map(x=>`<div class="row between"><span class="mid">${x[0]}</span>${pill(x[1])}</div>`).join('')}</div>
-    <div class="card col"><h2>Guardrails</h2>${T.guard.map(g=>`<div class="row"><span class="up">✓</span><span class="mid">${g}</span></div>`).join('')}</div>`}
-    <div class="card col"><h2>Notes</h2><textarea data-note="${id}" rows="4" aria-label="Notes on this problem" placeholder="Add context or what done looks like…">${esc(task?task.note:S.notes[id]||'')}</textarea><p class="small soft">Saved as you type and sent with the task.</p></div>
-    ${approval}
-  </div></div>`;
+  const st=dsState(), list=variantsOf(p), i=Math.min(st.v,list.length-1), v=list[i], s=v.style, kind=isGift(p.t)?'gift':'rows', edit=canDesign();
+  const saved=reviewOf(p), unsaved=!saved||!!(S.drafts||{})[id+p.t];
+  const sols=solsOf(id), n=S.tasks.find(t=>t.pid===id)?.sol??S.chosen[id]??0, sol=sols[n]||sols[0], T=real()?TECH[id][n]||TECH[id][0]:TECH[id];
+  const eng=real()?ownEng(id,n):T?`<div class="card col"><h2>Where to change</h2><dl class="kv"><dt>Page</dt><dd>${T.page}</dd><dt>Element</dt><dd>${T.el}</dd><dt>What we found</dt><dd>${T.found}</dd></dl></div>`:'';
+  const prompt=`${sol?.t||p.t}. Problem: ${p.sum} Keep checkout logic unchanged. Add a tracking event so the result can be measured.`;
+  const swatches=(key,label)=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${label}</span><div class="row">${DS[key].map(([c,name])=>`<button type="button" class="ds-sw ${s[key]===c?'on':''}" style="background:${c}" aria-label="${label}: ${name}" title="${name}" aria-pressed="${s[key]===c}" ${edit?'':'disabled'} data-act="dsSet" data-arg="${key}|${c}">${s[key]===c?`<span style="color:${onColor(c)}">✓</span>`:''}</button>`).join('')}</div></div>`;
+  const group=(key,label)=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${label}</span>${dsSeg(label,key,s[key],DS[key])}</div>`;
+  const persona=kind==='gift'&&!shared()?`<div class="card col"><h2>Who this is for</h2><p class="small"><span class="an-chip">Gift giver</span> <span class="mid">Like Linda, 52, a teacher</span></p>${[['Share of online revenue','26%'],['Shopping on a phone','73%'],['Spend per gift','$20 to $40'],['Comes from','Facebook and Instagram ads'],['Busiest','Nov, Dec and Mother’s Day']].map(x=>`<div class="row between small"><span class="mid">${x[0]}</span><b>${x[1]}</b></div>`).join('')}<p class="small soft">Sample data.</p></div>`:'';
+  return `<header><div class="grow"><p class="small soft">Studio</p><h1>${p.t}</h1><p class="row wrap small">${p.sev?pill(esc(p.sev),p.sev==='High'?'#e5484d':''):''}<span class="mid">Impacts</span><span class="an-chip">${p.kpi}${p.now?' · '+p.now+' → '+p.goal:''}</span></p></div>
+    ${btn('See the problem','nav','problem/'+id,'alt')}<button class="btn" data-act="dsSave" ${edit&&unsaved?'':'disabled'}>${unsaved?'Save to workspace':'Saved to workspace'}</button></header>
+  <div class="seg" role="group" aria-label="Problem">${PROBLEMS.map(x=>`<button class="${x.id===id?'on':''}" data-act="studio" data-arg="${x.id}">${x.t}</button>`).join('')}</div>
+  <div class="row wrap between"><div class="row wrap" role="group" aria-label="Variants">${list.map((x,k)=>`<button class="chip ${k===i?'on':''}" aria-pressed="${k===i}" data-act="dsVar" data-arg="${k}">Variant ${k+1}</button>`).join('')}</div>
+    <span class="row">${saved&&can('workspace')?btn('Open review','nav','workspace/'+id,'alt sm'):''}<button class="btn alt sm" data-act="dsAdd" ${edit&&list.length<6?'':'disabled'}>Add variant</button></span></div>
+  <div class="ds-studio"><div class="card col ds-canvas"><div class="row wrap between">${dsSeg('Screen','phone',st.phone?'1':'0',[['0','Desktop'],['1','Phone']])}
+      <label class="small row">Zoom <select data-change="dsZoom" class="level">${[75,100,125].map(z=>`<option value="${z}" ${st.zoom===z?'selected':''}>${z}%</option>`).join('')}</select></label>
+      ${dsSeg('Version','after',st.after?'1':'0',[['0','Before'],['1','After']])}</div>
+    <div class="ds-scroll"><div style="zoom:${st.zoom/100}">${dsBoard(kind,id,st.after?s:dsStyle,{after:st.after,phone:st.phone})}</div></div></div>
+  <div class="col">${persona}
+    <div class="card col"><div class="row between"><h2>Design system</h2><span class="small soft">Variant ${i+1}</span></div>${swatches('btn','Button color')}${swatches('card','Card color')}${group('corners','Corners')}${group('spacing','Spacing')}
+      <label class="f">Text<select data-change="dsFont" ${edit?'':'disabled'}>${DS.font.map(f=>`<option value="${f[0]}" ${s.font===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>
+    <div class="card col"><h2>Ask for a change</h2><div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-3).map(m=>`<p class="ds-you">${esc(m[0])}</p><p class="ds-ai">${esc(m[1])}</p>`).join('')}</div>
+      <form data-form="dsChat" class="row"><input name="msg" id="ds-msg" aria-label="Type a change" placeholder="Type a change" ${edit?'':'disabled'} style="flex:1;min-width:0"><button class="btn sm" aria-label="Send" ${edit?'':'disabled'}>→</button></form></div>
+  </div></div>
+  <details class="card"><summary><b>Notes for engineering</b></summary><div class="col" style="margin-top:12px">${eng}<div class="card col"><h2>Prompt for your coding tool</h2><div class="box">${esc(prompt)}</div><div>${btn('Copy prompt','copy','','alt sm')}</div></div></div></details>`;
+};
+const approvers=r=>{const active=S.people.filter(p=>p.status!=='Invited').map(p=>shared()?p.email:p.name);return {others:active.filter(x=>x!==r.creator),done:active.filter(x=>x!==r.creator&&r.approvals[x]?.length)}};
+const tally=(r,vid)=>Object.entries(r.approvals).filter(([k,v])=>v.includes(vid)&&S.people.some(p=>(shared()?p.email:p.name)===k)).map(x=>x[0]);
+const FIELDS=[['who','Who it is for'],['for','What it is for'],['run','Run'],['keep','Keep it if'],['stop','Stop early if']];
+V.workspace=id=>{
+  const all=Object.entries(S.reviews||{}), r=(S.reviews||{})[id];
+  if(!r) return head('Workspace','Designs waiting for the team to review and approve.')+(all.length?`<div class="col">${all.map(([pid,x])=>{const a=approvers(x);return `<div class="card row wrap between"><span class="grow"><b>${esc(x.title)}</b><br><span class="small soft">${x.variants.length} ${x.variants.length===1?'variant':'variants'} · ${esc(who(x.creator).name)}</span></span><span class="an-chip">${a.done.length} of ${a.others.length} approved</span>${btn('Review','nav','workspace/'+pid)}</div>`}).join('')}</div>`
+    :`<div class="card col" style="align-items:center;padding:40px"><p class="mid">Nothing to review yet. Save a design from Studio.</p>${can('studio')?btn('Open Studio','nav','studio'):''}</div>`);
+  const a=approvers(r), me=meId(), mine=r.approvals[me]||[], p=P(id), live=p&&p.t===r.title, kind=isGift(r.title)?'gift':'rows';
+  const counts=r.variants.map(v=>tally(r,v.id).length), most=Math.max(...counts);
+  const score=!shared()&&kind==='gift'?[[8.6,8.2,'$1.03 to $1.06'],[7.4,6.9,'$1.03 to $1.04']]:[];
+  const bar=(label,val,color)=>`<div class="ds-score"><span>${label}</span><span class="mood"><i style="width:${val*10}%;background:${color}"></i></span><b>${val}</b></div>`;
+  const editor=(me===r.creator||myRole()==='Admin')&&canDesign();
+  const task=live&&S.tasks.find(t=>t.pid===id);
+  const send=!live||!most?'':task?`<div class="card col">${pill('Sent to '+TEAM[task.who].n,'#10a85c')}${btn('View tasks','nav','tasks','alt')}</div>`:myRole()!=='Admin'?'':`<form class="card col" data-form="assign" data-id="${id}"><h2>Send the approved design to build</h2><label class="f">Assignee<select name="who">${Object.entries(TEAM).filter(x=>!x[1].invited).map(([k,w])=>`<option value="${k}">${w.n} · ${w.r}</option>`).join('')}</select></label><label class="f">Due date<input type="date" name="due" required value="${new Date(Date.now()+14*864e5).toISOString().slice(0,10)}"></label><button class="btn">Create task</button></form>`;
+  const person=(k,right)=>{const w=who(k);return `<div class="row between"><span class="row">${ava(w.name)}<span><b class="small">${esc(w.name)}</b><br><span class="small soft">${esc(w.role)}</span></span></span>${right}</div>`};
+  return `<header><div class="grow"><p class="small soft"><a href="#workspace">Workspace</a> › Review</p><h1>${esc(r.title)}</h1><p class="row wrap small"><span class="an-chip">${most?'':'In review · '}${a.done.length} of ${a.others.length} approved</span><span class="mid">${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></p></div></header>
+  <div class="ds-review"><div class="card col"><h2>Variants</h2>${r.variants.map((v,k)=>{const names=tally(r,v.id), lead=most&&counts[k]===most&&counts.indexOf(most)===k, ok=mine.includes(v.id);
+      return `<div class="ds-var ${lead?'lead':''}"><div class="ds-thumb" aria-hidden="true"><div>${dsBoard(kind,id,v.style,{after:true,phone:true,thumb:true})}</div></div>
+      <div class="col grow" style="gap:8px"><div class="row wrap"><h3>Variant ${k+1}</h3>${lead?'<span class="an-chip good">Selected · most approvals</span>':score.length&&!most&&k===0?'<span class="an-chip good">Best score</span>':''}</div>
+      <p class="small mid">By ${esc(who(v.by).name)}</p>${score[k]?bar('UX rating',score[k][0],'#155dfc')+bar('Business impact',score[k][1],'#047857')+`<p class="small soft">Online revenue per visit, ${score[k][2]}. Sample scores.</p>`:''}
+      <p class="small soft">${names.length?'Approved by '+names.map(x=>esc(who(x).name)).join(', '):'Approved by no one yet'}</p>
+      <div class="row wrap"><button class="btn alt sm" data-act="dsOpen" data-arg="${id}|${k}" ${live&&can('studio')?'':'disabled'}>Open</button>${me===r.creator?'<span class="small soft">You created this, so others approve it.</span>':`<button class="btn sm ${ok?'':'alt'}" aria-pressed="${ok}" data-act="dsApprove" data-arg="${id}|${v.id}">${ok?'✓ Approved':'Approve'}</button>`}</div></div></div>`}).join('')}</div>
+  <div class="col"><div class="card col"><h2>Reviewers</h2><p class="small soft">Each person can approve any variant. The variant with the most approvals is selected.</p>${person(r.creator,'<span class="small soft">Creator</span>')}${a.others.map(k=>person(k,`<span class="an-chip ${r.approvals[k]?.length?'good':''}">${r.approvals[k]?.length?'Approved':'Waiting'}</span>`)).join('')}${a.others.length?'':'<p class="small mid">Add people in Settings so someone can review this.</p>'}</div>
+    <div class="card col"><h2>Decisions</h2>${FIELDS.map(([k,label])=>editor?`<label class="f">${label}<input data-change="dsDecide" data-pid="${id}" data-key="${k}" id="ds-${k}" maxlength="200" value="${esc(r.decisions[k]||'')}" placeholder="Not decided yet"></label>`:`<div><div class="small soft">${label}</div><b class="small">${esc(r.decisions[k]||'Not decided yet')}</b></div>`).join('')}</div>
+    <div class="card col"><h2>Comments</h2>${r.comments.map(c=>`<div class="row" style="align-items:flex-start">${ava(who(c.by).name)}<div><p class="small"><b>${esc(who(c.by).name)}</b> <span class="soft">${esc(who(c.by).role)} · ${new Date(+c.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></p><p class="small">${esc(c.text)}</p></div></div>`).join('')||'<p class="small soft">No comments yet.</p>'}
+      <form data-form="dsComment" data-pid="${id}" class="row"><input name="text" id="ds-comment" maxlength="1000" aria-label="Write a comment" placeholder="Write a comment" style="flex:1;min-width:0"><button class="btn sm">Post</button></form></div>
+    ${send}</div></div>`;
 };
 
 const STAT={todo:['To do','doing','Start work'],doing:['In progress','done','Mark shipped'],done:['Shipped',null,'']};
@@ -879,7 +983,7 @@ V.results=()=>{
 // ---------- settings ----------
 const ROLES={Admin:'Full access to everything','Product manager':'Problems, designs and numbers',Designer:'Problems and designs','Engineer':'Problems and tasks','Data analyst':'Numbers and data sources',Marketer:'Customer feedback and numbers',Viewer:'Can look, cannot change'};
 const roleList=()=>({...ROLES,...S.customRoles});
-const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','The list of problems and their details'],['analytics','Analytics','The KPIs each team set up, with their data'],['studio','Studio','Fixes and designs'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams and goals','Seats, goals and team context'],['roles','Roles and access','Roles and who can do what']];
+const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','The list of problems and their details'],['analytics','Analytics','The KPIs each team set up, with their data'],['studio','Studio','Fixes and designs'],['workspace','Workspace','Review and approve designs'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams and goals','Seats, goals and team context'],['roles','Roles and access','Roles and who can do what']];
 const FEATURE_GROUPS=[['Home',[['sales','See sales numbers',1],['comments','See customer comments']]],['Problems',[['resolve','Mark a problem as resolved'],['assign','Assign a problem to a teammate'],['impact','See the sales impact in dollars',1]]],['Studio',[['design','Create fixes and designs'],['export','Export designs'],['publish','Publish changes']]],['Data',[['connect','Connect data sources'],['docs','Upload documents']]],['Admin',[['invite','Invite people'],['seats','Change seats'],['edit','Edit roles']]]];
 const FEATURES=FEATURE_GROUPS.flatMap(g=>g[1]);
 function access(role){
@@ -1862,6 +1966,11 @@ const ownQuotes=()=>`<div class="card col"><h2>What customers say</h2>${(S.findi
 const ownEng=(id,n)=>{const t=TECH[id][n]||TECH[id][0],list=(a,c)=>a.map(x=>`<div class="row"><span class="up">${c}</span><span>${x}</span></div>`).join('');
   return `<div class="card col"><h2>Where to change</h2><p>${t.where}</p></div><div class="card col"><h2>What to change</h2>${list(t.changes,'•')}<p class="small soft">A starting point to review. kae.do never edits or deploys your site.</p></div><div class="card col"><h2>How to check it works</h2><ol class="steps">${t.checks.map(c=>`<li>${c}</li>`).join('')}</ol></div>`};
 root.addEventListener('change',e=>{if(e.target.dataset.change==='own')addOwn(e.target.files)});
+root.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;
+  if(c==='dsZoom'){dsState().zoom=+t.value;render()}
+  else if(c==='dsFont')dsEdit((list,i)=>list[i].style.font=t.value);
+  else if(c==='dsDecide'){const r=S.reviews[t.dataset.pid];r.decisions[t.dataset.key]=t.value.trim();save();if(shared())send({op:'decide',pid:t.dataset.pid,key:t.dataset.key,text:t.value.trim()})}
+});
 root.addEventListener('input',e=>{if(e.target.dataset.goal!==undefined){S.goalText=e.target.value;save()}});
 root.addEventListener('dragover',e=>{if(real()&&e.target.closest?.('[data-drop]'))e.preventDefault()});
 root.addEventListener('drop',e=>{if(real()&&e.target.closest?.('[data-drop]')){e.preventDefault();e.stopImmediatePropagation();e.target.closest('[data-drop]').classList.remove('over');dropped(e.dataTransfer).then(addOwn).catch(()=>toast('That folder could not be read. Try Choose folder.'))}},true);
@@ -1877,6 +1986,7 @@ function render(){
   if(S.ob){root.innerHTML=obView()+modalHTML();save();return}
   const [page,id]=location.hash.replace(/^#\/?/,'').split('/');
   if(page==='settings'||page==='analytics') seedGoals();
+  if(!S.reviews) S.reviews={};
   const view=V[page]?page:'home';
   const sec=view==='problem'?'problems':view==='social'||view==='recordings'?'connect':view;
   const setup=sec==='connect'||(view==='settings'&&(id==='sources'||(!id&&!can('people'))));
@@ -1930,6 +2040,18 @@ const ACT={
   solution:id=>{if(!S.analyzed)return toast('Run the analysis first to see solutions');S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
   studio:id=>{go('studio/'+id)},
   addPerson:()=>{}, rmPerson:()=>{},
+  dsSet:a=>{const [k,v]=a.split('|');if(k==='phone'||k==='after'){dsState()[k]=v==='1';return render()}dsEdit((list,i)=>list[i].style[k]=v)},
+  dsVar:k=>{dsState().v=+k;render()},
+  dsAdd:()=>dsEdit((list,i)=>{const n=1+Math.max(...list.map(x=>+x.id.slice(1)));list.push({id:'v'+n,by:meId(),style:{...list[i].style}});dsState().v=list.length-1}),
+  dsOpen:a=>{const [pid,k]=a.split('|');dsState().v=+k;dsState().after=true;go('studio/'+pid);window.scrollTo(0,0)},
+  dsSave:()=>{const p=P(S.studio);if(!p||!canDesign())return;const old=reviewOf(p), variants=JSON.parse(JSON.stringify(variantsOf(p)));
+    const approvals={};Object.entries(old?.approvals||{}).forEach(([k,ids])=>approvals[k]=ids.filter(id=>JSON.stringify(old.variants.find(v=>v.id===id)?.style)===JSON.stringify(variants.find(v=>v.id===id)?.style)));
+    const decisions=old?.decisions||{who:p.users||'',for:p.kpi,run:'',keep:p.goal?p.kpi+' reaches '+p.goal:'',stop:''};
+    (S.reviews=S.reviews||{})[p.id]={title:p.t,creator:old?.creator||meId(),variants,approvals,decisions,comments:old?.comments||[]};
+    delete (S.drafts||{})[p.id+p.t];if(shared())send({op:'review',pid:p.id,title:p.t,variants,decisions});
+    toast('Saved. Your team can review it in Workspace.');go('workspace/'+p.id);window.scrollTo(0,0)},
+  dsApprove:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid],me=meId(),had=(r.approvals[me]||[]).includes(vid);if(me===r.creator)return;
+    r.approvals[me]=had?r.approvals[me].filter(x=>x!==vid):[...(r.approvals[me]||[]),vid];render();if(shared())send({op:'approve',pid,variant:vid,on:!had})},
   refresh:()=>{touch();toast('Refreshed (simulated). No new data found.');render()},
   tab:a=>{S.tab=a;render();window.scrollTo(0,0)},
   clip:a=>{if(!S.recs.some(r=>r.name===RECS[a].name))return toast('That sample recording was removed');S.tab='Overview';history.pushState(null,'','#/problem/'+RECS[a].problem);render();const d=document.getElementById('clip');if(d){d.open=true;d.scrollIntoView({block:'center'})}},
@@ -2059,7 +2181,9 @@ root.addEventListener('keydown',e=>{if(S.ob&&e.key==='Enter'&&e.target.matches('
 root.addEventListener('submit',e=>{if(S.ob&&e.target.dataset.form==='ob'){e.preventDefault();e.stopImmediatePropagation();const d=Object.fromEntries(new FormData(e.target));if(ACCOUNTS&&S.ob.step==='password')return enter(d);if(S.ob.step==='gjoin')return withGoogle({credential:GCRED,code:d.code,role:d.jobrole});obSubmit[S.ob.step]?.(d)}});
 root.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
-  if(f.dataset.form==='social'){const v=(d.url||'').trim();if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v))return toast('Enter a page link, like instagram.com/yourbrand');S.social[f.dataset.id]=v;touch();render()}
+  if(f.dataset.form==='dsChat'){const v=(d.msg||'').trim();if(v){document.activeElement.blur();dsAsk(v)}}
+  else if(f.dataset.form==='dsComment'){const text=(d.text||'').trim(),pid=f.dataset.pid;if(!text)return;S.reviews[pid].comments.push({by:meId(),text,at:Date.now()});document.activeElement.blur();render();if(shared())send({op:'comment',pid,text})}
+  else if(f.dataset.form==='social'){const v=(d.url||'').trim();if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v))return toast('Enter a page link, like instagram.com/yourbrand');S.social[f.dataset.id]=v;touch();render()}
   else if(f.dataset.form==='conn'){if(!d.v.trim())return void(document.getElementById('err').textContent='Enter a value to connect.');S.conn[modal.id]=1;touch();modal=null;toast('Connected, read-only (simulated)');render()}
   else if(f.dataset.form==='agent'){const v=(d.msg||'').trim();if(v)ask(v)}
   else{const id=f.dataset.id;S.tasks.push({id:Date.now(),pid:id,sol:S.chosen[id]??0,who:d.who,due:d.due,note:(S.notes[id]||'').trim(),status:'todo'});toast('Assigned to '+TEAM[d.who].n);go('tasks')}
@@ -2127,7 +2251,7 @@ function apply(v,force){
   S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:clean(m.title||''),role:m.role,team:S.teams[m.team]?m.team:0,status:'Active'}))
     .concat(Object.entries(d.invites||{}).map(([email,x])=>({name:clean(x.name),email:clean(email),title:clean(x.title||''),role:x.role,team:S.teams[x.team]?x.team:0,status:'Invited'})));
   Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,notes:clean(d.notes),
-    tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});
+    reviews:clean(d.reviews||{}),tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});
   if(!typing()&&!modal) render(); else save();
   pushSettings();
 }
