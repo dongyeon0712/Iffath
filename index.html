@@ -311,6 +311,15 @@ form.modal{max-height:90vh;overflow:auto}
 .spark{max-width:220px}
 .overlay.drawer{place-items:stretch end;padding:0}.overlay.drawer .modal{width:min(480px,100%);max-height:100vh;height:100vh;border-radius:0}
 .weeks{display:flex;align-items:flex-end;gap:6px;height:100px}.weeks>div{flex:1;display:flex;flex-direction:column-reverse;height:100%}
+.an-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;align-items:stretch}
+.an-grid>.w-wide{grid-column:span 4}.an-grid>.w-narrow{grid-column:span 2}.an-grid>.w-half{grid-column:span 3}.an-grid>.w-full{grid-column:span 6}
+@media(max-width:1000px){.an-grid>section{grid-column:span 6!important}}
+.an-grid table{font-size:13px}.an-grid td,.an-grid th{padding-left:6px;padding-right:6px}
+.an-kpis{grid-template-columns:repeat(auto-fill,minmax(175px,1fr))}
+.an-chart>i>b{position:absolute;bottom:2px;left:0;font-size:11px;font-weight:500;color:#6a7282}
+.an-chart>div>em{position:absolute;bottom:calc(100% + 18px);left:50%;font-style:normal;font-size:11px;color:#6a7282;white-space:nowrap;transform:translateX(-30%)}
+.an-bar .t{position:relative}.an-bar .t u,.an-fun .t u{position:absolute;top:-3px;width:2px;height:12px;background:#111827}
+.an-fun{display:flex;flex-direction:column;gap:4px;font-size:14px}.an-fun .t{position:relative;height:6px;border-radius:99px;background:#f3f4f6}.an-fun .t i{display:block;height:100%;border-radius:99px;background:#155dfc}
 </style>
 </head>
 <body>
@@ -1036,23 +1045,50 @@ function csvRows(text){
 }
 // a KPI list has names, targets and teams; data exports do not
 const isKpiList=text=>{const h=(csvRows(text.slice(0,2000).replace(/^\ufeff/,''))[0]||[]).map(x=>x.trim().toLowerCase());return (h.includes('name')||h.includes('kpi'))&&h.includes('team')&&h.includes('target')};
+// rows of type Chart describe one bar, step or table line of a chart
+function fileCharts(rows,get){
+  const boards=new Map();
+  rows.forEach(r=>{
+    const type=get(r,'type').toLowerCase(); if(type!=='chart'&&type!=='footnote') return;
+    const team=get(r,'team').toLowerCase(), b=boards.get(team)||{charts:[],foot:''}; boards.set(team,b);
+    if(type==='footnote'){b.foot=get(r,'note');return}
+    let c=b.charts.find(x=>x.title===get(r,'name'));
+    if(!c) b.charts.push(c={title:get(r,'name'),style:get(r,'style'),width:get(r,'width'),source:get(r,'source'),rows:[]});
+    if(c.rows.length<40) c.rows.push({l:get(r,'label'),v:get(r,'now'),c:get(r,'cells'),t:get(r,'target'),n:get(r,'note')});
+  });
+  return boards;
+}
 function importKpis(text,here){
   const [head,...rows]=csvRows(text.replace(/^\ufeff/,''));
   const col=name=>(head||[]).findIndex(h=>h.trim().toLowerCase()===name), name=col('name')>=0?col('name'):col('kpi');
   if(name<0) return toast('That file needs a Name column. Use a CSV with Team, Type, Name, Now, Target and Owner.');
   let added=0; const missing=new Set();
+  const read=(r,n)=>(r[col(n)]||'').trim().slice(0,300), boards=fileCharts(rows,read), cards=[];
+  const teamNamed=n=>S.teams.find(t=>t.name.toLowerCase()===n);
+  // a newer file replaces what an older file put in the same team
+  new Set(rows.filter(r=>['kpi','metric','guardrail','kpi and guardrail'].includes(read(r,'type').toLowerCase())).map(r=>teamNamed(read(r,'team').toLowerCase()))).forEach(t=>{if(t)t.kpis=t.kpis.filter(k=>k.source!=='your KPI file')});
+  let period=null;
   rows.forEach(r=>{
     const get=n=>(r[col(n)]||'').trim().slice(0,120), title=(r[name]||'').trim().slice(0,120), type=get('type').toLowerCase();
-    if(!title) return;
-    if(type==='north star'){S.north={name:title,now:get('now'),target:get('target'),by:get('by when'),owner:get('owner'),source:'your KPI file',at:Date.now()};added++;return}
+    if(!title||type==='chart'||type==='footnote') return;
+    if(type==='period'){period={text:get('label'),compare:get('note')};return}
+    const more={before:get('before'),from:col('source')>=0?get('source'):'',note:get('note')};
+    if(type==='card'){cards.push({kind:'KPI',name:title,now:get('now'),target:get('target'),...more,source:'your KPI file',at:Date.now()});return}
+    if(type==='north star'){S.north={name:title,now:get('now'),target:get('target'),by:get('by when'),owner:get('owner'),...more,board:S.north?.board,source:'your KPI file',at:Date.now()};added++;return}
     const team=get('team')?S.teams.find(t=>t.name.toLowerCase()===get('team').toLowerCase()):S.teams[here];
     if(!team){missing.add(get('team')||'no team named');return}
     const kind=['KPI','Metric','Guardrail'].find(k=>k.toLowerCase()===type)||'KPI';
-    const item={kind,name:title,now:get('now'),target:get('target'),owner:get('owner'),source:'your KPI file',at:Date.now()};
+    const item={kind,name:title,now:get('now'),target:get('target'),owner:get('owner'),...more,label:type==='kpi and guardrail'?'KPI and guardrail':'',source:'your KPI file',at:Date.now()};
     const at=team.kpis.findIndex(k=>k.name.toLowerCase()===title.toLowerCase());
     if(at>=0) team.kpis[at]=item; else team.kpis.push(item);
     added++;
   });
+  boards.forEach((b,team)=>{
+    if(team==='overview') return;
+    const t=teamNamed(team); if(t){t.board=b;added++}else missing.add(team);
+  });
+  const over=boards.get('overview');
+  if(over||cards.length||period){S.north=S.north||{name:'',now:'',target:'',by:'',owner:''};S.north.board={...over||{charts:[],foot:''},cards,period}}
   render();
   toast(missing.size?`Imported ${added}. Skipped rows for teams you do not have: ${[...missing].join('; ')}`:`Imported ${added} KPIs and measures`);
 }
@@ -1063,7 +1099,7 @@ function goalsView(i){
   return head('Goals',t?'KPIs and context for '+esc(t.name):'The company goal, then each team’s goals',t&&canRename(i)?btn('Rename team','askRename',i,'alt'):'')+tabs+(t?teamGoals(t,i):companyGoals());
 }
 function companyGoals(){
-  const n=S.north, cell=(label,v)=>`<div><span class="small soft">${label}</span><br><b class="big-num">${esc(v||'—')}</b></div>`;
+  const n=S.north?.name?S.north:null, cell=(label,v)=>`<div><span class="small soft">${label}</span><br><b class="big-num">${esc(v||'—')}</b></div>`;
   return `<div class="card row wrap between">${n?`<div class="grow">${pill('North Star','brand')}<h2>${esc(n.name)}</h2></div>${cell('Now',n.now)}${cell('Target',n.target)}${cell('By when',n.by)}${cell('Owner',n.owner)}`:`<div class="grow"><h2>No North Star yet</h2><p class="small soft">One number for the whole company.</p></div>`}${isAdmin()?btn(n?'Edit':'Add the North Star','editNorth','','alt'):''}</div>
     ${!isAdmin()?'':real()?filesCard():`<section class="card panel"><h2>Your files</h2><p class="small mid">Analytics exports, business documents, customer comments, screenshots and session recordings.</p><div>${btn('Open Data sources','nav','settings/sources')}</div></section>`}
     <div class="row between wrap"><h2>Team goals</h2>${importButton(-1)}</div><div class="three">${S.teams.map((t,i)=>{const list=t.kpis.filter(x=>x.kind==='KPI');return `<button class="card col lift" data-act="nav" data-arg="settings/goals/${i}"><h2>${esc(t.name)}</h2>${list.map(x=>`<span class="row between small"><span>${esc(x.name)}</span><b>${esc(x.now||'—')} → ${esc(x.target||'set target')}</b></span>`).join('')||'<span class="small soft">No goals yet</span>'}</button>`}).join('')}</div>`;
@@ -1155,23 +1191,58 @@ function anData(name){
 function anItem(k){
   // numbers from an uploaded KPI file replace the sample ones, and anything from an older analysis
   const fromFile=k.source==='your KPI file'&&k.now&&(S.mode==='demo'||k.at>(S.updated||0));
-  const d=fromFile?{value:'',before:'',source:'',series:null,labels:null,note:''}:anData(k.name), sales=access(myRole()).features.sales, typed=!d.value&&k.now&&!/no data/i.test(k.now);
+  const d=fromFile?{value:'',before:k.before?esc(k.before):'',source:'',series:null,labels:null,note:k.note}:anData(k.name), sales=access(myRole()).features.sales, typed=!d.value&&k.now&&!/no data/i.test(k.now);
   const value=d.value||(typed?esc(k.now):''), hide=!sales&&anMoney(k.name,value+(k.target||''));
-  return {...k,...d,source:d.source||k.source||'',value,hide,typed,series:hide?null:d.series};
+  return {...k,...d,note:d.note||k.note,source:d.source||k.source||'',value,hide,typed,fromFile,series:hide?null:d.series};
 }
 function anChange(x){
   const a=anNum(x.value), b=anNum(x.before); if(a===null||b===null||x.hide) return '';
   const points=x.value.includes('%'), diff=points?a-b:b?(a-b)/Math.abs(b)*100:0, size=Math.abs(diff);
   if(size<.05) return '<span class="an-chip">No change</span>';
-  return `<span class="an-chip ${(diff<0)===anLower(x.name)?'good':'bad'}">${diff>0?'↑':'↓'} ${size.toFixed(1)}${points?' pts':'%'}</span>`;
+  return `<span class="an-chip ${(diff<0)===anLower(x.name)?'good':'bad'}">${diff>0?'↑':'↓'} ${+size.toFixed(1)}${points?' pts':'%'}</span>`;
 }
 function anCard(x){
   const goal=x.target?(x.hide?'':(/^[$\d]/.test(x.target)?'Goal ':'')+esc(x.target)+'.'):'No target yet.';
   const before=x.before&&S.anCompare!==false?'vs '+x.before+' before. ':'';
   const from=x.typed?(x.source==='your KPI file'?'From your KPI file. ':'Typed in by your team. '):x.source?'From '+x.source+'. ':'';
+  // a file can give the line under the number word for word
+  if((x.fromFile||x.source==='your KPI file')&&x.note&&!x.hide) return `<div class="an-kpi">${x.plain?'':`<span class="small" style="font-weight:700;color:${x.kind==='KPI'?'var(--blue)':x.kind==='Guardrail'?'#b54708':'var(--soft)'}">${esc(x.label||x.kind)}</span>`}<span class="small mid">${esc(x.name)}</span><span>${x.value?`<span class="v">${x.value}</span>${S.anCompare!==false?anChange(x):''}`:'<span class="v soft">No data yet</span>'}</span><span class="small soft">${esc(x.note)}</span></div>`;
   return `<div class="an-kpi"><span class="small" style="font-weight:700;color:${x.kind==='KPI'?'var(--blue)':x.kind==='Guardrail'?'#b54708':'var(--soft)'}">${esc(x.kind)}</span><span class="small mid">${esc(x.name)}</span>
     <span>${x.hide?'<span class="mid">Hidden for your role</span>':x.value?`<span class="v">${x.value}</span>${S.anCompare!==false?anChange(x):''}`:'<span class="v soft">No data yet</span>'}</span>
     <span class="small soft">${x.hide?'':before}${goal}${x.hide?'':'<br>'+from}${!x.value&&!x.hide?'Add a file with this number in Data sources.':''}</span></div>`;
+}
+// charts exactly as the uploaded file describes them
+const anMoodCell=v=>{const m=v.split('/').map(Number);return `<span class="mood" style="width:90px">${['#12b76a','#e5e7eb','#d92d20'].map((c,j)=>m[j]?`<i style="width:${m[j]}%;background:${c}"></i>`:'').join('')}</span>`};
+// a chip ending in ! is bad news, ~ is neutral
+const anChip=v=>v?`<span class="an-chip ${v.endsWith('!')?'bad':v.endsWith('~')?'':'good'}">${esc(v.replace(/[!~]$/,''))}</span>`:'';
+function anFileBody(ch){
+  const num=v=>anNum(v)||0, rows=ch.rows, data=rows.filter(r=>!['head','foot','headline','chips'].includes(r.l));
+  const top=Math.max(1e-9,...data.map(r=>num(r.v)));
+  const foot=rows.filter(r=>r.l==='foot').map(r=>`<p class="small soft">${esc(r.c)}</p>`).join('');
+  const headline=rows.filter(r=>r.l==='headline').map(r=>{const [v,chip,text]=r.c.split('|');return `<p><span style="font-size:28px;font-weight:700">${esc(v)}</span>${anChip(chip)} <span class="small soft">${esc(text||'')}</span></p>`}).join('');
+  const chips=rows.filter(r=>r.l==='chips').map(r=>`<div class="row wrap" style="gap:8px">${r.c.split('|').map(x=>`<span class="an-chip">${esc(x)}</span>`).join('')}</div>`).join('');
+  if(ch.style==='columns'){
+    const goal=num(data[0]?.t), max=Math.max(top,goal)*1.18;
+    return `<div class="an-chart" style="height:220px">${data.map(r=>`<div style="height:${num(r.v)/max*100}%" title="${esc(r.l)}: ${esc(r.c||r.v)}">${r.c?`<span>${esc(r.c)}</span>`:''}${r.n?`<em>${esc(r.n)}</em>`:''}</div>`).join('')}${goal?`<i style="bottom:${goal/max*100}%"><b>Goal ${esc(data[0].t)}</b></i>`:''}</div><div class="row between small soft"><span>${esc(data[0]?.l||'')}</span><span>${esc(data.at(-1)?.l||'')}</span></div>`;
+  }
+  if(ch.style==='funnel') return data.map(r=>`<div class="an-fun"><div class="row between"><span>${esc(r.l)}</span><b>${esc(r.c)}</b></div><span class="t"><i style="width:${Math.min(100,num(r.v))}%"></i>${r.t?`<u style="left:${num(r.t)}%"></u>`:''}</span></div>`).join('')+foot;
+  if(ch.style==='bars'){
+    const max=Math.max(top,...data.map(r=>num(r.t)))*1.02;
+    return headline+data.map(r=>`<div class="an-bar"><span>${esc(r.l)}</span><span class="t"><i style="width:${num(r.v)/max*100}%${r.n==='bad'?';background:#d92d20':''}"></i>${r.t?`<u style="left:${num(r.t)/max*100}%"></u>`:''}</span><b>${esc(r.c)}</b></div>`).join('')+foot;
+  }
+  if(ch.style==='strip') return `<div class="row wrap" style="gap:36px">${data.map(r=>`<div><span class="small soft">${esc(r.l)}</span><br><b style="font-size:20px">${esc(r.c)}</b></div>`).join('')}${S.teams.some(t=>isMarketing(t))?`<a class="link" style="margin-left:auto" href="#analytics/${S.teams.findIndex(t=>isMarketing(t))}">Open Marketing ›</a>`:''}</div>`;
+  if(ch.style==='cards') return `<div class="an-kpis">${data.map(r=>{const [chip,text,line]=r.n.split('|');return `<div class="an-kpi"><span class="small mid">${esc(r.l)}</span><span><span class="v">${esc(r.c)}</span>${anChip(chip)}</span><span class="small soft">${esc(text||'')}</span>${line?`<div class="spark">${chart(line.split(',').map(Number),'#155dfc',90)}</div>`:''}</div>`}).join('')}</div>`;
+  // a table; a row with a number gets a bar, and a note becomes a red flag
+  const head=(rows.find(r=>r.l==='head')?.c||'').split('|'), inline=data.some(r=>r.c.split('|').includes('bar')), bars=!inline&&data.some(r=>num(r.v));
+  const bar=r=>`<span class="mood" style="width:90px"><i style="width:${num(r.v)/top*100}%;background:${r.n?'#d92d20':'#155dfc'}"></i></span>`;
+  const says=v=>{const m=v.split('/');return inline?'':`<br><span class="small soft">${+m[0]}% positive · ${+m[2]}% negative</span>`};
+  const cell=(v,r)=>v==='bar'?bar(r):/^\d+\/\d+\/\d+$/.test(v)?anMoodCell(v)+says(v):/^[↑↓] /.test(v)?anChip(v):esc(v);
+  return headline+chips+`<div style="overflow-x:auto"><table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${data.map(r=>`<tr><td><b>${esc(r.l)}</b></td>${r.c.split('|').map(v=>`<td>${cell(v,r)}</td>`).join('')}${bars?`<td style="width:30%"><span class="mood"><i style="width:${num(r.v)/top*100}%;background:${r.n?'#d92d20':'#155dfc'}"></i></span></td>`:''}${r.n?`<td><span class="an-chip bad">${esc(r.n)}</span></td>`:data.some(x=>x.n)?'<td></td>':''}</tr>`).join('')}</table></div>`+foot;
+}
+function anBoard(board){
+  const sales=access(myRole()).features.sales, list=(board?.charts||[]).filter(c=>sales||!JSON.stringify(c.rows).includes('$'));
+  if(!list.length) return '';
+  return `<div class="an-grid">${list.map(c=>`<section class="card panel col w-${['wide','narrow','half'].includes(c.width)?c.width:'full'}"><div><h2>${esc(c.title)}</h2><p class="small soft">${c.style==='strip'?'':'Source: '}${esc(c.source)}</p></div>${anFileBody(c)}</section>`).join('')}</div>${board.foot?`<p class="small soft">${esc(board.foot)}</p>`:''}`;
 }
 const anBox=(title,source,body)=>`<section class="card panel col"><div><h2>${title}</h2><p class="small soft">${source}</p></div>${body}</section>`;
 function anChart(x){
@@ -1194,9 +1265,11 @@ const AN_PANELS=[
 // the teams this person may see: everyone for company-wide roles, otherwise their own
 const anTeams=()=>S.teams.map((t,i)=>[t,i]).filter(x=>access(myRole()).scope==='all'||x[1]===myTeam());
 function anItems(i){
+  const own=S.north?.board?.cards;
+  if(i<0&&own?.length) return own.map(k=>({...anItem(k),plain:true}));
   if(i>=0) return (S.teams[i].kpis||[]).filter(k=>k.name).map(anItem);
   // overview: the North Star and each team's KPIs, once each
-  const list=[...(S.north?.name?[{kind:'KPI',name:S.north.name,now:S.north.now,target:S.north.target,source:S.north.source,at:S.north.at}]:[]),...anTeams().flatMap(x=>(x[0].kpis||[]).filter(k=>k.kind==='KPI'&&k.name))];
+  const list=[...(S.north?.name?[{kind:'KPI',name:S.north.name,now:S.north.now,target:S.north.target,source:S.north.source,at:S.north.at,before:S.north.before,from:S.north.from,note:S.north.note}]:[]),...anTeams().flatMap(x=>(x[0].kpis||[]).filter(k=>k.kind==='KPI'&&k.name))];
   return list.filter((k,n)=>list.findIndex(o=>anWords(o.name)===anWords(k.name))===n).map(anItem);
 }
 // ----- marketing: customer voice (Instagram, YouTube and the app stores) -----
@@ -1398,20 +1471,21 @@ V.analytics=sub=>{
   const teams=anTeams(), asked=sub===undefined||sub===''?-1:+sub, i=teams.some(x=>x[1]===asked)?asked:-1, items=anItems(i), demoData=S.mode==='demo';
   const perf=S.findings?.performance;
   const fileData=items.some(x=>x.source==='your KPI file');
-  const when=demoData?'Sample data, Sep 23 to Dec 21, 2026.'+(fileData?' Uploaded KPIs show your numbers.':''):fileData&&!S.findings?'From your KPI file.':S.findings?'From your files and connected tools.':'No data yet. Run an analysis in Data sources to fill this in.';
+  const board=i<0?S.north?.board:S.teams[i]?.board, fileCharts_=anBoard(board), period=S.north?.board?.period;
+  const when=period?'Your website, sales and customer voice. '+esc(period.text):demoData?'Sample data, Sep 23 to Dec 21, 2026.'+(fileData?' Uploaded KPIs show your numbers.':''):fileData&&!S.findings?'From your KPI file.':S.findings?'From your files and connected tools.':'No data yet. Run an analysis in Data sources to fill this in.';
   const download=`<details class="menu"><summary class="btn alt">↓ Download</summary><div>${[['all','Everything'],['-1','Overview'],...teams.map(x=>[x[1],x[0].name])].map(o=>`<button data-act="anDownload" data-arg="${o[0]}">${esc(o[1])}<span aria-hidden="true">↓</span></button>`).join('')}</div></details>`;
   const range=!demoData&&perf?`<label class="row small">Date range <select style="width:auto" data-change="anRange">${[3,6,12].map(n=>`<option value="${n}" ${+(S.anRange||3)===n?'selected':''}>Last ${n} months</option>`).join('')}</select></label>`:'<span></span>';
-  const compare=items.some(x=>x.before)?`<label class="row small" style="gap:8px"><button class="sw" role="switch" aria-checked="${S.anCompare!==false}" aria-label="Compare with the period before" data-act="anCompare"></button>Compare with the period before</label>`:'';
-  const charts=items.filter(x=>x.series?.length>1&&!x.hide).map(anChart);
-  const panels=demoData?AN_PANELS.filter(p=>!(p[1]==='Customer voice'&&i>=0&&isMarketing(S.teams[i]))&&items.some(x=>p[0].test(x.name)&&!x.hide)).map(p=>anBox(p[1],'Source: '+p[2],p[3]())):[];
+  const compare=items.some(x=>x.before)?`<label class="row small" style="gap:8px"><button class="sw" role="switch" aria-checked="${S.anCompare!==false}" aria-label="Compare with the period before" data-act="anCompare"></button>${period?.compare?'Compare with '+esc(period.compare):'Compare with the period before'}</label>`:'';
+  const charts=fileCharts_?[]:items.filter(x=>x.series?.length>1&&!x.hide).map(anChart);
+  const panels=demoData&&!fileCharts_?AN_PANELS.filter(p=>!(p[1]==='Customer voice'&&i>=0&&isMarketing(S.teams[i]))&&items.some(x=>p[0].test(x.name)&&!x.hide)).map(p=>anBox(p[1],'Source: '+p[2],p[3]())):[];
   const context=i>=0&&canSeeGoals()?btn('Edit these','nav','settings/goals/'+i,'alt sm'):i<0&&canSeeGoals()?btn('Edit goals','nav','settings/goals','alt sm'):'';
   const voice=i>=0&&isMarketing(S.teams[i])&&access(myRole()).features.comments, tab=voice?S.vTab||'Overview':'';
   const top=head('Analytics',when,download)+tabBar(i<0?'Overview':teams.find(x=>x[1]===i)[0].name,[['Overview','analytics'],...teams.map(x=>[x[0].name,'analytics/'+x[1]])])+
     (voice?`<nav class="tabs" aria-label="Marketing views">${['Overview','Instagram','YouTube','Stores'].map(x=>`<button class="${tab===x?'on':''}" data-act="vTab" data-arg="${x}">${x}</button>`).join('')}</nav>`:'');
   if(voice&&tab!=='Overview') return top+voiceBody(tab);
   return top+`<div class="an-filters">${range}${compare}</div>`+
-    (items.length?`<section class="card panel col"><div class="row between wrap"><div><h2>${i<0?'KPIs':'KPIs, metrics and guardrails'}</h2><p class="small soft">${i<0?'The North Star and the KPIs your teams set up':'Set up by '+esc(S.teams[i].name)}</p></div>${context}</div><div class="an-kpis">${items.map(anCard).join('')}</div></section>${charts.length||panels.length?`<div class="an-two">${charts.join('')}${panels.join('')}</div>`:''}`
-    :`<div class="card col" style="align-items:center;text-align:center;padding:40px"><h2>No KPIs set up yet</h2><p class="mid">Analytics shows only the KPIs a team has added to its goals.</p>${context}</div>`)+(voice?voiceBody('Overview'):'');
+    (items.length&&items[0].plain?`<div class="an-kpis">${items.map(anCard).join('')}</div>${fileCharts_}`:items.length?`<section class="card panel col"><div class="row between wrap"><div><h2>${i<0?'KPIs':'KPIs, metrics and guardrails'}</h2><p class="small soft">${i<0?'The North Star and the KPIs your teams set up':'Set up by '+esc(S.teams[i].name)}</p></div>${context}</div><div class="an-kpis">${items.map(anCard).join('')}</div></section>${fileCharts_}${charts.length||panels.length?`<div class="an-two">${charts.join('')}${panels.join('')}</div>`:''}`
+    :`<div class="card col" style="align-items:center;text-align:center;padding:40px"><h2>No KPIs set up yet</h2><p class="mid">Analytics shows only the KPIs a team has added to its goals.</p>${context}</div>`)+(voice&&!fileCharts_?voiceBody('Overview'):'');
 };
 const canSeeGoals=()=>can('teams')||isAdmin();
 function anDownload(which){
@@ -1931,7 +2005,7 @@ const SETFORMS={
   newteam:d=>{const n=d.name.trim()||d.pick;if(!n)return toast('Pick or type a team name');if(S.teams.some(t=>t.name.toLowerCase()===n.toLowerCase()))return toast('That team already exists');
     const free=OB_SEATS-S.teams.reduce((s,t)=>s+t.seats,0);if(free<1)return toast('All seats are set aside. Free a seat from another team first.');
     S.teams.push({name:n,seats:Math.min(5,free),about:'',docs:[],goals:{},kpis:[],context:[]});if(S.wiz)S.wiz.team=S.teams.length-1;modal=null;render()},
-  north:d=>{if(!d.name.trim())return toast('Enter a name');S.north=Object.fromEntries(['name','now','target','by','owner'].map(k=>[k,d[k].trim()]));modal=null;render()},
+  north:d=>{if(!d.name.trim())return toast('Enter a name');S.north={board:S.north?.board,...Object.fromEntries(['name','now','target','by','owner'].map(k=>[k,d[k].trim()]))};modal=null;render()},
   kpi:d=>{if(!d.name.trim())return toast('Enter a name');const list=S.teams[d.team].kpis,k={kind:d.kind,name:d.name.trim(),now:d.now.trim(),target:d.target.trim(),owner:d.owner.trim(),source:list[d.n]?.source||''};
     if(list[d.n])list[d.n]=k;else list.push(k);modal=null;render()},
   context:(d,f)=>{const list=S.teams[d.team].context,base={type:d.type,by:myself().name,added:today()};
@@ -2020,7 +2094,7 @@ function forget(){SESSION=null;VER=null;SYNCED=null;FILES=[];filesFor=null;JOB=n
 // copy the shared workspace from the server into this browser
 // goals, teams and roles: kept on the server so the whole company sees the same
 let SYNCED=null, SBASE=0, pushing=false;
-const settingsNow=()=>{seedGoals();return JSON.stringify({north:S.north||null,teams:S.teams.map(t=>({name:t.name,seats:t.seats,about:t.about||'',docs:t.docs||[],goals:t.goals||{},kpis:t.kpis||[],context:t.context||[]})),access:S.access||{},customRoles:S.customRoles||{},personAccess:S.personAccess||{}})};
+const settingsNow=()=>{seedGoals();return JSON.stringify({north:S.north||null,teams:S.teams.map(t=>({name:t.name,seats:t.seats,about:t.about||'',docs:t.docs||[],goals:t.goals||{},kpis:t.kpis||[],board:t.board,context:t.context||[]})),access:S.access||{},customRoles:S.customRoles||{},personAccess:S.personAccess||{}})};
 const unsaved=()=>SESSION?.user.role==='Admin'&&SYNCED!==null&&settingsNow()!==SYNCED;
 function loadSettings(v){
   SESSION.user=v.user;
