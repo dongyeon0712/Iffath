@@ -268,7 +268,7 @@ aside .demo{margin-top:0}
 .ob-demo:hover{background:var(--blue);color:#fff}
 .co{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:12px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}.co span{width:24px;height:24px;flex:none;border-radius:7px;background:#eff6ff;color:var(--blue);display:grid;place-items:center;font-weight:600}.co b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:780px){.co{width:100%}}
-.nav.sub{padding-left:26px;font-size:13px}@media(max-width:780px){.nav.sub{padding-left:8px}}
+.nav .chev{margin-left:auto;flex:none}.nav.sub{padding-left:26px;font-size:13px}@media(max-width:780px){.nav.sub{padding-left:8px}}
 .back{background:none;border:0;padding:0;color:var(--blue);font-weight:600;cursor:pointer}
 .crumbs{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.crumbs button{background:none;border:0;padding:0;color:var(--soft);cursor:pointer}.crumbs button:hover{color:var(--blue)}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.chip.on{border-color:var(--blue);background:#eff6ff;color:var(--blue)}
@@ -558,7 +558,7 @@ const shell=(on,body)=>{
   const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?openProblems().length:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
   return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="klogo" aria-hidden="true">k</span><span class="mark">kae.do</span>${bell()}</div>
   ${S.company?`<div class="co" title="${esc(S.company)}"><span aria-hidden="true">${esc(S.company[0].toUpperCase())}</span><b>${esc(S.company)}</b></div>`:''}
-  ${NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="nav" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''}>${tile(n[2],n[3])}${n[1]}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>${n[0]==='settings'?subNav():''}`).join('')}
+  ${NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="${n[0]==='settings'?'settingsMenu':'nav'}" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''} ${n[0]==='settings'?`aria-expanded="${menuOpen()}"`:''}>${tile(n[2],n[3])}${n[1]}${n[0]==='settings'?`<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${menuOpen()?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg>`:''}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>${n[0]==='settings'?subNav():''}`).join('')}
   ${S.mode==='demo'?`<div style="margin-top:auto;padding:0 0 10px"><label class="f">Viewing as<select data-change="role">${[['admin',(S.mode==='demo'?'Jonah':esc(S.people[0]?.name||'You'))+' · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`:''}
   ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(myself().name)}</span><span class="grow"><b>${esc(myself().name)}</b><br><span class="small soft">${esc(myself().role)}</span></span>
     <button data-act="signOut" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div>`}
@@ -875,7 +875,9 @@ function settingsSection(){
   if(sub==='documents') return 'goals';
   return SUBS.some(s=>s[0]===sub)?sub:can('people')?'people':'sources';
 }
-const subNav=()=>{const on=settingsSection();return on?SUBS.filter(s=>can(s[3])).map(s=>`<button class="nav sub ${on===s[0]?'on':''}" data-act="nav" data-arg="settings/${s[0]}" ${on===s[0]?'aria-current="page"':''}><span class="tile" aria-hidden="true">${svg(s[2])}</span>${s[1]}</button>`).join(''):''};
+// open on the Settings pages unless the person has closed it
+const menuOpen=()=>S.settingsOpen??!!settingsSection();
+const subNav=()=>{const on=settingsSection();return menuOpen()?SUBS.filter(s=>can(s[3])).map(s=>`<button class="nav sub ${on===s[0]?'on':''}" data-act="nav" data-arg="settings/${s[0]}" ${on===s[0]?'aria-current="page"':''}><span class="tile" aria-hidden="true">${svg(s[2])}</span>${s[1]}</button>`).join(''):''};
 
 // ----- people -----
 const peopleTabs=on=>can('teams')?tabBar(on,[['Everyone','settings/people'],['Teams','settings/people/teams']]):'';
@@ -1445,6 +1447,8 @@ function contextPop(i,tab){
     ${pickOne('Type','type',CTX_TYPES.map(x=>[x,x]),'Product requirements')}`,'Add'));
 }
 Object.assign(ACT,{
+  // closing keeps you on the page; opening from elsewhere also goes to Settings
+  settingsMenu:()=>{const open=!menuOpen();S.settingsOpen=open;if(open&&!settingsSection())ACT.nav('settings');else render()},
   peopleFilter:f=>{S.peopleFilter=f;render()},
   addPerson:t=>{if(S.teams.length){S.wiz=newWiz(+t||0);go('settings/add')}},
   wizBack:()=>{if(S.wiz.step){S.wiz.step--;render()}else{S.wiz=null;go('settings/people')}},
