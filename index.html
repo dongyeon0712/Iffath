@@ -1001,12 +1001,14 @@ async function askAI(text){
   const p=P(S.studio), st=dsState(), list=variantsOf(p), v=list[Math.min(st.v,list.length-1)];
   if(!p||!canDesign()||aiBusy) return;
   const rows=(v.style.rows||(DESIGN[p.id]?afterRows(p.id,v.style.sols):[])).map(r=>({label:r[0],text:r[1],kind:r[2]==='new'?'new':String(r[2]||'').startsWith('cta')?'button':'plain'}));
-  const chat=st.chat[p.id]=st.chat[p.id]||[], turn=[text,'Working on ideas. This can take up to a minute.'];chat.push(turn);aiBusy=p.id;render();
+  const chat=st.chat[p.id]=st.chat[p.id]||[], history=chat.filter(t=>t[1]).slice(-6), turn=[text,''];chat.push(turn);aiBusy=p.id;render();
   try{
-    const r=await call('/api/design',{title:p.t,problem:p.sum,request:text,rows,style:v.style});
-    (st.ideas=st.ideas||{})[p.id]=clean(r.options);turn[1]=r.options.length+' ideas below. Pick one to put it on your design.';
+    const r=await call('/api/design',{title:p.t,problem:p.sum,request:text,history,rows,style:v.style});
+    if(r.options.length)(st.ideas=st.ideas||{})[p.id]=clean(r.options);
+    turn[1]=r.reply||r.options.length+' ideas below. Pick one to put it on your design.';
   }catch(e){turn[1]=e.message}
   aiBusy=null;render();
+  if(document.activeElement===document.body) document.getElementById('ds-msg')?.focus({preventScroll:true});
 }
 function useIdea(k){
   const idea=dsState().ideas?.[S.studio]?.[+k]; if(!idea) return;
@@ -1147,10 +1149,10 @@ V.studio=id=>{
   <div class="col">${edit?`${persona}
     <div class="card col"><div class="row between"><h2>Design system</h2><span class="small soft">Variant ${i+1}</span></div>${swatches('btn','Button color')}${swatches('card','Card color')}${group('corners','Corners')}${group('spacing','Spacing')}
       <label class="f">Text<select data-change="dsFont">${DS.font.map(f=>`<option value="${f[0]}" ${s.font===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>
-    <div class="card col"><h2>Ask for a change</h2><p class="small soft">Say what you think. ${shared()?'AI suggests different ways to change the design.':'In the demo, only simple style changes work.'}</p>
-      <div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-3).map((m,k,all)=>`<p class="ds-you">${esc(m[0])}</p>${busy&&k===all.length-1?thinking:`<p class="ds-ai">${esc(m[1])}</p>`}`).join('')}</div>
-      ${ideas.map((o,k)=>`<div class="ds-idea"><b class="small">${esc(o.name)}</b><p class="small mid">${esc(o.what)}</p><button type="button" class="btn alt sm" data-act="dsIdea" data-arg="${k}" aria-label="Use ${esc(o.name)}">Use this</button></div>`).join('')}
-      <form data-form="dsChat" class="row"><input name="msg" id="ds-msg" aria-label="Type a change" placeholder="Type a change" maxlength="400" ${busy?'disabled':''} style="flex:1;min-width:0"><button class="btn sm" aria-label="Send" ${busy?'disabled':''}>→</button></form></div>`
+    <div class="card col"><h2>Ask for a change</h2><p class="small soft">${shared()?'Chat with the AI. Ask for a change and it suggests ways to do it.':'In the demo, only simple style changes work.'}</p>
+      <div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-4).map((m,k,all)=>`<p class="ds-you">${esc(m[0])}</p>${busy&&k===all.length-1?thinking:m[1]?`<p class="ds-ai">${esc(m[1])}</p>`:''}`).join('')}</div>
+      ${(busy?[]:ideas).map((o,k)=>`<div class="ds-idea"><b class="small">${esc(o.name)}</b><p class="small mid">${esc(o.what)}</p><button type="button" class="btn alt sm" data-act="dsIdea" data-arg="${k}" aria-label="Use ${esc(o.name)}">Use this</button></div>`).join('')}
+      <form data-form="dsChat" class="row"><input name="msg" id="ds-msg" aria-label="Message the AI" placeholder="Message the AI" maxlength="400" ${busy?'disabled':''} style="flex:1;min-width:0"><button class="btn sm" aria-label="Send" ${busy?'disabled':''}>→</button></form></div>`
     :saved?`<div class="card col"><h2>Your review</h2><p class="small mid">Variant ${i+1} by ${esc(byline(v.by))}</p>${me===saved.creator?'<p class="small soft">You created this, so others approve it.</span>':!member?'<p class="small soft">Only people in this workspace can approve.</p>':isSaved?`<button class="btn ${okd.includes(v.id)?'':'alt'}" aria-pressed="${okd.includes(v.id)}" data-act="dsApprove" data-arg="${id}|${v.id}">${okd.includes(v.id)?'✓ Approved':'Approve this variant'}</button>`:''}</div>${commentsCard(id,saved)}`
     :'<div class="card col"><h2>Your review</h2><p class="small mid">You can comment and approve once someone saves a design to a workspace you are in.</p></div>'}
   </div></div>
