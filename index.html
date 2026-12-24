@@ -271,8 +271,6 @@ aside .demo{margin-top:0}
 .ob-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .ob-demo{padding:11px 22px;border-radius:999px;border:1.5px solid var(--blue);background:#eff6ff;color:var(--blue);font:600 15px "Instrument Sans",system-ui,sans-serif;cursor:pointer}
 .ob-demo:hover{background:var(--blue);color:#fff}
-.co{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:12px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}.co .logo-mark{width:24px;height:24px;flex:none;border-radius:7px;background:#eff6ff;color:var(--blue);display:grid;place-items:center;font-weight:600}.co b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:780px){.co{width:100%}}
 .logo-mark{position:relative;overflow:hidden;flex:none}.logo-mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;opacity:0}.logo-mark img.ok{opacity:1}
 .logo-mark.big{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:#eff6ff;color:var(--blue);display:grid;place-items:center;font-weight:700;font-size:22px}
 .home-head{flex-wrap:wrap}.home-head>.grow{flex:1 1 220px}@media(max-width:780px){.home-head>.logo-mark.big{width:40px;height:40px;font-size:18px}}
@@ -351,6 +349,10 @@ form.modal{max-height:90vh;overflow:auto}
 .ds-seg{display:inline-flex;background:#f3f4f6;border-radius:99px;padding:3px;gap:2px}.ds-seg button{border:0;background:none;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;font-weight:600;color:#4a5565;cursor:pointer}
 .ds-seg button.on{background:var(--blue);color:#fff}
 .ds-sw{width:28px;height:28px;border-radius:99px;border:1px solid #d0d5dd;cursor:pointer;display:grid;place-items:center;font-weight:700}.ds-sw.on{outline:2px solid var(--blue);outline-offset:2px}
+.ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
+.ds-think i{width:7px;height:7px;border-radius:50%;background:#6b7280;animation:ds-dot 1.2s infinite}.ds-think i:nth-child(2){animation-delay:.15s}.ds-think i:nth-child(3){animation-delay:.3s}
+@keyframes ds-dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.ds-think i{animation:none}}
 .ds-you{align-self:flex-end;background:#eff4ff;color:#1849a9;border-radius:12px;padding:8px 12px;font-size:13px}.ds-ai{align-self:flex-start;background:#f3f4f6;border-radius:12px;padding:8px 12px;font-size:13px}
 .ds-var{display:flex;gap:16px;border:1px solid var(--line);border-radius:12px;padding:12px}.ds-var.lead{border:2px solid var(--blue)}
 .ds-thumb{width:190px;height:300px;overflow:hidden;flex:none;border-radius:10px;pointer-events:none}.ds-thumb>div{zoom:.56}
@@ -665,7 +667,6 @@ const openProblems=()=>PROBLEMS.filter(p=>!started(p));
 const shell=(on,body)=>{
   const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?openProblems().length:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
   return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="klogo" aria-hidden="true">k</span><span class="mark">kae.do</span>${bell()}</div>
-  ${S.company?`<div class="co" title="${esc(S.company)}">${logoMark('')}<b>${esc(S.company)}</b></div>`:''}
   ${NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="${n[0]==='settings'?'settingsMenu':'nav'}" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''} ${n[0]==='settings'?`aria-expanded="${menuOpen()}"`:''}>${tile(n[2],n[3])}${n[1]}${n[0]==='settings'?`<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${menuOpen()?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg>`:''}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>${n[0]==='settings'?subNav():''}`).join('')}
   ${S.mode==='demo'?`<div style="margin-top:auto;padding:0 0 10px"><label class="f">Viewing as<select data-change="role">${[['admin',(S.mode==='demo'?'Jonah':esc(S.people[0]?.name||'You'))+' · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`:''}
   ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(myself().name)}</span><span class="grow">${shared()?`<button type="button" class="me-name" data-act="askName" title="Change your name" aria-label="Change your name, ${esc(myself().name)}"><b>${esc(myself().name)}</b></button>`:`<b>${esc(myself().name)}</b>`}<br><span class="small soft">${esc(myself().role)}</span></span>
@@ -994,6 +995,7 @@ function dsEdit(change,add){
   (S.drafts=S.drafts||{})[p.id+p.t]=list.filter(v=>v.by===meId()); render();
 }
 let aiBusy=null;
+const thinking=`<div class="ds-think" role="img" aria-label="Working on ideas"><i></i><i></i><i></i></div>`;
 const HEX=(k,v)=>dsPick(k,v)[0];
 async function askAI(text){
   const p=P(S.studio), st=dsState(), list=variantsOf(p), v=list[Math.min(st.v,list.length-1)];
@@ -1146,7 +1148,7 @@ V.studio=id=>{
     <div class="card col"><div class="row between"><h2>Design system</h2><span class="small soft">Variant ${i+1}</span></div>${swatches('btn','Button color')}${swatches('card','Card color')}${group('corners','Corners')}${group('spacing','Spacing')}
       <label class="f">Text<select data-change="dsFont">${DS.font.map(f=>`<option value="${f[0]}" ${s.font===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>
     <div class="card col"><h2>Ask for a change</h2><p class="small soft">Say what you think. ${shared()?'AI suggests different ways to change the design.':'In the demo, only simple style changes work.'}</p>
-      <div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-3).map(m=>`<p class="ds-you">${esc(m[0])}</p><p class="ds-ai">${esc(m[1])}</p>`).join('')}</div>
+      <div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-3).map((m,k,all)=>`<p class="ds-you">${esc(m[0])}</p>${busy&&k===all.length-1?thinking:`<p class="ds-ai">${esc(m[1])}</p>`}`).join('')}</div>
       ${ideas.map((o,k)=>`<div class="ds-idea"><b class="small">${esc(o.name)}</b><p class="small mid">${esc(o.what)}</p><button type="button" class="btn alt sm" data-act="dsIdea" data-arg="${k}" aria-label="Use ${esc(o.name)}">Use this</button></div>`).join('')}
       <form data-form="dsChat" class="row"><input name="msg" id="ds-msg" aria-label="Type a change" placeholder="Type a change" maxlength="400" ${busy?'disabled':''} style="flex:1;min-width:0"><button class="btn sm" aria-label="Send" ${busy?'disabled':''}>→</button></form></div>`
     :saved?`<div class="card col"><h2>Your review</h2><p class="small mid">Variant ${i+1} by ${esc(byline(v.by))}</p>${me===saved.creator?'<p class="small soft">You created this, so others approve it.</span>':!member?'<p class="small soft">Only people in this workspace can approve.</p>':isSaved?`<button class="btn ${okd.includes(v.id)?'':'alt'}" aria-pressed="${okd.includes(v.id)}" data-act="dsApprove" data-arg="${id}|${v.id}">${okd.includes(v.id)?'✓ Approved':'Approve this variant'}</button>`:''}</div>${commentsCard(id,saved)}`
