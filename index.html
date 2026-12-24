@@ -1021,6 +1021,40 @@ function seedGoals(){
   const doc=(name,type,kind,by,added)=>({name,type,kind,by,added});
   a.context=[doc('Mobile category page speed PRD','Product requirements','PDF','Victor Chen','Dec 8'),doc('Checkout redesign PRD','Product requirements','Word','Danielle Okafor','Nov 18'),doc('Checkout redesign in Figma','Design files','Link','Hannah Lindqvist','Nov 12'),doc('Phone checkout usability report','User research','PDF','Hannah Lindqvist','Sep 25')];
 }
+// bring KPIs in from a CSV: Team, Type, Name (or KPI), Now, Target, Owner
+function csvRows(text){
+  const rows=[]; let row=[], cell='', quoted=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(quoted){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else quoted=false}else cell+=c}
+    else if(c==='"') quoted=true;
+    else if(c===','){row.push(cell);cell=''}
+    else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}
+    else if(c!=='\r') cell+=c;
+  }
+  row.push(cell);rows.push(row);
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+function importKpis(text,here){
+  const [head,...rows]=csvRows(text.replace(/^\ufeff/,''));
+  const col=name=>(head||[]).findIndex(h=>h.trim().toLowerCase()===name), name=col('name')>=0?col('name'):col('kpi');
+  if(name<0) return toast('That file needs a Name column. Use a CSV with Team, Type, Name, Now, Target and Owner.');
+  let added=0; const missing=new Set();
+  rows.forEach(r=>{
+    const get=n=>(r[col(n)]||'').trim().slice(0,120), title=(r[name]||'').trim().slice(0,120), type=get('type').toLowerCase();
+    if(!title) return;
+    if(type==='north star'){S.north={name:title,now:get('now'),target:get('target'),by:get('by when'),owner:get('owner')};added++;return}
+    const team=get('team')?S.teams.find(t=>t.name.toLowerCase()===get('team').toLowerCase()):S.teams[here];
+    if(!team){missing.add(get('team')||'no team named');return}
+    const kind=['KPI','Metric','Guardrail'].find(k=>k.toLowerCase()===type)||'KPI';
+    const item={kind,name:title,now:get('now'),target:get('target'),owner:get('owner'),source:'your KPI file'};
+    const at=team.kpis.findIndex(k=>k.name.toLowerCase()===title.toLowerCase());
+    if(at>=0) team.kpis[at]=item; else team.kpis.push(item);
+    added++;
+  });
+  render();
+  toast(missing.size?`Imported ${added}. Skipped rows for teams you do not have: ${[...missing].join('; ')}`:`Imported ${added} KPIs and measures`);
+}
+const importButton=i=>isAdmin()?`<label class="btn alt sm">Import KPIs<input type="file" accept=".csv,text/csv" hidden data-change="kpiImport" data-team="${i}"></label>`:'';
 function goalsView(i){
   seedGoals();
   const t=S.teams[i], tabs=tabBar(t?t.name:'Goals',[['Goals','settings/goals'],...S.teams.map((x,n)=>[x.name,'settings/goals/'+n])]);
@@ -1030,11 +1064,11 @@ function companyGoals(){
   const n=S.north, cell=(label,v)=>`<div><span class="small soft">${label}</span><br><b class="big-num">${esc(v||'—')}</b></div>`;
   return `<div class="card row wrap between">${n?`<div class="grow">${pill('North Star','brand')}<h2>${esc(n.name)}</h2></div>${cell('Now',n.now)}${cell('Target',n.target)}${cell('By when',n.by)}${cell('Owner',n.owner)}`:`<div class="grow"><h2>No North Star yet</h2><p class="small soft">One number for the whole company.</p></div>`}${isAdmin()?btn(n?'Edit':'Add the North Star','editNorth','','alt'):''}</div>
     ${!isAdmin()?'':real()?filesCard():`<section class="card panel"><h2>Your files</h2><p class="small mid">Analytics exports, business documents, customer comments, screenshots and session recordings.</p><div>${btn('Open Data sources','nav','settings/sources')}</div></section>`}
-    <h2>Team goals</h2><div class="three">${S.teams.map((t,i)=>{const list=t.kpis.filter(x=>x.kind==='KPI');return `<button class="card col lift" data-act="nav" data-arg="settings/goals/${i}"><h2>${esc(t.name)}</h2>${list.map(x=>`<span class="row between small"><span>${esc(x.name)}</span><b>${esc(x.now||'—')} → ${esc(x.target||'set target')}</b></span>`).join('')||'<span class="small soft">No goals yet</span>'}</button>`}).join('')}</div>`;
+    <div class="row between wrap"><h2>Team goals</h2>${importButton(-1)}</div><div class="three">${S.teams.map((t,i)=>{const list=t.kpis.filter(x=>x.kind==='KPI');return `<button class="card col lift" data-act="nav" data-arg="settings/goals/${i}"><h2>${esc(t.name)}</h2>${list.map(x=>`<span class="row between small"><span>${esc(x.name)}</span><b>${esc(x.now||'—')} → ${esc(x.target||'set target')}</b></span>`).join('')||'<span class="small soft">No goals yet</span>'}</button>`}).join('')}</div>`;
 }
 function teamGoals(t,i){
   const groups=CTX_TYPES.map(type=>[type,t.context.map((c,n)=>[c,n]).filter(x=>x[0].type===type)]).filter(g=>g[1].length);
-  return `<div class="card col"><div class="row between wrap"><h2>KPIs, metrics and guardrails</h2><span class="row">${templates(['KPI list','Metrics and guardrails'])}${btn('Add a KPI','editKpi',i+'|-1','alt sm')}</span></div>
+  return `<div class="card col"><div class="row between wrap"><h2>KPIs, metrics and guardrails</h2><span class="row">${templates(['KPI list','Metrics and guardrails'])}${importButton(i)}${btn('Add a KPI','editKpi',i+'|-1','alt sm')}</span></div>
     <div style="overflow-x:auto"><table class="rows"><tr><th>Type</th><th>Name</th><th>Now</th><th>Target</th><th>Owner</th></tr>${t.kpis.map((k,n)=>`<tr class="${k.kind==='KPI'?'main':''}" data-act="editKpi" data-arg="${i}|${n}"><td>${pill(k.kind,k.kind==='KPI'?'brand':k.kind==='Guardrail'?'wait':'')}</td><td><button class="name">${esc(k.name)}</button>${k.source?`<div class="small soft">From ${esc(k.source)}</div>`:''}</td><td>${esc(k.now||'—')}</td><td>${k.target?esc(k.target):'<span class="brand">Add a target</span>'}</td><td>${esc(k.owner||'Not set')}</td></tr>`).join('')||'<tr><td colspan="5" class="mid">No KPIs yet.</td></tr>'}</table></div></div>
   <div class="card col"><div class="row between wrap"><div><h2>Context</h2><p class="small soft">Documents, links and notes for this team.</p></div><span class="row">${templates(['Product requirements (PRD)','Business requirements (BRD)','Market requirements (MRD)','Business case','Go-to-market plan','Research brief'])}${btn('Add context','addContext',i+'|file','alt sm')}</span></div>
     ${groups.map(g=>`<div><span class="small soft">${g[0]}</span>${g[1].map(([c,n])=>`<div class="line">${pill(c.kind||'File')}<span class="grow"><b>${c.kind==='Link'&&/^https?:\/\//i.test(c.url||'')?`<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.name)}</a>`:esc(c.name)}</b>${c.text?`<br><span class="small mid">${esc(c.text.slice(0,200))}</span>`:''}<br><span class="small soft">${esc([c.by,c.added&&'Added '+c.added].filter(Boolean).join(' · '))}</span></span>${btn('Remove','rmContext',i+'|'+n,'alt sm')}</div>`).join('')}</div>`).join('')||'<p class="mid">Nothing added yet.</p>'}
@@ -1119,7 +1153,7 @@ function anData(name){
 function anItem(k){
   const d=anData(k.name), sales=access(myRole()).features.sales, typed=!d.value&&k.now&&!/no data/i.test(k.now);
   const value=d.value||(typed?esc(k.now):''), hide=!sales&&anMoney(k.name,value+(k.target||''));
-  return {...k,...d,value,hide,typed,series:hide?null:d.series};
+  return {...k,...d,source:d.source||k.source||'',value,hide,typed,series:hide?null:d.series};
 }
 function anChange(x){
   const a=anNum(x.value), b=anNum(x.before); if(a===null||b===null||x.hide) return '';
@@ -1130,7 +1164,7 @@ function anChange(x){
 function anCard(x){
   const goal=x.target?(x.hide?'':(/^[$\d]/.test(x.target)?'Goal ':'')+esc(x.target)+'.'):'No target yet.';
   const before=x.before&&S.anCompare!==false?'vs '+x.before+' before. ':'';
-  const from=x.typed?'Typed in by your team. ':x.source?'From '+x.source+'. ':'';
+  const from=x.typed?(x.source==='your KPI file'?'From your KPI file. ':'Typed in by your team. '):x.source?'From '+x.source+'. ':'';
   return `<div class="an-kpi"><span class="small" style="font-weight:700;color:${x.kind==='KPI'?'var(--blue)':x.kind==='Guardrail'?'#b54708':'var(--soft)'}">${esc(x.kind)}</span><span class="small mid">${esc(x.name)}</span>
     <span>${x.hide?'<span class="mid">Hidden for your role</span>':x.value?`<span class="v">${x.value}</span>${S.anCompare!==false?anChange(x):''}`:'<span class="v soft">No data yet</span>'}</span>
     <span class="small soft">${x.hide?'':before}${goal}${x.hide?'':'<br>'+from}${!x.value&&!x.hide?'Add a file with this number in Data sources.':''}</span></div>`;
@@ -1380,7 +1414,7 @@ function anDownload(which){
   const plain=v=>{const t=document.createElement('textarea');t.innerHTML=String(v??'');return t.value};
   const cell=v=>{let t=plain(v);if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
   const rows=[['Tab','Type','Name','Value','Before','Target','Source']];
-  tabs.forEach(i=>anItems(i).forEach(x=>rows.push([i<0?'Overview':S.teams[i].name,x.kind,x.name,x.hide?'Hidden':x.value||'No data',x.hide?'':x.before,x.hide?'':x.target,x.hide?'':x.typed?'Typed in':x.source])));
+  tabs.forEach(i=>anItems(i).forEach(x=>rows.push([i<0?'Overview':S.teams[i].name,x.kind,x.name,x.hide?'Hidden':x.value||'No data',x.hide?'':x.before,x.hide?'':x.target,x.hide?'':x.typed&&!x.source?'Typed in':x.source])));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='kaedo analytics.csv';a.click();URL.revokeObjectURL(a.href);
 }
 V.settings=sub=>{
@@ -1894,6 +1928,7 @@ root.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)AC
 root.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='role'){S.role=e.target.value;render()}else if(c==='files')addFiles(e.target.files);
   else if(c==='pick'){S.chosen[e.target.dataset.id]=+e.target.value;render();root.querySelector('input[data-change=pick]:checked')?.focus({preventScroll:true})}
   else if(c==='pickPeriod'){S.pick=+e.target.value;render()}
+  else if(c==='kpiImport'){const file=e.target.files[0], here=+e.target.dataset.team;if(file){if(file.size>200000)toast('That file is too large for a KPI list');else file.text().then(t=>importKpis(t,here))}e.target.value=''}
   else if(c==='vSet'){const t=e.target,k=t.dataset.key,f=vf();
     if(k==='range')f.range=+t.value;else if(k==='q')f.q=t.value;else f[k]=t.checked?[...f[k],t.value]:f[k].filter(x=>x!==t.value);render()}
   else if(c==='anRange'){S.anRange=+e.target.value;render()}});
