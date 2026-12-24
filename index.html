@@ -907,7 +907,8 @@ function teamView(i){
   return crumbs(['People','settings/people'],['Teams','settings/people/teams'],[t.name])+head(esc(t.name),used(i)+' of '+t.seats+' seats used',can('people')?btn('Add people','addPerson',i):'')+
     tabBar('Members',[['Members','settings/team/'+i]])+
     `<div class="card row between wrap"><div><h2>Seats for this team</h2><p class="small soft">${used(i)} are used. ${t.seats-used(i)} are free.</p></div><span class="stepper"><button data-act="seats" data-arg="${i}|-1" aria-label="Fewer seats" ${t.seats<=Math.max(1,used(i))?'disabled':''}>−</button><b>${t.seats}</b><button data-act="seats" data-arg="${i}|1" aria-label="More seats" ${set>=OB_SEATS?'disabled':''}>+</button></span></div>`+
-    peopleTable(S.people.map((p,n)=>[p,n]).filter(r=>r[0].team===i),false);
+    peopleTable(S.people.map((p,n)=>[p,n]).filter(r=>r[0].team===i),false)+
+    (isAdmin()&&S.teams.length>1?`<div class="card row between wrap"><div><h2>Delete this team</h2><p class="small soft">Its goals and context are removed. Its people move to another team.</p></div>${btn('Delete team','askDeleteTeam',i,'alt')}</div>`:'');
 }
 
 // ----- one person -----
@@ -1457,6 +1458,8 @@ Object.assign(ACT,{
   rmPerson:i=>{if(confirm('Remove '+S.people[i].name+'?')){S.people.splice(+i,1);go('settings/people')}},
   resetPerson:i=>{delete S.personAccess[personKey(S.people[i])];render()},
   changeRole:i=>pop(popForm('role','Change role or team',`<input type="hidden" name="id" value="${i}">${pickOne('Role','role',Object.keys(roleList()).map(r=>[r,r]),S.people[i].role)}${pickOne('Team','team',S.teams.map((t,n)=>[String(n),t.name]),String(S.people[i].team))}`)),
+  askDeleteTeam:a=>{const i=+a,t=S.teams[i],n=used(i);
+    pop(popForm('delteam','Delete '+esc(t.name)+'?',`<input type="hidden" name="team" value="${i}"><p class="mid">Its goals, KPIs and context are removed for good.</p>${n?pickOne('Move '+(n===1?'its 1 person':'its '+n+' people')+' to','moveTo',S.teams.map((x,k)=>[String(k),x.name]).filter(x=>x[0]!==a),i?'0':'1'):`<input type="hidden" name="moveTo" value="${i?0:1}">`}`,'Delete team'))},
   addTeam:()=>pop(popForm('newteam','Add a team',`${pickOne('Pick from the list','pick',[['','Type a name instead'],...OB_TEAMS.filter(n=>!S.teams.some(t=>t.name===n)).map(n=>[n,n])],'')}${field('Or type a name','name','')}`,'Add team')),
   seats:a=>{const [i,d]=a.split('|');S.teams[i].seats+=+d;render()},
   editNorth:()=>pop(popForm('north','North Star',(n=>field('Name','name',n.name,'Online revenue per visit')+field('Now','now',n.now)+field('Target','target',n.target)+field('By when','by',n.by)+field('Owner','owner',n.owner))(S.north||{}))),
@@ -1479,6 +1482,12 @@ const fileKind=n=>({pdf:'PDF',doc:'Word',docx:'Word',xls:'Excel',xlsx:'Excel',cs
 const SETFORMS={
   wiz2:d=>wizNext(d),
   role:d=>{const p=S.people[d.id];if(p.role!==d.role)delete S.personAccess?.[personKey(p)];p.role=d.role;p.team=+d.team;modal=null;render();if(shared())send({op:'member',email:p.email,role:p.role,team:p.team})},
+  delteam:d=>{const i=+d.team,into=+d.moveTo;
+    if(shared()&&(pushing||unsaved()||SYNCED===null)){pushSettings();return toast('Still saving your last change. Try again in a moment.')}
+    const name=S.teams[i].name;modal=null;S.wiz=null;go('settings/people/teams');
+    if(shared()) send({op:'deleteTeam',team:i,moveTo:into,base:SBASE}).then(()=>{if(!S.teams.some(t=>t.name===name))toast(name+' deleted')});
+    else{const kept=S.teams[into];S.people.forEach(p=>{if(p.team===i)p.team=into});S.teams.splice(i,1);S.people.forEach(p=>{if(p.team>i)p.team--});
+      kept.seats=Math.max(kept.seats,used(S.teams.indexOf(kept)));render();toast(name+' deleted')}},
   newteam:d=>{const n=d.name.trim()||d.pick;if(!n)return toast('Pick or type a team name');if(S.teams.some(t=>t.name.toLowerCase()===n.toLowerCase()))return toast('That team already exists');
     const free=OB_SEATS-S.teams.reduce((s,t)=>s+t.seats,0);if(free<1)return toast('All seats are set aside. Free a seat from another team first.');
     S.teams.push({name:n,seats:Math.min(5,free),about:'',docs:[],goals:{},kpis:[],context:[]});if(S.wiz)S.wiz.team=S.teams.length-1;modal=null;render()},

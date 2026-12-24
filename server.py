@@ -251,6 +251,23 @@ def change(db, user, body):
         if not isinstance(team, int) or not 0 <= team < 100:
             return "That team does not exist."
         member["role"], member["team"] = role, team
+    elif op == "deleteTeam" and admin and ws.get("settings"):
+        # done here in one step, because everyone in a later team moves up a place
+        teams, gone, into = ws["settings"]["teams"], body.get("team"), body.get("moveTo")
+        if body.get("base") != ws.get("settingsVersion", 0):
+            return "Someone else changed the settings just now. Showing theirs: make your change again."
+        if not all(isinstance(n, int) and 0 <= n < len(teams) for n in (gone, into)) or gone == into:
+            return "That team cannot be deleted."
+        staff = [m for m in db["members"].values() if m["company"] == user["company"]]
+        for m in staff:
+            place = m.get("team", 0) if m.get("team", 0) < len(teams) else 0
+            place = into if place == gone else place
+            m["team"] = place - (place > gone)
+        kept = teams[into]
+        teams.pop(gone)
+        used = sum(1 for m in staff if m["team"] == into - (into > gone))
+        kept["seats"] = max(kept.get("seats", 1), used)
+        ws["settingsVersion"] = ws.get("settingsVersion", 0) + 1
     elif op == "company" and admin:
         ws["company"] = str(body.get("text", ""))[:120]
     elif op == "remove" and admin and colleague(body.get("email")) and body["email"] != user["email"]:
