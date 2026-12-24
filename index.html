@@ -922,7 +922,7 @@ const personPages=p=>({...access(p.role).pages,...(S.personAccess?.[personKey(p)
 function personView(i){
   const p=S.people[i]; if(!p) return peopleView();
   const from=access(p.role).pages, mine=personPages(p), changed=PAGES.filter(x=>mine[x[0]]!==from[x[0]]).length, locked=p.role==='Admin';
-  return crumbs(['People','settings/people'],[p.name])+head(esc(p.name),esc(p.title||p.role),shared()&&(!isAdmin()||p.email===SESSION?.user.email)?'':btn('Change role or team','changeRole',i,'alt'))+
+  return crumbs(['People','settings/people'],[p.name])+head(esc(p.name),esc(p.title||p.role),shared()&&(!isAdmin()||p.email===SESSION?.user.email)?'':(shared()&&p.status==='Invited'?btn('Show invite','showInviteFor',i,'alt')+' ':'')+btn('Change role or team','changeRole',i,'alt'))+
     `<div class="card row wrap">${ava(p.name)}<span class="grow"><b>${esc(p.name)}</b><br><span class="small soft">${esc(S.teams[p.team].name)} · ${esc(p.role)}${p.email?' · '+esc(p.email):''}</span></span>${pill(p.status,p.status==='Active'?'#10a85c':'wait')}${(shared()?isAdmin()&&p.email!==SESSION?.user.email:i)?btn('Remove','rmPerson',i,'alt sm'):''}</div>
     ${changed?`<div class="card row between wrap note"><span>${changed} change${changed===1?'':'s'} from the ${esc(p.role)} role.</span>${btn('Reset to role','resetPerson',i,'alt sm')}</div>`:''}
     <div class="card" style="overflow-x:auto"><table><tr><th>Page</th><th>From the role</th><th>For them</th><th></th></tr>${PAGES.map(x=>`<tr><td><b>${x[1]}</b></td><td class="mid">${LEVELS[from[x[0]]]}</td><td>${levels(mine[x[0]],`data-set="person" data-id="${i}" data-page="${x[0]}" aria-label="${x[1]} for ${esc(p.name)}"`,locked)}</td><td>${mine[x[0]]!==from[x[0]]?pill('Custom','brand'):''}</td></tr>`).join('')}</table></div>
@@ -970,7 +970,7 @@ function wizNext(d){
   if(shared()){
     S.teams[w.team].seats=Math.max(S.teams[w.team].seats,used(w.team)+list.length);
     go('settings/people');
-    send({op:'invite',people:list,role:w.role,team:w.team}).then(()=>{if(list.some(x=>S.people.some(p=>p.email===x.email.toLowerCase()&&p.status==='Invited')))showInvite(list.length===1?list[0].name:list.length+' people')});
+    send({op:'invite',people:list,role:w.role,team:w.team}).then(()=>{if(list.some(x=>S.people.some(p=>p.email===x.email.toLowerCase()&&p.status==='Invited')))showInvite(list.length===1?list[0].name:list.length+' people',list.map(x=>x.email).join(','))});
     return;
   }
   S.flash=(list.length===1?'Invite sent to '+list[0].name+'. They show as Invited until they join.':list.length+' invites sent.')+' (Simulated in this prototype.)';
@@ -1707,7 +1707,10 @@ function inviteText(){
   const code=SESSION?.user.teamPassword;
   return `Join us on kae.do: ${location.origin+location.pathname}\nChoose “New here? Create an account”, pick your job, and enter the team password${code?': '+code:' (ask your admin for it)'}`;
 }
-function showInvite(who){pop(popForm('invite','Send the invite',`<p class="mid">${esc(who)} now shows as Invited. kae.do can’t send email, so copy this and send it yourself. When they sign up with that email, they get the team and role you picked.</p><label class="f">Invite<textarea readonly rows="7">${esc(inviteText())}</textarea></label>`,'Copy invite'))}
+// opens the admin’s own mail app with the message written; they press Send there
+const mailLink=emails=>'mailto:'+encodeURIComponent(emails).replace(/%40/g,'@').replace(/%2C/g,',')+'?subject='+encodeURIComponent('Join us on kae.do')+'&body='+encodeURIComponent(inviteText());
+function showInvite(who,emails){pop(popForm('invite','Send the invite',`<p class="mid">${esc(who)} now shows as Invited. kae.do can’t send email, so copy this and send it yourself. When they sign up with that email, they get the team and role you picked.</p><label class="f">Invite<textarea readonly rows="7">${esc(inviteText())}</textarea></label><a class="link" href="${esc(mailLink(emails))}">Open in email to ${esc(emails.split(',').length===1?emails:who)}</a>`,'Copy invite'))}
+ACT.showInviteFor=i=>showInvite(S.people[i].name,S.people[i].email);
 ACT.addPerson=t=>shared()&&!isAdmin()?toast('Only an admin can add people.'):demoAdd(t);
 ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');const waiting=p.status==='Invited';if(confirm(waiting?'Cancel the invite for '+p.name+'?':'Remove '+p.name+'? Their tasks are removed too.')){send({op:waiting?'uninvite':'remove',email:p.email});go('settings/people')}};
 root.addEventListener('change',e=>{if(shared()&&e.target.dataset.change==='pick')send({op:'choose',pid:e.target.dataset.id,sol:+e.target.value})});
