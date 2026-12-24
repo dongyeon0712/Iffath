@@ -140,7 +140,7 @@ ol.steps{padding-left:18px;color:var(--mid);display:flex;flex-direction:column;g
 .fbox.cta{text-align:center;font-weight:600;border:0;background:var(--ink);color:#fff}
 .fr .pill{grid-column:2;justify-self:start}
 /* colorway: white and cool gray, one blue, soft status tints */
-:root{--ink:#101828;--mid:#6a7282;--soft:#99a1af;--line:#e5e7eb;--bg:#f9fafb;--side:#fff;--blue:#155dfc;--green:#008236;--red:#c10007;--mark:transparent}
+:root{--ink:#101828;--mid:#4a5565;--soft:#667085;--line:#e5e7eb;--bg:#f9fafb;--side:#fff;--blue:#155dfc;--green:#008236;--red:#c10007;--mark:transparent}
 aside{background:#fff}.logo{color:var(--ink)}
 .nav:hover{background:#f9fafb}.nav.on,.nav.on .tile{background:#eff6ff;color:var(--blue)}.nav.on .tile{background:none}
 :focus-visible{outline-color:var(--blue)}
@@ -320,6 +320,11 @@ form.modal{max-height:90vh;overflow:auto}
 .an-chart>div>em{position:absolute;bottom:calc(100% + 18px);left:50%;font-style:normal;font-size:11px;color:#6a7282;white-space:nowrap;transform:translateX(-30%)}
 .an-bar .t{position:relative}.an-bar .t u,.an-fun .t u{position:absolute;top:-3px;width:2px;height:12px;background:#111827}
 .an-fun{display:flex;flex-direction:column;gap:4px;font-size:14px}.an-fun .t{position:relative;height:6px;border-radius:99px;background:#f3f4f6}.an-fun .t i{display:block;height:100%;border-radius:99px;background:#155dfc}
+/* mood is never told apart by color alone: negative is striped, order is fixed, and the numbers are written out */
+.m-pos{background:#047857}.m-neu{background:#d0d5dd}.m-neg{background:repeating-linear-gradient(135deg,#b42318 0 3px,#fecdca 3px 5px)}
+.mood.m3{height:12px}
+.key{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+@media(forced-colors:active){.m-pos,.m-neu,.m-neg{forced-color-adjust:none}}
 </style>
 </head>
 <body>
@@ -1199,7 +1204,7 @@ function anChange(x){
   const a=anNum(x.value), b=anNum(x.before); if(a===null||b===null||x.hide) return '';
   const points=x.value.includes('%'), diff=points?a-b:b?(a-b)/Math.abs(b)*100:0, size=Math.abs(diff);
   if(size<.05) return '<span class="an-chip">No change</span>';
-  return `<span class="an-chip ${(diff<0)===anLower(x.name)?'good':'bad'}">${diff>0?'↑':'↓'} ${+size.toFixed(1)}${points?' pts':'%'}</span>`;
+  return chipSays((diff<0)===anLower(x.name)?'good':'bad',`${diff>0?'↑':'↓'} ${+size.toFixed(1)}${points?' pts':'%'}`);
 }
 function anCard(x){
   const goal=x.target?(x.hide?'':(/^[$\d]/.test(x.target)?'Goal ':'')+esc(x.target)+'.'):'No target yet.';
@@ -1212,9 +1217,13 @@ function anCard(x){
     <span class="small soft">${x.hide?'':before}${goal}${x.hide?'':'<br>'+from}${!x.value&&!x.hide?'Add a file with this number in Data sources.':''}</span></div>`;
 }
 // charts exactly as the uploaded file describes them
-const anMoodCell=v=>{const m=v.split('/').map(Number);return `<span class="mood" style="width:90px">${['#12b76a','#e5e7eb','#d92d20'].map((c,j)=>m[j]?`<i style="width:${m[j]}%;background:${c}"></i>`:'').join('')}</span>`};
+const moodParts=m=>{const t=m[0]+m[1]+m[2]||1, p=m.map(x=>Math.round(x/t*100));return {p,says:p[0]||p[2]?`${p[0]}% positive · ${p[2]}% negative`:'All neutral'}};
+const moodMark=(m,width)=>{const {p,says}=moodParts(m);return `<span class="mood m3" role="img" aria-label="${says}, ${p[1]}% neutral" title="${says}, ${p[1]}% neutral"${width?` style="width:${width}px"`:''}>${['m-pos','m-neu','m-neg'].map((c,j)=>p[j]?`<i class="${c}" style="width:${p[j]}%"></i>`:'').join('')}</span>`};
+const vLegend='<p class="small mid"><span class="key m-pos"></span>Positive (solid, left) &nbsp; <span class="key m-neu"></span>Neutral (light, middle) &nbsp; <span class="key m-neg"></span>Negative (striped, right)</p>';
+const anMoodCell=v=>{const m=v.split('/').map(Number);return moodMark(m,130)+`<span class="small mid">${moodParts(m).says}</span>`};
 // a chip ending in ! is bad news, ~ is neutral
-const anChip=v=>v?`<span class="an-chip ${v.endsWith('!')?'bad':v.endsWith('~')?'':'good'}">${esc(v.replace(/[!~]$/,''))}</span>`:'';
+const chipSays=(tone,text)=>`<span class="an-chip ${tone}">${text}${tone==='good'?' · better':tone==='bad'?' · worse':''}</span>`;
+const anChip=v=>v?chipSays(v.endsWith('!')?'bad':v.endsWith('~')?'':'good',esc(v.replace(/[!~]$/,''))):'';
 function anFileBody(ch){
   const num=v=>anNum(v)||0, rows=ch.rows, data=rows.filter(r=>!['head','foot','headline','chips'].includes(r.l));
   const top=Math.max(1e-9,...data.map(r=>num(r.v)));
@@ -1228,16 +1237,17 @@ function anFileBody(ch){
   if(ch.style==='funnel') return data.map(r=>`<div class="an-fun"><div class="row between"><span>${esc(r.l)}</span><b>${esc(r.c)}</b></div><span class="t"><i style="width:${Math.min(100,num(r.v))}%"></i>${r.t?`<u style="left:${num(r.t)}%"></u>`:''}</span></div>`).join('')+foot;
   if(ch.style==='bars'){
     const max=Math.max(top,...data.map(r=>num(r.t)))*1.02;
-    return headline+data.map(r=>`<div class="an-bar"><span>${esc(r.l)}</span><span class="t"><i style="width:${num(r.v)/max*100}%${r.n==='bad'?';background:#d92d20':''}"></i>${r.t?`<u style="left:${num(r.t)/max*100}%"></u>`:''}</span><b>${esc(r.c)}</b></div>`).join('')+foot;
+    return headline+data.map(r=>`<div class="an-bar"><span>${esc(r.l)}</span><span class="t"><i${r.n==='bad'?' class="m-neg"':''} style="width:${num(r.v)/max*100}%"></i>${r.t?`<u style="left:${num(r.t)/max*100}%"></u>`:''}</span><b>${esc(r.c)}</b></div>`).join('')+foot;
   }
   if(ch.style==='strip') return `<div class="row wrap" style="gap:36px">${data.map(r=>`<div><span class="small soft">${esc(r.l)}</span><br><b style="font-size:20px">${esc(r.c)}</b></div>`).join('')}${S.teams.some(t=>isMarketing(t))?`<a class="link" style="margin-left:auto" href="#analytics/${S.teams.findIndex(t=>isMarketing(t))}">Open Marketing ›</a>`:''}</div>`;
   if(ch.style==='cards') return `<div class="an-kpis">${data.map(r=>{const [chip,text,line]=r.n.split('|');return `<div class="an-kpi"><span class="small mid">${esc(r.l)}</span><span><span class="v">${esc(r.c)}</span>${anChip(chip)}</span><span class="small soft">${esc(text||'')}</span>${line?`<div class="spark">${chart(line.split(',').map(Number),'#155dfc',90)}</div>`:''}</div>`}).join('')}</div>`;
   // a table; a row with a number gets a bar, and a note becomes a red flag
   const head=(rows.find(r=>r.l==='head')?.c||'').split('|'), inline=data.some(r=>r.c.split('|').includes('bar')), bars=!inline&&data.some(r=>num(r.v));
-  const bar=r=>`<span class="mood" style="width:90px"><i style="width:${num(r.v)/top*100}%;background:${r.n?'#d92d20':'#155dfc'}"></i></span>`;
+  const bar=r=>`<span class="mood" style="width:90px"><i${r.n?' class="m-neg"':''} style="width:${num(r.v)/top*100}%${r.n?'':';background:#155dfc'}"></i></span>`;
   const says=v=>{const m=v.split('/');return inline?'':`<br><span class="small soft">${+m[0]}% positive · ${+m[2]}% negative</span>`};
-  const cell=(v,r)=>v==='bar'?bar(r):/^\d+\/\d+\/\d+$/.test(v)?anMoodCell(v)+says(v):/^[↑↓] /.test(v)?anChip(v):esc(v);
-  return headline+chips+`<div style="overflow-x:auto"><table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${data.map(r=>`<tr><td><b>${esc(r.l)}</b></td>${r.c.split('|').map(v=>`<td>${cell(v,r)}</td>`).join('')}${bars?`<td style="width:30%"><span class="mood"><i style="width:${num(r.v)/top*100}%;background:${r.n?'#d92d20':'#155dfc'}"></i></span></td>`:''}${r.n?`<td><span class="an-chip bad">${esc(r.n)}</span></td>`:data.some(x=>x.n)?'<td></td>':''}</tr>`).join('')}</table></div>`+foot;
+  const cell=(v,r)=>v==='bar'?bar(r):/^\d+\/\d+\/\d+$/.test(v)?anMoodCell(v)+says(v):/^[↑↓] /.test(v)?anChip(v.replace(/~$/,' · little change~')):esc(v);
+  const legend=data.some(r=>/(^|\|)\d+\/\d+\/\d+($|\|)/.test(r.c))?vLegend:'';
+  return headline+chips+legend+`<div style="overflow-x:auto"><table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${data.map(r=>`<tr><td><b>${esc(r.l)}</b></td>${r.c.split('|').map(v=>`<td>${cell(v,r)}</td>`).join('')}${bars?`<td style="width:30%"><span class="mood"><i${r.n?' class="m-neg"':''} style="width:${num(r.v)/top*100}%${r.n?'':';background:#155dfc'}"></i></span></td>`:''}${r.n?`<td><span class="an-chip bad">${esc(r.n)}</span></td>`:data.some(x=>x.n)?'<td></td>':''}</tr>`).join('')}</table></div>`+foot;
 }
 function anBoard(board){
   const sales=access(myRole()).features.sales, list=(board?.charts||[]).filter(c=>sales||!JSON.stringify(c.rows).includes('$'));
@@ -1339,8 +1349,7 @@ function vQuestions(src,only){
   if(f.q==='need') asked=waiting; if(f.q==='done'){asked-=waiting;waiting=0}
   return {asked,waiting};
 }
-const moodBar=c=>{const t=vSum(c)||1;return `<span class="mood" role="img" aria-label="${vPct(c[0],t)} positive, ${vPct(c[2],t)} negative">${['#12b76a','#e5e7eb','#d92d20'].map((col,j)=>c[j]?`<i style="width:${c[j]/t*100}%;background:${col}"></i>`:'').join('')}</span>`};
-const vLegend='<p class="small soft"><span style="color:#12b76a">■</span> Positive &nbsp; <span style="color:#c4c9d1">■</span> Neutral &nbsp; <span style="color:#d92d20">■</span> Negative</p>';
+const moodBar=c=>moodMark(c);
 const vStat=(label,value,chip,note,series)=>`<div class="an-kpi"><span class="small mid">${label}</span><span><span class="v">${value}</span>${chip||''}</span><span class="small soft">${note}</span>${series?`<div class="spark">${chart(series,'#155dfc',90)}</div>`:''}</div>`;
 const vPlain=()=>{const f=vf();return f.range===90&&f.q==='all'&&!['src','fmt','sent','topic','stars'].some(k=>f[k].length)&&S.anCompare!==false};
 function vMoodBox(src){
@@ -1360,9 +1369,9 @@ function vOverview(){
   const f=vf(), total=vSum(vMood()), q=vQuestions(), plain=vPlain();
   const topics=V_TOPICS.filter(t=>t[0]!=='Other').map(t=>[t,vMood(null,t[0])]).filter(x=>vHas(f.topic,x[0][0])&&vSum(x[1])>=1).sort((a,b)=>vSum(b[1])-vSum(a[1]));
   const top=Math.max(1,...topics.map(x=>vSum(x[1])));
-  const chip=(v,good)=>`<span class="an-chip ${Math.abs(v)<.35?'':good?'good':'bad'}">${v>0?'↑':'↓'} ${Math.abs(v).toFixed(1)} pts</span>`;
+  const chip=(v,good)=>chipSays(Math.abs(v)<.35?'':good?'good':'bad',`${v>0?'↑':'↓'} ${Math.abs(v).toFixed(1)} pts${Math.abs(v)<.35?' · little change':''}`);
   return `<h2>Customer voice</h2><div class="an-kpis">${vStat('Comments and reviews',vn(total),plain?'<span class="an-chip">↑ 50%</span>':'',plain?'vs 13,393 in the 90 days before':'Matching your filters',V_WEEKS)}${vStat('Questions answered',vPct(q.asked-q.waiting,q.asked),plain?'<span class="an-chip">↑ 0.2 pts</span>':'',vn(q.asked-q.waiting)+' of '+vn(q.asked)+' questions have a reply',[31,31,30,32,29,29,31,30,28,31,29,30,28])}</div>
-  <div class="col">${anBox('What people talk about','Source: Instagram, YouTube and stores. Pick a topic for more.',`<div style="overflow-x:auto"><table class="rows"><tr><th>Topic</th><th>Mentions</th><th>Volume</th><th>Mood</th>${plain?'<th>Share vs before</th>':''}</tr>${topics.map(([t,c])=>`<tr data-act="vTopic" data-arg="${t[0]}"><td><button class="name">${t[0]}</button></td><td><b>${vn(vSum(c))}</b></td><td><span class="mood"><i style="width:${vSum(c)/top*100}%;background:#155dfc"></i></span></td><td>${moodBar(c)}</td>${plain?`<td>${chip(t[2],t[0]==='Praise'?t[2]>0:t[0]==='Gifting'?t[2]>0:t[2]<0)}</td>`:''}</tr>`).join('')}</table></div>`)}
+  <div class="col">${anBox('What people talk about','Source: Instagram, YouTube and stores. Pick a topic for more.',vLegend+`<div style="overflow-x:auto"><table class="rows"><tr><th>Topic</th><th>Mentions</th><th>Volume</th><th>Mood</th>${plain?'<th>Share vs before</th>':''}</tr>${topics.map(([t,c])=>`<tr data-act="vTopic" data-arg="${t[0]}"><td><button class="name">${t[0]}</button></td><td><b>${vn(vSum(c))}</b></td><td><span class="mood"><i style="width:${vSum(c)/top*100}%;background:#155dfc"></i></span></td><td>${moodBar(c)}<span class="small mid">${moodParts(c).says}</span></td>${plain?`<td>${chip(t[2],t[0]==='Praise'?t[2]>0:t[0]==='Gifting'?t[2]>0:t[2]<0)}</td>`:''}</tr>`).join('')}</table></div>`)}
   ${anBox('Mood by source','Source: Instagram, YouTube and stores',Object.keys(V_SRC).filter(k=>vHas(f.src,k)).map(k=>{const c=vMood(k),t=vSum(c);return `<div><div class="row between small"><b>${V_SRC[k]}</b><span class="soft">${vn(t)} ${k==='as'||k==='ps'?'reviews':'comments'}</span></div>${moodBar(c)}<p class="small soft">${vPct(c[0],t)} positive · ${vPct(c[2],t)} negative</p></div>`}).join('')+vLegend)}</div>
   ${vQBox()}`;
 }
@@ -1461,7 +1470,7 @@ function vDrawer(name){
   return `<div class="overlay drawer"><div class="card modal col" role="dialog" aria-modal="true" aria-label="${name}"><div class="row between"><h2>${name}</h2><button data-act="close" aria-label="Close">✕</button></div><p class="small soft">${vn(t)} comments and reviews</p>
     <div class="two">${tile('Mentions',vn(t),'In this period')}${tile('Net sentiment',((c[0]-c[2])/(t||1)*100).toFixed(1),'Positive minus negative share')}${reviews>=1?tile('Average store rating',(stores.reduce((a,n,k)=>a+n*(5-k),0)/reviews).toFixed(2),vn(reviews)+' store reviews'):''}${qs&&name!=='Other'?tile('Questions waiting',vn(q.waiting*(vf().topic.length?1:qs)),'Instagram and YouTube'):''}</div>
     <h3>Where it comes from</h3>${Object.keys(V_SRC).map(k=>{const m=vMood(k,name);return vSum(m)>=1?`<div><div class="row between small"><b>${V_SRC[k]}</b><span class="soft">${vn(vSum(m))}</span></div>${moodBar(m)}</div>`:''}).join('')}${vLegend}
-    <h3>By week</h3><div class="weeks">${V_WEEKS.map(w=>`<div title="${vn(t*w/V_WEEKS.reduce((a,b)=>a+b,0))}">${[2,1,0].map(j=>`<span style="height:${w/top*(c[j]/(t||1))*100}%;background:${['#12b76a','#e5e7eb','#d92d20'][j]}"></span>`).join('')}</div>`).join('')}</div><div class="row between small soft"><span>Sep 23</span><span>Dec 16</span></div>
+    <h3>By week</h3><div class="weeks">${V_WEEKS.map(w=>`<div title="${vn(t*w/V_WEEKS.reduce((a,b)=>a+b,0))}">${[2,1,0].map(j=>`<span class="${['m-pos','m-neu','m-neg'][j]}" style="height:${w/top*(c[j]/(t||1))*100}%"></span>`).join('')}</div>`).join('')}</div><div class="row between small soft"><span>Sep 23</span><span>Dec 16</span></div>
     ${repeats.length?`<h3>What people repeat</h3><div>${repeats.map(r=>`<div class="line"><span class="grow">${r[0]}</span><b>${vn(r[1]*Math.min(1,share))}</b></div>`).join('')}</div>`:''}
     <div class="row wrap">${problem?btn('See related problem','nav','problem/'+problem.id):''}${btn('Close','close','','alt')}</div></div></div>`;
 }
