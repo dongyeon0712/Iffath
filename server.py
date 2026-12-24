@@ -1,6 +1,6 @@
 """kae.do server: serves the app and runs a real Claude analysis on the files you add.
 Listens on 127.0.0.1 only. To share it, a tunnel (Tailscale Funnel) forwards a web address here; that needs
-KAEDO_HOST and KAEDO_PASSWORD in ~/.kaedo.env. Uses the Python that comes with macOS."""
+KAEDO_HOST in ~/.kaedo.env. Uses the Python that comes with macOS."""
 import base64, csv, glob, hashlib, hmac, html, json, secrets, urllib.parse, urllib.request, os, re, shutil, subprocess, sys, tempfile, threading, time, uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -14,12 +14,9 @@ if os.path.exists(ENV_FILE):
                 os.environ.setdefault(key, value)
 PORT = int(os.environ.get("KAEDO_PORT", "8930"))
 PUBLIC_HOST = os.environ.get("KAEDO_HOST", "")          # e.g. name.tailnet.ts.net:8443
-PASSWORD = os.environ.get("KAEDO_PASSWORD", "")
 DAILY_LIMIT = int(os.environ.get("KAEDO_DAILY_LIMIT", "10"))
 COUNT_FILE = os.path.expanduser("~/.kaedo-count.json")
-if PUBLIC_HOST and len(PASSWORD) < 8:
-    sys.exit("A shared kae.do needs a team password, KAEDO_PASSWORD (8+ characters), in ~/.kaedo.env")
-# other websites whose copy of the page may use this server (the password is still required)
+# other websites whose copy of the page may use this server (an account is still required)
 WEB_ORIGINS = set(os.environ.get("KAEDO_ORIGINS", "https://iffath-new.onrender.com").split()) if PUBLIC_HOST else set()
 GOOGLE_ID = os.environ.get("KAEDO_GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_SECRET = os.environ.get("KAEDO_GOOGLE_CLIENT_SECRET", "").strip()  # needed only to read Google Analytics
@@ -86,12 +83,6 @@ def account(body, create):
         db = load_db()
         member = db["members"].get(email)
         if create:
-            if PASSWORD:
-                if too_many("code", 20):
-                    return 429, {"error": "Too many wrong team passwords. Try again in an hour."}
-                if not hmac.compare_digest(str(body.get("code", "")).encode(), PASSWORD.encode()):
-                    failed["code"].append(time.time())
-                    return 401, {"error": "The team password is not right. Ask your admin for it."}
             if member:
                 return 409, {"error": "That email already has an account. Sign in instead."}
             if len(password) < 8:
@@ -144,15 +135,7 @@ def google_account(body):
     with db_lock:
         db = load_db()
         member, created = db["members"].get(email), False
-        if not member:  # new people still need the team password
-            if PASSWORD:
-                if not body.get("code"):
-                    return 200, {"needsCode": True, "email": email}
-                if too_many("code", 20):
-                    return 429, {"error": "Too many wrong team passwords. Try again in an hour."}
-                if not hmac.compare_digest(str(body["code"]).encode(), PASSWORD.encode()):
-                    failed["code"].append(time.time())
-                    return 401, {"error": "The team password is not right. Ask your admin for it."}
+        if not member:
             if len(db["members"]) >= 50:
                 return 400, {"error": "This workspace is full."}
             role = body.get("role") if body.get("role") in ROLES else "Viewer"
@@ -633,7 +616,7 @@ class Handler(SimpleHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/api/status":
             return self.reply(200, {"claude": bool(find_claude()), "signedIn": signed_in(),
-                                    "accounts": True, "code": bool(PASSWORD), "google": GOOGLE_ID})
+                                    "accounts": True, "code": False, "google": GOOGLE_ID})
         if path == "/api/workspace":
             with db_lock:
                 db = load_db()
