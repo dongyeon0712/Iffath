@@ -973,7 +973,7 @@ const OB={
     <div class="ob-email"><span>${esc(o.email)}</span>${obLink('Change','obGo','signin')}</div>
     <label class="ob-field"><b>Password</b><input type="password" name="password" autocomplete="${o.create?'new-password':'current-password'}"><span class="ob-help">${!ACCOUNTS?'Prototype: do not use a real password. It is not checked or saved.':o.create?'8 characters or more. Use one you do not use anywhere else.':''}</span></label>
     ${ACCOUNTS&&o.create?`${NEEDS_CODE?'<label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">The shared password from your admin.</span></label>':''}<label class="ob-field"><b>Your job</b><select name="jobrole"><option>Designer</option><option>Engineer</option><option>Viewer</option></select><span class="ob-help">The first account becomes the admin.</span></label>`:''}
-    ${o.create||ACCOUNTS?'':obLink('Forgot your password?','obSoon','Password reset')}${obMain(o.create?'Create account':'Sign in')}`},
+    ${o.create||ACCOUNTS?'':obLink('Forgot your password?','obSoon','Password reset')}${obMain(o.create?'Create account':'Sign in')}${o.create?obLink('Already have an account? Sign in instead','obMode'):''}`},
   website:()=>{const o=S.ob;return `<h1>Add your website</h1><p class="ob-sub">We start with your public pages. Nothing needs to be installed.</p>
     ${obField('Website address','website',o.website,'https://www.hearthandco.com','url')}
     <div class="ob-agree"><input type="checkbox" id="agree" data-change="obAgree" ${o.agree?'checked':''}><label for="agree">I agree to the </label>${obLink('Terms','obSoon','The Terms page')}<span>and the</span>${obLink('Privacy Policy','obSoon','The Privacy Policy')}</div>${obMain()}`},
@@ -1449,7 +1449,7 @@ OB.gjoin=()=>`<h1>Join your team</h1><p class="ob-sub">${esc(S.ob.email)}</p><la
 ACT.signOut=()=>{if(!shared()) return demoSignOut();call('/api/signout',{}).catch(()=>{});forget()};
 ACT.choose=a=>{demoChoose(a);const [pid,i]=a.split('|');if(shared())send({op:'choose',pid,sol:+i})};
 ACT.move=a=>{demoMove(a);const [id,status]=a.split('|');if(shared())send({op:'status',id:+id,status})};
-ACT.addPerson=()=>shared()?toast('Send them the link and the team password. They create their own account.'):demoAdd();
+ACT.addPerson=()=>shared()?toast('Send them the link. They create their own account.'):demoAdd();
 ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');if(confirm('Remove '+p.name+'? Their tasks are removed too.'))send({op:'remove',email:p.email})};
 root.addEventListener('change',e=>{if(shared()&&e.target.dataset.change==='pick')send({op:'choose',pid:e.target.dataset.id,sol:+e.target.value})});
 let noteTimer;
