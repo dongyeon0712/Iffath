@@ -1598,7 +1598,26 @@ const DEMO={PROBLEMS,TEAM,TECH,DESIGN,OPT,ALT,IMPACT};
 const real=()=>S.mode==='real';
 // the copy on Render has no program behind it, so it talks to the one on gaji
 const SERVER=location.hostname==='iffath-new.onrender.com'?'https://gaji.tail1694be.ts.net:8443':'';
-let FILES=[], JOB=null;  // chosen files stay in this window only
+let FILES=[], JOB=null;  // chosen files stay in this browser until you remove them
+let filesFor=null;  // whose saved list is loaded
+const fileStore=(mode,run)=>new Promise((ok,bad)=>{
+  const open=indexedDB.open('kaedo-files',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('files');
+  open.onerror=bad;
+  open.onsuccess=()=>{const db=open.result,t=db.transaction('files',mode),r=run(t.objectStore('files'));t.oncomplete=()=>{db.close();ok(r.result)};t.onerror=t.onabort=()=>{db.close();bad(t.error)}};
+});
+const keepFiles=()=>{if(filesFor)fileStore('readwrite',st=>st.put([...FILES],filesFor)).catch(()=>toast('These files could not be saved in this browser. Add them again next time.'))};
+async function loadFiles(email){
+  filesFor=email; FILES=[];
+  try{
+    const kept=await fileStore('readonly',st=>st.get(email))||[];
+    if(filesFor!==email) return;
+    const added=FILES.filter(f=>!kept.some(x=>x.name===f.name&&x.size===f.size));
+    FILES=[...kept,...added];
+    if(added.length) keepFiles();
+    if(kept.length) render();
+  }catch(e){}
+}
 const clean=v=>typeof v==='string'?v.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”'):Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,clean(x)])):v;
 const rows=list=>list.map(r=>[r.label,r.text||'—',r.kind==='button'?'cta':r.kind==='new'?'new':r.kind==='missing'?'miss':'',r.kind==='new'?'New':r.kind==='missing'?'Missing':undefined]);
 // swap the sample data for your findings (or put it back for the demo)
@@ -1647,7 +1666,7 @@ function addOwn(input){
   ok.forEach(f=>{if(!FILES.some(x=>x.name===f.name&&x.size===f.size))FILES.push(f)});
   if(no) toast(no+' file(s) skipped. Use CSV, PDF, Word, text, images or video. Save Excel files as CSV.');
   if(FILES.length>80) toast('Only the first 80 files are read. Remove the ones that matter least.');
-  render();
+  keepFiles(); render();
 }
 const b64=blob=>new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=bad;r.readAsDataURL(blob)});
 // Claude cannot watch video, so send up to 10 still frames from each recording
@@ -1739,7 +1758,7 @@ function filesCard(){
     <div class="drop srcdrop" data-drop><span class="grow"><b>Drop files or a folder here</b><br><span class="small soft">CSV, PDF, Word, text, images, MP4 or WebM. Save Excel files as CSV.</span></span><label class="btn sm">Choose files<input type="file" multiple hidden data-change="own"></label><label class="btn sm alt">Choose folder<input type="file" webkitdirectory multiple hidden data-change="own"></label></div>
     ${FILES.map((f,i)=>`<div class="line"><span class="grow">${esc(f.name)}</span><span class="small soft">${size(f)}${video.test(f.name)?' · still frames are sent':''}</span>${btn('✕','rmOwn',i,'alt sm')}</div>`).join('')}
     <label class="f">What are you trying to improve? <span class="soft">(optional)</span><textarea rows="2" data-goal placeholder="Example: more people finishing checkout on phones">${esc(S.goalText||'')}</textarea></label>
-    <p class="small soft">Your files and Google Analytics reports are sent to Claude to be analyzed, then deleted once the analysis finishes. Remove anything private about your customers first.</p>
+    <p class="small soft">Your files stay listed in this browser until you remove them. Copies are sent to Claude to be analyzed, then deleted once the analysis finishes. Remove anything private about your customers first.</p>
     ${sizeWarning()||jobBox()}<div>${S.role!=='admin'?'<span class="small soft">Only your admin can run an analysis.</span>':JOB?.running?'':`<button class="btn" data-act="analyze" ${(FILES.length||gaReady())&&!tooBig().length?'':'disabled'}>Find my problems</button>`}</div></section>`;
 }
 function ownSources(){
@@ -1764,6 +1783,7 @@ function render(){
   if(ACCOUNTS&&S.mode==='real'&&!SESSION&&!S.ob){S.out=true;S.ob=obNew()}
   if(S.mode==='real'){const i=S.people.findIndex(p=>p.email&&p.email===SESSION?.user.email);S.role=i<0||S.people[i].role==='Admin'?'admin':'p'+i}
   useData();
+  if(S.mode==='real'&&SESSION&&SESSION.user.email!==filesFor) loadFiles(SESSION.user.email);
   if((!S.mode||S.out)&&!S.ob) S.ob=obNew();
   if(S.ob){root.innerHTML=obView()+modalHTML();save();return}
   const [page,id]=location.hash.replace(/^#\/?/,'').split('/');
@@ -1803,7 +1823,7 @@ const ACT={
   openConn:a=>{modal={type:'conn',id:a};render();root.querySelector('.modal input').focus()},
   unconn:a=>{delete S.conn[a];render()}, unsocial:a=>{delete S.social[a];S.filter='All';render()},
   close:()=>{modal=null;render()}, analyze,
-  rec:a=>{S.rec=+a;render()}, rmOwn:i=>{FILES.splice(+i,1);JOB=null;render()}, trimOwn:()=>{const big=tooBig();FILES=FILES.filter(f=>!big.includes(f));JOB=null;render()}, delrec:a=>{S.recs.splice(+a,1);S.rec=0;render()},
+  rec:a=>{S.rec=+a;render()}, rmOwn:i=>{FILES.splice(+i,1);keepFiles();JOB=null;render()}, trimOwn:()=>{const big=tooBig();FILES=FILES.filter(f=>!big.includes(f));keepFiles();JOB=null;render()}, delrec:a=>{S.recs.splice(+a,1);S.rec=0;render()},
   mark:a=>{const [pc,label]=a.split('|');const v=root.querySelector('video');if(v&&v.duration)v.currentTime=v.duration*pc/100;toast(label)},
   show:a=>{const [id,i]=a.split('|');if(!S.tasks.some(t=>t.pid===id))S.chosen[id]=+i;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
   openStudio:id=>{if(S.chosen[id]===undefined&&!S.tasks.some(t=>t.pid===id))return;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
@@ -1990,7 +2010,7 @@ async function call(path,body){
   if(!r.ok){const e=new Error(j.error||'The kae.do server did not answer (code '+r.status+').');e.status=r.status;throw e}
   return j;
 }
-function forget(){SESSION=null;VER=null;SYNCED=null;FILES=[];JOB=null;GA=null;gaAsked=0;localStorage.removeItem(SKEY);S={...blank(),mode:'real',out:true,kept:S.kept};S.ob=obNew();location.hash='';render()}
+function forget(){SESSION=null;VER=null;SYNCED=null;FILES=[];filesFor=null;JOB=null;GA=null;gaAsked=0;localStorage.removeItem(SKEY);S={...blank(),mode:'real',out:true,kept:S.kept};S.ob=obNew();location.hash='';render()}
 // copy the shared workspace from the server into this browser
 // goals, teams and roles: kept on the server so the whole company sees the same
 let SYNCED=null, SBASE=0, pushing=false;
