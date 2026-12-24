@@ -266,6 +266,8 @@ aside .demo{margin-top:0}
 .ob-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .ob-demo{padding:11px 22px;border-radius:999px;border:1.5px solid var(--blue);background:#eff6ff;color:var(--blue);font:600 15px "Instrument Sans",system-ui,sans-serif;cursor:pointer}
 .ob-demo:hover{background:var(--blue);color:#fff}
+.co{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:12px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}.co span{width:24px;height:24px;flex:none;border-radius:7px;background:#eff6ff;color:var(--blue);display:grid;place-items:center;font-weight:600}.co b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:780px){.co{width:100%}}
 .joberr{color:#c10007;background:#fef2f2;border-radius:8px;padding:10px 12px}
 </style>
 </head>
@@ -540,9 +542,10 @@ const openProblems=()=>PROBLEMS.filter(p=>!started(p));
 const shell=(on,body)=>{
   const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?openProblems().length:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
   return `<div class="app"><aside aria-label="Main"><div class="logo"><span class="klogo" aria-hidden="true">k</span><span class="mark">kae.do</span>${bell()}</div>
+  ${S.company?`<div class="co" title="${esc(S.company)}"><span aria-hidden="true">${esc(S.company[0].toUpperCase())}</span><b>${esc(S.company)}</b></div>`:''}
   ${NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${on===n[0]?'on':''}" data-act="nav" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''}>${tile(n[2],n[3])}${n[1]}${count[n[0]]?`<span class="n">${count[n[0]]}</span>`:''}</button>`).join('')}
   ${S.mode==='demo'?`<div style="margin-top:auto;padding:0 0 10px"><label class="f">Viewing as<select data-change="role">${[['admin',(S.mode==='demo'?'Jonah':esc(S.people[0]?.name||'You'))+' · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`:''}
-  ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(S.people[0]?.name||'You')}</span><span class="grow"><b>${esc(S.people[0]?.name||'You')}</b><br><span class="small soft">Admin</span></span>
+  ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(myself().name)}</span><span class="grow"><b>${esc(myself().name)}</b><br><span class="small soft">${esc(myself().role)}</span></span>
     <button data-act="signOut" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div>`}
   </aside><main>${body}</main></div>`;
 };
@@ -847,7 +850,7 @@ const sTabs=on=>`<nav class="tabs" aria-label="Settings sections">${[['people','
 
 function peopleView(){
   if(S.wiz) return wizard();
-  return head('Settings',S.people.length+' people',btn('Add a person','addPerson'))+sTabs('people')+(shared()&&teamCode()?`<div class="card">${teamCode()}</div>`:'')+
+  return head('Settings',S.people.length+' people',btn('Add a person','addPerson'))+sTabs('people')+(S.mode==='real'&&(!shared()||SESSION?.user.role==='Admin')?`<form class="card col" data-form="company"><label class="ob-field"><b>Company name</b><input name="company" value="${esc(S.company||'')}" maxlength="120" autocomplete="off"></label><div><button class="btn">Save name</button></div></form>`:'')+(shared()&&teamCode()?`<div class="card">${teamCode()}</div>`:'')+
   `<div class="card" style="overflow-x:auto"><table><tr><th>Name</th><th>Team</th><th>Role</th><th>Status</th><th></th></tr>${S.people.map((p,i)=>`<tr><td><b>${esc(p.name)}</b><div class="small soft">${esc(p.title||'')}</div></td><td>${esc(S.teams[p.team].name)}</td><td>${p.role}</td><td>${pill(p.status,p.status==='Active'?'#10a85c':'wait')}</td><td>${i?btn('Remove','rmPerson',i,'alt sm'):''}</td></tr>`).join('')}</table></div>`;
 }
 function teamsView(){
@@ -947,9 +950,9 @@ const OB_TOOLS=[['ga','Google Analytics'],['tableau','Tableau'],['adobe','Adobe 
 const OB_TEAMS=['Digital, product and engineering','Marketing','Merchandising and sourcing','Customer care','Stores','Finance, HR and IT','Creative studio'];
 const OB_ROLES={'Product manager':'Product manager','Senior product manager':'Product manager','Head of product':'Product manager','VP or director':'Admin',Designer:'Designer',Engineer:'Engineer','Data analyst':'Data analyst',Marketer:'Marketer',Other:'Viewer'};
 const OB_SEATS=25;
-const obNew=()=>({step:'signin',create:false,email:'',website:'',agree:false,tools:[],tab:null,linked:{},requested:{},src:[],links:{},dataTeams:[],files:{},role:'Senior product manager',team:OB_TEAMS[0],own:'',teams:[],seats:{},invites:{},open:null});
+const obNew=()=>({step:'signin',create:false,email:'',company:'',website:'',agree:false,tools:[],tab:null,linked:{},requested:{},src:[],links:{},dataTeams:[],files:{},role:'Senior product manager',team:OB_TEAMS[0],own:'',teams:[],seats:{},invites:{},open:null});
 const obName=()=>{const n=S.ob.email.split('@')[0].split(/[._-]/)[0];return n?n[0].toUpperCase()+n.slice(1):'there'};
-const obCompany=()=>{const d=(S.ob.email.split('@')[1]||'').split('.')[0];return d==='hearthandco'?'Hearth and Co.':d?d[0].toUpperCase()+d.slice(1):'your company'};
+const obCompany=()=>{const set=S.ob.company?.trim()||(ACCOUNTS&&SESSION?.user.company);if(set)return set;const d=(S.ob.email.split('@')[1]||'').split('.')[0];return d==='hearthandco'?'Hearth and Co.':d?d[0].toUpperCase()+d.slice(1):'your company'};
 const obLogo=()=>`<div class="ob-logo"><span class="klogo" aria-hidden="true">k</span>kae.do</div>`;
 const obMain=(label='Continue',off=false,extra='')=>`<button class="ob-btn" ${off?'disabled':''} ${extra}>${label}</button>`;
 const obAlt=(label,act,arg='')=>`<button type="button" class="ob-btn alt" data-act="${act}" data-arg="${arg}">${label}</button>`;
@@ -975,7 +978,7 @@ const OB={
     ${ACCOUNTS&&o.create?`<label class="ob-field"><b>Your job</b><select name="jobrole"><option>Designer</option><option>Engineer</option><option>Viewer</option><option value="Admin">Admin</option></select></label><label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">Your company’s admin has it. Setting up a new company? Choose Admin and leave this empty.</span></label>`:''}
     ${o.create||ACCOUNTS?'':obLink('Forgot your password?','obSoon','Password reset')}${obMain(o.create?'Create account':'Sign in')}${o.create?obLink('Already have an account? Sign in instead','obMode'):''}`},
   website:()=>{const o=S.ob;return `<h1>Add your website</h1><p class="ob-sub">We start with your public pages. Nothing needs to be installed.</p>
-    ${obField('Website address','website',o.website,'https://www.hearthandco.com','url')}
+    ${obMember()?'':obField('Company name','company',o.company,esc(obCompany()))}${obField('Website address','website',o.website,'https://www.hearthandco.com','url')}
     <div class="ob-agree"><input type="checkbox" id="agree" data-change="obAgree" ${o.agree?'checked':''}><label for="agree">I agree to the </label>${obLink('Terms','obSoon','The Terms page')}<span>and the</span>${obLink('Privacy Policy','obSoon','The Privacy Policy')}</div>${obMain()}`},
   tools:()=>{const o=S.ob;const name=v=>OB_TOOLS.find(a=>a[0]===v)[1];let panel='';
     if(o.tools.length){const [on,tabs]=obTabs(o.tools,name,v=>o.linked[v]);
@@ -1425,6 +1428,8 @@ const demoConnect=ACT.obConnect;
 ACT.obConnect=a=>{if(a==='ga'&&ACCOUNTS&&SESSION&&!obMember()){S.ob.linked[a]=1;render();return gaConnect()}demoConnect(a)};
 const demoGoogle=ACT.obGoogle, demoSignOut=ACT.signOut, demoMove=ACT.move, demoChoose=ACT.choose, demoAdd=ACT.addPerson, demoRm=ACT.rmPerson;
 const shared=()=>ACCOUNTS&&S.mode==='real';
+// the signed-in person, for the corner of the sidebar
+function myself(){return shared()&&SESSION?SESSION.user:{name:S.people[0]?.name||'You',role:'Admin'}}
 ACT.obGoogle=()=>ACCOUNTS?toast('Google sign-in is not set up yet. Use your email and a password.'):demoGoogle();
 // real Google sign-in, shown only once the server has a Google Client ID
 let GOOGLE=false, GCRED=null;
@@ -1457,6 +1462,9 @@ ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email==
 root.addEventListener('change',e=>{if(shared()&&e.target.dataset.change==='pick')send({op:'choose',pid:e.target.dataset.id,sol:+e.target.value})});
 let noteTimer;
 root.addEventListener('input',e=>{const pid=e.target.dataset.note;if(!pid||!shared())return;const text=e.target.value;clearTimeout(noteTimer);noteTimer=setTimeout(()=>send({op:'note',pid,text}),800)});
+root.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form!=='company')return;
+  const name=new FormData(f).get('company').trim();if(!name)return toast('Enter your company name');
+  S.company=name;save();document.activeElement.blur();render();toast('Company name saved');if(shared())send({op:'company',text:name})});
 root.addEventListener('submit',e=>{const f=e.target;if(!shared()||f.dataset.form!=='assign')return;
   const d=Object.fromEntries(new FormData(f)), pid=f.dataset.id;send({op:'assign',pid,sol:S.chosen[pid]??0,who:S.people[+d.who.slice(1)].email,due:d.due})});
 if(location.protocol.startsWith('http')) fetch(SERVER+'/api/status').then(r=>r.json()).then(s=>{if(!s.accounts)return;ACCOUNTS=true;if(s.google)loadGoogle(s.google);render();sync(true)}).catch(()=>{});
