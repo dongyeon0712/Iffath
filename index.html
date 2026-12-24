@@ -240,12 +240,13 @@ button.btn[data-act="bell"][data-act]{position:relative;display:inline-grid;plac
 .ob-agree{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.ob-agree input{width:20px;height:20px;accent-color:var(--blue);margin-right:6px}.ob-agree .ob-link{font-size:16px;font-weight:400;padding:0}
 .ob-multi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid #8b95a5;border-radius:16px;padding:10px 14px}.ob-multi.open{border-color:var(--blue)}
 .ob-chip{background:#eff6ff;color:var(--blue);border:0;border-radius:999px;padding:6px 12px;font:600 14px "Instrument Sans",sans-serif;cursor:pointer}
-.ob-toggle{flex:1;min-width:60px;display:flex;justify-content:space-between;background:none;border:0;padding:6px 4px;font:inherit;color:#6a7282;cursor:pointer}.ob-toggle span:last-child{margin-left:auto}
-.ob-list{border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(16,24,40,.12);padding:8px;max-height:300px;overflow:auto;background:#fff}
-.ob-list>input,.ob-add input{width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.ob-toggle{flex:1;min-width:60px;display:flex;justify-content:space-between;background:none;border:0;padding:6px 4px;font:inherit;color:#6a7282;cursor:pointer}.ob-toggle .ob-chev{margin-left:auto}
+.ob-list{border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(16,24,40,.12);padding:8px;max-height:380px;overflow:auto;background:#fff}
+.ob-search{display:flex;align-items:center;gap:10px;background:#f3f4f6;border-radius:8px;padding:0 14px;color:#6a7282}.ob-search input{flex:1;min-width:0;padding:12px 0;border:0;background:none;font:inherit;color:#101828;outline:0}.ob-search:focus-within{box-shadow:0 0 0 2px var(--blue)}
+.ob-add input{width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
 .ob-content input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-color:var(--blue)}.ob-agree input[type=checkbox]{margin-right:6px}
 .ob-list label .x{display:none}
-.ob-list label{display:flex;gap:10px;align-items:center;padding:9px 8px;cursor:pointer;border-radius:8px}.ob-list label[hidden]{display:none}.ob-list label:has(:checked){background:#eff6ff;color:var(--blue);font-weight:600}
+.ob-list label{display:flex;gap:10px;align-items:center;padding:9px 8px;cursor:pointer;border-radius:8px}.ob-list label[hidden]{display:none}.ob-list label:hover{background:#f9fafb}
 .ob-add{display:flex;gap:8px;padding-top:6px}.ob-add button{white-space:nowrap;background:none;border:0;color:var(--blue);font:600 14px "Instrument Sans",sans-serif;cursor:pointer}
 .ob-box{background:#f3f4f6;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;text-align:left}.ob-box p{color:#6a7282;margin:0}
 .ob-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -939,14 +940,14 @@ function bell(){
 }
 
 // ---------- sign in and set up (from the Figma sign-up flow) ----------
-const OB_STEPS=['Your website','Analytics tools','Customer feedback (optional)','Your store (optional)','Your own data (optional)','Admin profile'];
-const OB_AT={website:0,tools:1,feedback:2,store:3,data:4,profile:5,summary:5,teams:5,seats:5,ready:6};
-const OB_PREV={password:'signin',website:'welcome',tools:'website',feedback:'tools',store:'feedback',data:'store',profile:'data',summary:'profile',teams:'summary',seats:'teams'};
-const OB_TOOLS=ANALYTICS.filter(a=>a[0]!=='shopify');
+const OB_STEPS=['Your website','Analytics tools (optional)','Customer feedback (optional)','Your own data (optional)','Admin profile (optional)'];
+const OB_AT={website:0,tools:1,feedback:2,data:3,profile:4,summary:4,teams:4,seats:4,ready:5};
+const OB_PREV={password:'signin',website:'welcome',tools:'website',feedback:'tools',data:'feedback',profile:'data',summary:'profile',teams:'summary',seats:'teams'};
+const OB_TOOLS=[['ga','Google Analytics'],['tableau','Tableau'],['adobe','Adobe Analytics'],['mix','Mixpanel'],['amp','Amplitude'],['looker','Looker Studio']];
 const OB_TEAMS=['Digital, product and engineering','Marketing','Merchandising and sourcing','Customer care','Stores','Finance, HR and IT','Creative studio'];
 const OB_ROLES={'Product manager':'Product manager','Senior product manager':'Product manager','Head of product':'Product manager','VP or director':'Admin',Designer:'Designer',Engineer:'Engineer','Data analyst':'Data analyst',Marketer:'Marketer',Other:'Viewer'};
 const OB_SEATS=25;
-const obNew=()=>({step:'signin',create:false,email:'',website:'',agree:false,tools:[],tab:null,linked:{},requested:{},src:[],links:{},store:'',storeAddr:'',storeOn:false,custom:'file',dataTeams:[],files:{},role:'Senior product manager',team:OB_TEAMS[0],own:'',teams:[],seats:{},invites:{},open:null});
+const obNew=()=>({step:'signin',create:false,email:'',website:'',agree:false,tools:[],tab:null,linked:{},requested:{},src:[],links:{},dataTeams:[],files:{},role:'Senior product manager',team:OB_TEAMS[0],own:'',teams:[],seats:{},invites:{},open:null});
 const obName=()=>{const n=S.ob.email.split('@')[0].split(/[._-]/)[0];return n?n[0].toUpperCase()+n.slice(1):'there'};
 const obCompany=()=>{const d=(S.ob.email.split('@')[1]||'').split('.')[0];return d==='hearthandco'?'Hearth and Co.':d?d[0].toUpperCase()+d.slice(1):'your company'};
 const obLogo=()=>`<div class="ob-logo"><span class="klogo" aria-hidden="true">k</span>kae.do</div>`;
@@ -958,8 +959,8 @@ const obField=(label,name,value,ph,type='text',help='')=>`<label class="ob-field
 function obMulti(key,label,options,extra=''){
   const o=S.ob, picked=o[key], name=v=>(options.find(x=>x[0]===v)||[v,v])[1], open=o.open===key;
   return `<div class="ob-field"><b>${label}</b><div class="ob-multi ${open?'open':''}">${picked.map(v=>`<button type="button" class="ob-chip" data-act="obPick" data-arg="${key}|${esc(v)}" aria-label="Remove ${esc(name(v))}">${esc(name(v))} ✕</button>`).join('')}
-    <button type="button" class="ob-toggle" data-act="obOpen" data-arg="${key}" aria-expanded="${open}" aria-label="${label}">${picked.length?'':'<span>Choose…</span>'}<span>▾</span></button></div>
-    ${open?`<div class="ob-list"><input data-ob-search placeholder="Search" aria-label="Search ${label}">${options.map(x=>`<label><input type="checkbox" data-change="obPick" data-key="${key}" value="${esc(x[0])}" ${picked.includes(x[0])?'checked':''}>${esc(x[1])}</label>`).join('')}${extra}</div>`:''}</div>`;
+    <button type="button" class="ob-toggle" data-act="obOpen" data-arg="${key}" aria-expanded="${open}" aria-label="${label}">${picked.length?'':'<span>Choose…</span>'}<svg class="ob-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+    ${open?`<div class="ob-list"><div class="ob-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input data-ob-search placeholder="Search ${label.toLowerCase()}" aria-label="Search ${label.toLowerCase()}"></div>${options.map(x=>`<label><input type="checkbox" data-change="obPick" data-key="${key}" value="${esc(x[0])}" ${picked.includes(x[0])?'checked':''}>${esc(x[1])}</label>`).join('')}${extra}</div>`:''}</div>`;
 }
 const obTabs=(list,name,done)=>{const o=S.ob,on=list.includes(o.tab)?o.tab:list[0];
   return [on,`<div class="tabs">${list.map(v=>`<button type="button" class="${v===on?'on':''}" data-act="obTab" data-arg="${esc(v)}">${done(v)?'✓ ':''}${esc(name(v))}</button>`).join('')}</div>`]};
@@ -980,26 +981,20 @@ const OB={
     if(o.tools.length){const [on,tabs]=obTabs(o.tools,name,v=>o.linked[v]);
       panel=tabs+`<div class="ob-box">${o.linked[on]?`<b>✓ ${name(on)} connected</b><p>Read-only. Simulated in this prototype.</p>`:o.requested[on]?`<b>Access requested</b><p>We asked your ${name(on)} admin. We will email you when they approve.</p>`
         :`<p>${on==='ga'?'Connect your Google account so we can read your reports.':'Connect '+name(on)+' so we can read your reports.'}</p>${obAlt('Connect '+name(on),'obConnect',on)}`}</div>`}
-    const ready=o.tools.length&&o.tools.every(v=>o.linked[v]||o.requested[v]);
-    return `<h1>Choose your analytics tools</h1><p class="ob-sub">Pick every tool you use. Each one gets its own tab.</p>${obMulti('tools','Analytics tools',OB_TOOLS.map(a=>[a[0],a[1]]))}${panel}${obMain('Continue',!ready)}${obLink('Skip for now','obGo','feedback')}`},
+    const ready=o.tools.every(v=>o.linked[v]||o.requested[v]);
+    return `<h1>Choose your analytics tools</h1><p class="ob-sub">Optional. Pick every tool you use. Each one gets its own tab.</p>${obMulti('tools','Analytics tools',OB_TOOLS)}${panel}${obMain('Continue',!ready)}${obLink('Skip for now','obGo','feedback')}`},
   feedback:()=>{const o=S.ob;const s=v=>SOCIAL.find(x=>x[0]===v);let panel='';
     if(o.src.length){const [on,tabs]=obTabs(o.src,v=>s(v)[1],v=>obIsLink(o.links[v]));
       panel=tabs+`<div class="ob-box"><p>Paste the link to your ${s(on)[1]} page. We read what customers write there.</p><label class="ob-field"><b>${s(on)[1]} link</b><input data-link="${on}" value="${esc(o.links[on]||'')}" placeholder="${s(on)[4]}" autocomplete="off"></label></div>`}
-    return `<h1>Where do customers talk about you?</h1><p class="ob-sub">Optional. Pick every place with comments, reviews or support messages.</p>${obMulti('src','Customer feedback sources',SOCIAL.map(x=>[x[0],x[1]]))}${panel}${obMain('Continue',!(o.src.length&&o.src.every(v=>obIsLink(o.links[v]))))}${obLink('Skip for now','obGo','store')}`},
-  store:()=>{const o=S.ob;const pick=['Shopify','WooCommerce','BigCommerce','Magento','Custom website','No online store'];let more='';
-    if(o.store==='Shopify') more=obField('Store address','storeAddr',o.storeAddr,'hearthandco.myshopify.com','text','It ends in .myshopify.com and can differ from your website address.')+(o.storeOn?'<div class="ob-box"><b>✓ Shopify connected</b><p>Read-only. Simulated in this prototype.</p></div>':obAlt('Connect Shopify','obShop'));
-    else if(o.store==='Custom website') more=`<p class="ob-sub">We cannot connect to a custom website by ourselves. To add more, pick one:</p>${[['file','Upload your sales file','A CSV of orders and products. You add it in the next step.'],['dev','Ask a developer to connect it','We email a short setup guide to someone on your team.']].map(x=>`<button type="button" class="ob-card ${o.custom===x[0]?'on':''}" aria-pressed="${o.custom===x[0]}" data-act="obCustom" data-arg="${x[0]}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}`;
-    else if(o.store&&o.store!=='No online store') more=`<p class="ob-sub">${o.store} cannot be connected in this prototype yet. You can upload a sales file in the next step.</p>`;
-    return `<h1>Where do you sell?</h1><p class="ob-sub">Pick your store platform, so revenue matches your reports. No store? Just skip this step.</p>
-    <div class="ob-grid">${pick.map(x=>`<button type="button" class="ob-card ${o.store===x?'on':''}" aria-pressed="${o.store===x}" data-act="obStore" data-arg="${x}"><b>${x}</b></button>`).join('')}</div>${more}${obMain()}`},
+    return `<h1>Where do customers talk about you?</h1><p class="ob-sub">Optional. Pick every place with comments, reviews or support messages.</p>${obMulti('src','Customer feedback sources',SOCIAL.map(x=>[x[0],x[1]]))}${panel}${obMain('Continue',!o.src.every(v=>obIsLink(o.links[v])))}${obLink('Skip for now','obGo','data')}`},
   data:()=>{const o=S.ob;let panel='';
     if(o.dataTeams.length){const [on,tabs]=obTabs(o.dataTeams,v=>v,v=>o.files[v]?.length);
       panel=tabs+`<div class="ob-drop"><b>Drop files for ${esc(on)}</b><span>CSV, Excel or PDF. Only file names are kept in this prototype.</span><label class="ob-btn alt">Browse files<input type="file" multiple hidden accept=".csv,.xls,.xlsx,.pdf" data-change="obFiles" data-key="${esc(on)}"></label>${(o.files[on]||[]).map(f=>`<span>✓ ${esc(f)}</span>`).join('')}</div>`}
     return `<h1>Add your own data</h1><p class="ob-sub">Optional. Choose the teams the files belong to. Each team gets its own tab.</p>${obMulti('dataTeams','Teams',OB_TEAMS.map(t=>[t,t]))}${panel}${obMain()}${obLink('Skip for now','obGo','profile')}`},
   profile:()=>{const o=S.ob;const select=(name,list)=>`<select data-change="obSet" data-key="${name}">${list.map(v=>`<option ${o[name]===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
-    return `<h1>Your admin profile</h1><p class="ob-sub">Tell us your role and team. You can change them later.</p>
+    return `<h1>Your admin profile</h1><p class="ob-sub">Optional. Tell us your role and team. You can change them later.</p>
     <label class="ob-field"><b>Your role</b>${select('role',Object.keys(OB_ROLES))}</label><label class="ob-field"><b>Your team</b>${select('team',[...OB_TEAMS,'Type your own team'])}</label>
-    ${o.team==='Type your own team'?obField('Team name','own',o.own,'Team name'):''}<div class="ob-box"><b>You are the admin of ${esc(obCompany())}</b><p>You can invite your team later.</p></div>${obMain('Finish setup')}`},
+    ${o.team==='Type your own team'?obField('Team name','own',o.own,'Team name'):''}<div class="ob-box"><b>You are the admin of ${esc(obCompany())}</b><p>You can invite your team later.</p></div>${obMain('Finish setup')}${obLink('Skip for now','obGo','summary')}`},
   summary:()=>`<h1>Your setup so far</h1><p class="ob-sub">Here is what we have for ${esc(obCompany())}</p>
     <div class="ob-rows">${[['Role',S.ob.role],['Team',obMyTeam()],['Seats purchased',OB_SEATS+' seats'],['Teams created','None yet']].map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div>${obAlt('Set up teams','obSetTeams').replace(' alt','')}${obLink('Skip for now','obFinish')}`,
   teams:()=>`<h1>Set up your teams</h1><p class="ob-sub">Tick every team that will use kae.do. You can add more later.</p>
@@ -1017,6 +1012,7 @@ const obMyTeam=()=>S.ob.team==='Type your own team'?S.ob.own.trim()||OB_TEAMS[0]
 const obLeft=()=>OB_SEATS-S.ob.teams.reduce((n,t)=>n+(S.ob.seats[t]||1),0);
 
 function obView(){
+  if(S.ob.step==='store') S.ob.step='data';
   const step=S.ob.step;
   if(step==='welcome') return `<div class="ob-hello"><div class="ob-logo">${obLogo()}</div><h1>Welcome to kae.do,<br>${esc(obName())}.</h1><p>Let’s find the first wins for ${esc(obCompany())}</p><button class="ob-btn inverse" data-act="obGo" data-arg="website">Get started</button><button class="ob-link inverse" data-act="obFinish">Skip setup</button></div>`;
   const form=`<form class="ob-content" data-form="ob" novalidate>${OB[step]()}</form>`;
@@ -1032,7 +1028,6 @@ function obView(){
 function obFinish(){
   const o=S.ob, s={...blank(),mode:'real',email:o.email,website:o.website,company:obCompany()};
   Object.keys(o.linked).filter(k=>o.tools.includes(k)).forEach(k=>s.conn[k]=1);
-  if(o.store==='Shopify'&&o.storeOn) s.conn.shopify=1;
   o.src.filter(k=>obIsLink(o.links[k])).forEach(k=>s.social[k]=o.links[k].trim());
   s.conn={};s.social={};
   const mine=obMyTeam(), names=[...new Set([mine,...o.teams,...o.dataTeams])];
@@ -1055,7 +1050,7 @@ const obSubmit={
   signin:()=>{const o=S.ob;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email.trim()))return toast('Enter a valid work email');o.email=o.email.trim();obTo('password')},
   password:d=>{if(!d.password)return toast('Enter a password');if(!obReturn())obTo('welcome')},
   website:()=>{const o=S.ob;if(!obIsLink(o.website))return toast('Enter your website address');if(!o.agree)return toast('Agree to the Terms to continue');obTo('tools')},
-  tools:()=>obTo('feedback'), feedback:()=>obTo('store'), store:()=>obTo('data'), data:()=>obTo('profile'), profile:()=>obTo('summary'),
+  tools:()=>obTo('feedback'), feedback:()=>obTo('data'), data:()=>obTo('profile'), profile:()=>obTo('summary'),
   teams:()=>{if(S.ob.teams.length)obTo('seats')}, seats:()=>obTo('ready'),
 };
 
@@ -1130,7 +1125,7 @@ function frames(file){
     v.src=url;
   });
 }
-const api=async(path,opts)=>{const r=await fetch(SERVER+path,opts),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'The kae.do server did not answer.');return j};
+const api=async(path,opts)=>{const r=await fetch(SERVER+path,opts),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'The kae.do server did not answer (code '+r.status+').');return j};
 async function analyseReal(){
   if(JOB?.running) return;
   if(location.protocol==='file:') return toast('Open kae.do with “Start kae.do” so it can reach Claude.');
@@ -1142,10 +1137,12 @@ async function analyseReal(){
     if(!files.length&&!gaReady()) throw new Error('Those recordings could not be opened in this browser. Try MP4 (H.264) or add screenshots.');
     const start=await api('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Session':SESSION?.token||''},body:JSON.stringify({files,company:S.company||'',website:S.website||'',goal:S.goalText||''})});
     const began=Date.now(), mine=S;
-    let job;
+    let job={status:'running'}, missed=0;
     do{JOB.note='Claude is reading your files… '+Math.round((Date.now()-began)/1000)+'s. This usually takes a few minutes.';
       if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))render();
-      await new Promise(r=>setTimeout(r,3000)); job=await api('/api/job/'+start.job);
+      await new Promise(r=>setTimeout(r,3000));
+      // one dropped check must not give up on an analysis that is still running
+      try{job=await api('/api/job/'+start.job);missed=0}catch(e){if(++missed>=20||/restarted/.test(e.message))throw e}
     }while(job.status==='running');
     if(job.status!=='done') throw new Error(job.error);
     if(S!==mine){JOB=null;return}  // signed out or switched workspace meanwhile
@@ -1251,8 +1248,6 @@ const ACT={
     if(why==='signin'){S.ob.email=S.ob.email||S.email||'danielle.okafor@hearthandco.com';return obReturn()||obTo('welcome')}
     if(a==='work'){modal={type:'obApproval'}}else S.ob.linked.ga=1; render()},
   obRequest:()=>{S.ob.requested.ga=1;modal=null;render()},
-  obShop:()=>{if(!/^[\w-]+\.myshopify\.com$/i.test(S.ob.storeAddr.trim()))return toast('Enter your address, ending in .myshopify.com');S.ob.storeOn=true;render()},
-  obStore:a=>{S.ob.store=a;render()}, obCustom:a=>{S.ob.custom=a;render()},
   obAddTeam:()=>{const n=root.querySelector('[data-ob-team]').value.trim();if(n&&!S.ob.teams.includes(n))obToggle('teams',n)},
   obSetTeams:()=>{const t=obMyTeam();if(!S.ob.teams.length){S.ob.teams=[t];S.ob.seats[t]=S.ob.seats[t]||1}obTo('teams')},
   obSeat:a=>{const o=S.ob,t=o.teams.includes(o.tab)?o.tab:o.teams[0];o.seats[t]=Math.max(1,(o.seats[t]||1)+ +a);render()},
@@ -1318,10 +1313,10 @@ root.addEventListener('input',e=>{const id=e.target.dataset.note;if(!id)return;S
 root.addEventListener('input',e=>{const i=e.target.dataset.about;if(i===undefined)return;S.teams[i].about=e.target.value;save()});
 // set-up flow fields: keep answers while typing, without redrawing
 root.addEventListener('input',e=>{const t=e.target,o=S.ob;if(!o)return;
-  if(t.dataset.ob){o[t.dataset.ob]=t.value;if(t.dataset.ob==='storeAddr')o.storeOn=false}
+  if(t.dataset.ob){o[t.dataset.ob]=t.value}
   if(t.dataset.link){o.links[t.dataset.link]=t.value;const b=root.querySelector('.ob-content .ob-btn:not(.alt)');if(b)b.disabled=!o.src.every(v=>obIsLink(o.links[v]))}
   if(t.dataset.invite!==undefined)o.invites[t.dataset.invite]=t.value;
-  if(t.dataset.obSearch!==undefined)t.parentElement.querySelectorAll('label').forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(t.value.toLowerCase()));
+  if(t.dataset.obSearch!==undefined)t.closest('.ob-list').querySelectorAll('label').forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(t.value.toLowerCase()));
   save()});
 root.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;if(!S.ob)return;
   if(c==='obPick')obToggle(t.dataset.key,t.value);
