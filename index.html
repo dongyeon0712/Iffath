@@ -847,7 +847,7 @@ const sTabs=on=>`<nav class="tabs" aria-label="Settings sections">${[['people','
 
 function peopleView(){
   if(S.wiz) return wizard();
-  return head('Settings',S.people.length+' people',btn('Add a person','addPerson'))+sTabs('people')+
+  return head('Settings',S.people.length+' people',btn('Add a person','addPerson'))+sTabs('people')+(shared()&&teamCode()?`<div class="card">${teamCode()}</div>`:'')+
   `<div class="card" style="overflow-x:auto"><table><tr><th>Name</th><th>Team</th><th>Role</th><th>Status</th><th></th></tr>${S.people.map((p,i)=>`<tr><td><b>${esc(p.name)}</b><div class="small soft">${esc(p.title||'')}</div></td><td>${esc(S.teams[p.team].name)}</td><td>${p.role}</td><td>${pill(p.status,p.status==='Active'?'#10a85c':'wait')}</td><td>${i?btn('Remove','rmPerson',i,'alt sm'):''}</td></tr>`).join('')}</table></div>`;
 }
 function teamsView(){
@@ -972,7 +972,7 @@ const OB={
   password:()=>{const o=S.ob;return `<h1>${o.create?'Create your password':'Welcome back, '+esc(obName())}</h1>
     <div class="ob-email"><span>${esc(o.email)}</span>${obLink('Change','obGo','signin')}</div>
     <label class="ob-field"><b>Password</b><input type="password" name="password" autocomplete="${o.create?'new-password':'current-password'}"><span class="ob-help">${!ACCOUNTS?'Prototype: do not use a real password. It is not checked or saved.':o.create?'8 characters or more. Use one you do not use anywhere else.':''}</span></label>
-    ${ACCOUNTS&&o.create?`${NEEDS_CODE?'<label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">The shared password from your admin.</span></label>':''}<label class="ob-field"><b>Your job</b><select name="jobrole"><option>Designer</option><option>Engineer</option><option>Viewer</option></select><span class="ob-help">The first account becomes the admin.</span></label>`:''}
+    ${ACCOUNTS&&o.create?`<label class="ob-field"><b>Your job</b><select name="jobrole"><option>Designer</option><option>Engineer</option><option>Viewer</option><option value="Admin">Admin</option></select></label><label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">Your company’s admin has it. Setting up a new company? Choose Admin and leave this empty.</span></label>`:''}
     ${o.create||ACCOUNTS?'':obLink('Forgot your password?','obSoon','Password reset')}${obMain(o.create?'Create account':'Sign in')}${o.create?obLink('Already have an account? Sign in instead','obMode'):''}`},
   website:()=>{const o=S.ob;return `<h1>Add your website</h1><p class="ob-sub">We start with your public pages. Nothing needs to be installed.</p>
     ${obField('Website address','website',o.website,'https://www.hearthandco.com','url')}
@@ -994,7 +994,7 @@ const OB={
   profile:()=>{const o=S.ob;const select=(name,list)=>`<select data-change="obSet" data-key="${name}">${list.map(v=>`<option ${o[name]===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
     return `<h1>Your admin profile</h1><p class="ob-sub">Optional. Tell us your role and team. You can change them later.</p>
     <label class="ob-field"><b>Your role</b>${select('role',Object.keys(OB_ROLES))}</label><label class="ob-field"><b>Your team</b>${select('team',[...OB_TEAMS,'Type your own team'])}</label>
-    ${o.team==='Type your own team'?obField('Team name','own',o.own,'Team name'):''}<div class="ob-box"><b>You are the admin of ${esc(obCompany())}</b><p>You can invite your team later.</p></div>${obMain('Finish setup')}${obLink('Skip for now','obGo','summary')}`},
+    ${o.team==='Type your own team'?obField('Team name','own',o.own,'Team name'):''}<div class="ob-box"><b>You are the admin of ${esc(obCompany())}</b><p>You can invite your team later.</p>${teamCode()}</div>${obMain('Finish setup')}${obLink('Skip for now','obGo','summary')}`},
   summary:()=>`<h1>Your setup so far</h1><p class="ob-sub">Here is what we have for ${esc(obCompany())}</p>
     <div class="ob-rows">${[['Role',S.ob.role],['Team',obMyTeam()],['Seats purchased',OB_SEATS+' seats'],['Teams created','None yet']].map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div>${obAlt('Set up teams','obSetTeams').replace(' alt','')}${obLink('Skip for now','obFinish')}`,
   teams:()=>`<h1>Set up your teams</h1><p class="ob-sub">Tick every team that will use kae.do. You can add more later.</p>
@@ -1019,7 +1019,7 @@ function obView(){
   if(!(step in OB_AT)) return `<div class="ob-plain"><div class="ob-top">${obLogo()}<button class="ob-demo" data-act="startDemo">Try the demo →</button></div>${form}</div>`;
   const at=OB_AT[step];
   return `<div class="ob-split"><div class="ob-side">${obLogo()}<div><h2>Set up ${esc(obCompany())}</h2><p>A few quick steps, and your first findings are ready.</p></div>
-    <ol>${OB_STEPS.map((n,i)=>`<li class="${i===at?'on':i<at?'done':''}" ${i===at?'aria-current="step"':''}><i>${i<at?'✓':i+1}</i>${n}</li>`).join('')}</ol>
+    <ol>${OB_STEPS.slice(0,obMember()?4:5).map((n,i)=>`<li class="${i===at?'on':i<at?'done':''}" ${i===at?'aria-current="step"':''}><i>${i<at?'✓':i+1}</i>${n}</li>`).join('')}</ol>
     <p>We only read and analyze your data. We never change anything, and we never keep it.</p></div>
     <div class="ob-right">${step!=='ready'?`<div class="ob-back">${obLink('← Back','obGo',OB_PREV[step])}${obLink('Skip setup','obFinish')}</div>`:''}${form}</div></div>`;
 }
@@ -1038,7 +1038,9 @@ function obFinish(){
   s.teams.forEach((t,i)=>t.seats=Math.max(t.seats,s.people.filter(p=>p.team===i).length));
   S=s;save();go('home');window.scrollTo(0,0);
 }
-const obTo=step=>{S.ob.step=step;S.ob.tab=null;S.ob.open=null;modal=null;render();window.scrollTo(0,0)};
+const teamCode=()=>ACCOUNTS&&SESSION?.user.teamPassword?`<p>Team password: <b>${esc(SESSION.user.teamPassword)}</b><br>Your team needs it to create their accounts.</p>`:'';
+const obMember=()=>ACCOUNTS&&!!SESSION&&SESSION.user.role!=='Admin';
+const obTo=step=>{if(step==='profile'&&obMember()) return obFinish();S.ob.step=step;S.ob.tab=null;S.ob.open=null;modal=null;render();window.scrollTo(0,0)};
 function obToggle(key,v){const o=S.ob,list=o[key];o[key]=list.includes(v)?list.filter(x=>x!==v):[...list,v];
   if(key==='teams'&&o.teams.includes(v)&&!o.seats[v]) o.seats[v]=1;
   if(key==='teams'&&obLeft()<0){o.teams=o.teams.filter(x=>x!==v);toast('No seats left for another team')} render()}
@@ -1363,7 +1365,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.bell)ACT.bell(
 window.addEventListener('hashchange',()=>{modal=null;render();const to=location.hash.slice(2);if(to==='social'||to==='recordings')document.getElementById('src-'+to)?.scrollIntoView()});
 // ---------- accounts and the shared workspace ----------
 const SKEY='kaedo-session';
-let ACCOUNTS=false, NEEDS_CODE=false, VER=null, SESSION=null;
+let ACCOUNTS=false, VER=null, SESSION=null;
 try{SESSION=JSON.parse(localStorage.getItem(SKEY))}catch(e){}
 const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
 async function call(path,body){
@@ -1396,7 +1398,7 @@ async function send(change){
 }
 async function arrived(r){
   SESSION={token:r.token,user:r.user};localStorage.setItem(SKEY,JSON.stringify(SESSION));VER=null;
-  if(r.created&&r.user.role==='Admin'){S.ob.email=r.user.email;obTo('welcome')}
+  if(r.created){S.ob.email=r.user.email;obTo('welcome')}
   else{S={...blank(),mode:'real',email:r.user.email,kept:S.kept};save();go('home');await sync(true);toast('Signed in as '+r.user.name)}
 }
 let entering=false;
@@ -1413,13 +1415,14 @@ const oldFinish=obFinish;
 obFinish=function(){
   if(!ACCOUNTS) return oldFinish();
   if(!SESSION){S.ob=obNew();return render()}
-  oldFinish();send({op:'company',text:S.company||''});
+  const member=obMember();oldFinish();
+  if(member) sync(true); else send({op:'company',text:S.company||''});
 };
 ACT.obFinish=obFinish;
 ACT.gaOn=gaConnect;
 ACT.gaOff=()=>{if(confirm('Disconnect Google Analytics for the whole team?'))gaCall('/api/ga/disconnect')};
 const demoConnect=ACT.obConnect;
-ACT.obConnect=a=>{if(a==='ga'&&ACCOUNTS&&SESSION){S.ob.linked[a]=1;render();return gaConnect()}demoConnect(a)};
+ACT.obConnect=a=>{if(a==='ga'&&ACCOUNTS&&SESSION&&!obMember()){S.ob.linked[a]=1;render();return gaConnect()}demoConnect(a)};
 const demoGoogle=ACT.obGoogle, demoSignOut=ACT.signOut, demoMove=ACT.move, demoChoose=ACT.choose, demoAdd=ACT.addPerson, demoRm=ACT.rmPerson;
 const shared=()=>ACCOUNTS&&S.mode==='real';
 ACT.obGoogle=()=>ACCOUNTS?toast('Google sign-in is not set up yet. Use your email and a password.'):demoGoogle();
@@ -1445,18 +1448,18 @@ async function withGoogle(d){
     GCRED=null;await arrived(r);
   }catch(e){toast(e.message)}
 }
-OB.gjoin=()=>`<h1>Join your team</h1><p class="ob-sub">${esc(S.ob.email)}</p><label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">The shared password from your admin.</span></label><label class="ob-field"><b>Your job</b><select name="jobrole"><option>Designer</option><option>Engineer</option><option>Viewer</option></select><span class="ob-help">The first account becomes the admin.</span></label>${obMain('Join')}${obLink('Back','obGo','signin')}`;
+OB.gjoin=()=>`<h1>Join your team</h1><p class="ob-sub">${esc(S.ob.email)}</p><label class="ob-field"><b>Your job</b><select name="jobrole"><option>Designer</option><option>Engineer</option><option>Viewer</option><option value="Admin">Admin</option></select></label><label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">Your company’s admin has it. Setting up a new company? Choose Admin and leave this empty.</span></label>${obMain('Join')}${obLink('Back','obGo','signin')}`;
 ACT.signOut=()=>{if(!shared()) return demoSignOut();call('/api/signout',{}).catch(()=>{});forget()};
 ACT.choose=a=>{demoChoose(a);const [pid,i]=a.split('|');if(shared())send({op:'choose',pid,sol:+i})};
 ACT.move=a=>{demoMove(a);const [id,status]=a.split('|');if(shared())send({op:'status',id:+id,status})};
-ACT.addPerson=()=>shared()?toast('Send them the link. They create their own account.'):demoAdd();
+ACT.addPerson=()=>shared()?toast('Send them the link and your team password. They create their own account.'):demoAdd();
 ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');if(confirm('Remove '+p.name+'? Their tasks are removed too.'))send({op:'remove',email:p.email})};
 root.addEventListener('change',e=>{if(shared()&&e.target.dataset.change==='pick')send({op:'choose',pid:e.target.dataset.id,sol:+e.target.value})});
 let noteTimer;
 root.addEventListener('input',e=>{const pid=e.target.dataset.note;if(!pid||!shared())return;const text=e.target.value;clearTimeout(noteTimer);noteTimer=setTimeout(()=>send({op:'note',pid,text}),800)});
 root.addEventListener('submit',e=>{const f=e.target;if(!shared()||f.dataset.form!=='assign')return;
   const d=Object.fromEntries(new FormData(f)), pid=f.dataset.id;send({op:'assign',pid,sol:S.chosen[pid]??0,who:S.people[+d.who.slice(1)].email,due:d.due})});
-if(location.protocol.startsWith('http')) fetch(SERVER+'/api/status').then(r=>r.json()).then(s=>{if(!s.accounts)return;ACCOUNTS=true;NEEDS_CODE=!!s.code;if(s.google)loadGoogle(s.google);render();sync(true)}).catch(()=>{});
+if(location.protocol.startsWith('http')) fetch(SERVER+'/api/status').then(r=>r.json()).then(s=>{if(!s.accounts)return;ACCOUNTS=true;if(s.google)loadGoogle(s.google);render();sync(true)}).catch(()=>{});
 setInterval(()=>{if(!typing()&&!modal&&!S.wiz&&!S.editHome&&!JOB?.running&&!document.hidden)sync()},8000);
 
 render();
