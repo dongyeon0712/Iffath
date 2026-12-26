@@ -155,7 +155,7 @@ def account(body, create):
             first = re.split(r"[._+-]", email.split("@")[0])[0]
             member = db["members"][email] = {"name": first.capitalize() or email, "salt": salt,
                                              "hash": scramble(password, salt),
-                                             "role": role, "company": cid}
+                                             "role": role, "company": cid, "created": int(time.time())}
             take_invite(db, email)
             db["companies"][cid]["version"] += 1
         else:
@@ -204,7 +204,7 @@ def google_account(body):
             if refused:
                 return refused
             member = db["members"][email] = {"name": name or email.split("@")[0], "salt": secrets.token_hex(16),
-                                             "hash": "", "role": role, "company": cid}
+                                             "hash": "", "role": role, "company": cid, "created": int(time.time())}
             take_invite(db, email)
             db["companies"][cid]["version"] += 1
             created = True
