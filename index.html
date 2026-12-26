@@ -888,7 +888,7 @@ function ownPerf(home){
     <div class="metric"><div><div class="soft">Online revenue per visit (north star)</div><div class="big">$${cur.rpv.toFixed(2)}</div><div class="small mid">${was('rpv',v=>'$'+v.toFixed(2))}.</div>${goal?northGoal(cur.rpv,+goal,' by end of 2027'):''}</div>
       <div>${list.length>1?chart(list.map(p=>+p.rpv.toFixed(3)),'#155dfc',110):''}<div class="row between small soft">${list.map(p=>`<span>${kind==='year'?p.name:p.short}</span>`).join('')}</div></div></div>
     ${home?'':`<div class="stats">${[['Online revenue','rev',money],['Orders','ord',big],['Average order','aov',money],['Sessions','ses',big]].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[2](cur[x[1]])}</b><span class="small mid">${was(x[1],x[2])}</span></div>`).join('')}</div>`}
-    <p class="small soft">Added up from ${d.source.startsWith('google_analytics')?'Google Analytics':d.source}.</p>`;
+    ${home?'':`<p class="small soft">Added up from ${d.source.startsWith('google_analytics')?'Google Analytics':d.source}.</p>`}`;
   }
   let score='';
   if(K.length){
