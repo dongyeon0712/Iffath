@@ -320,8 +320,11 @@ form.modal{max-height:90vh;overflow:auto}
 .an-chart>div>em{position:absolute;bottom:calc(100% + 18px);left:50%;font-style:normal;font-size:11px;color:#6a7282;white-space:nowrap;transform:translateX(-30%)}
 .an-bar .t{position:relative}.an-bar .t u,.an-fun .t u{position:absolute;top:-3px;width:2px;height:12px;background:#111827}
 .an-fun{display:flex;flex-direction:column;gap:4px;font-size:14px}.an-fun .t{position:relative;height:6px;border-radius:99px;background:#f3f4f6}.an-fun .t i{display:block;height:100%;border-radius:99px;background:#155dfc}
-/* mood is never told apart by color alone: negative is striped, order is fixed, and the numbers are written out */
-.m-pos{background:#047857}.m-neu{background:#d0d5dd}.m-neg{background:repeating-linear-gradient(135deg,#b42318 0 3px,#fecdca 3px 5px)}
+/* mood is never told apart by color alone: positive is dotted, neutral has upright lines, negative slanted stripes, and the numbers are written out */
+.m-pos{background:radial-gradient(circle,#fff 1.3px,transparent 1.6px) 0 0/6px 6px #047857}.m-neu{background:repeating-linear-gradient(90deg,#d0d5dd 0 4px,#667085 4px 5.5px)}.m-neg{background:repeating-linear-gradient(135deg,#b42318 0 4px,#fecdca 4px 6.5px)}
+.say-bar{display:flex;gap:4px;height:22px}.say-bar i{border-radius:5px;min-width:6px}
+.say-row{display:flex;align-items:center;gap:10px;padding:5px 0}.say-row .key{width:18px;height:18px;border-radius:4px;margin:0;flex:none}.say-row .soft{width:42px;text-align:right}
+.say-change{margin:0;font-size:14px;color:#4b5563}.say-change.worse{color:#b42318}.say-change.better{color:#047857}
 .mood.m3{height:12px}
 .key{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 @media(forced-colors:active){.m-pos,.m-neu,.m-neg{forced-color-adjust:none}}
@@ -847,7 +850,7 @@ const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
     perf:['Performance',real()?ownPerf()||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
     problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="top" aria-label="Top problems"><div class="row between"><h2>Top problems</h2><button type="button" class="top-all" data-act="nav" data-arg="problems" aria-label="See all problem details">›</button></div>
       ${PROBLEMS.map(topCard).join('')}</section>`],
-    say:['What customers say',real()?ownQuotes():mentionsCard(3)],
+    say:['What customers say',sayCard()],
     todo:['Action items',todoCard()]};
   const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='say'||k==='todo';
   // the two small cards share a row only when they sit next to each other
@@ -1613,7 +1616,7 @@ function anCard(x){
 // charts exactly as the uploaded file describes them
 const moodParts=m=>{const t=m[0]+m[1]+m[2]||1, p=m.map(x=>Math.round(x/t*100));return {p,says:p[0]||p[2]?`${p[0]}% positive · ${p[2]}% negative`:'All neutral'}};
 const moodMark=(m,width)=>{const {p,says}=moodParts(m);return `<span class="mood m3" role="img" aria-label="${says}, ${p[1]}% neutral" title="${says}, ${p[1]}% neutral"${width?` style="width:${width}px"`:''}>${['m-pos','m-neu','m-neg'].map((c,j)=>p[j]?`<i class="${c}" style="width:${p[j]}%"></i>`:'').join('')}</span>`};
-const vLegend='<p class="small mid"><span class="key m-pos"></span>Positive (solid, left) &nbsp; <span class="key m-neu"></span>Neutral (light, middle) &nbsp; <span class="key m-neg"></span>Negative (striped, right)</p>';
+const vLegend='<p class="small mid"><span class="key m-pos"></span>Positive (dotted, left) &nbsp; <span class="key m-neu"></span>Neutral (lined, middle) &nbsp; <span class="key m-neg"></span>Negative (striped, right)</p>';
 const anMoodCell=v=>{const m=v.split('/').map(Number);return moodMark(m,130)+`<span class="small mid">${moodParts(m).says}</span>`};
 // a chip ending in ! is bad news, ~ is neutral
 const chipSays=(tone,text)=>`<span class="an-chip ${tone}">${text}${tone==='good'?' · better':tone==='bad'?' · worse':''}</span>`;
@@ -2202,9 +2205,9 @@ async function analyseReal(){
 // an analysis made before mentions were counted: count them from the files still in this browser, once
 let counted=null;
 async function countMentions(){
-  const list=S.findings?.problems||[], files=FILES.filter(f=>/\.csv$/i.test(f.name));
-  if(!shared()||S.role!=='admin'||counted===S.updated||!files.length||!list.some(p=>p.mentions===undefined)) return;
-  counted=S.updated;
+  const list=S.findings?.problems||[], once=SESSION?.token+'|'+S.updated, files=FILES.filter(f=>/\.csv$/i.test(f.name));
+  if(!shared()||S.role!=='admin'||counted===once||!files.length||!(list.some(p=>p.mentions===undefined)||!S.findings.mood)) return;
+  counted=once;
   try{
     const data=[];for(const f of files) data.push({name:f.name,data:await b64(f)});
     const v=await call('/api/count',{files:data});VER=null;apply(v,true);
@@ -2270,11 +2273,39 @@ function ownSources(){
 }
 root.addEventListener('change',e=>{if(e.target.dataset.change==='gaprop')gaCall('/api/ga/property',{id:e.target.value})});
 const ownNumbers=()=>{const f=S.findings;return f?`<section class="card panel"><h2>What your files show</h2><p class="mid">${f.summary}</p>${f.metrics.length?`<div style="overflow-x:auto"><table><tr><th>Number</th><th>Value</th><th>Period</th><th>From</th></tr>${f.metrics.slice(0,12).map(m=>`<tr><td>${m.name}</td><td><b>${m.value}</b></td><td>${m.period}</td><td class="small soft">${m.source.replace(/files\/\d+-/g,'')}</td></tr>`).join('')}</table></div>`:''}</section>`:''};
-const ownQuotes=()=>{
-  const all=S.findings?.quotes||[], latest=all.map(dateOf).filter(Boolean).sort().pop(), range=dated(all,dateOf,latest||iso(Date.now()));
-  const list=range.list.slice(0,S.moreSay?40:4);
-  return `<div class="card col"><div class="row between wrap"><h2>What customers say</h2>${all.length?dateMenu(range):''}</div><p class="small soft" role="status">${range.note}</p>${list.map(q=>`<div class="line">${tile('💬','#2f6bff')}<div class="grow">“${q.text}”<div class="small soft">${q.source.replace(/files\/\d+-/g,'')}${dateOf(q)?' · '+short(at(dateOf(q))):''}</div></div>${pill(q.mood)}</div>`).join('')||`<p class="mid">${all.length?'No comments in this period.':'No customer comments in your files yet.'}</p>`}${range.list.length>4?`<div>${btn(S.moreSay?'Show less':'See all comments','moreSay','','alt sm')}</div>`:''}</div>`;
-};
+// Home: how customers feel in the chosen period, and whether it is getting worse
+const MOODS=[['pos','Positive'],['neu','Neutral'],['neg','Negative']];
+// the demo's totals are the ones on its Analytics page; the period before is sample data too
+function demoMood(){
+  const days={}, now=vAdd(V_SF.map(x=>x[2])), all=V_WEEKS.reduce((a,b)=>a+b,0), end=at('2026-12-21');
+  const before=[now[0],now[1]+Math.round(now[2]*.16),Math.round(now[2]*.84)];
+  [now,before].forEach((total,back)=>{const left=[...total];V_WEEKS.forEach((w,i)=>{
+    days[iso(end-(12-i+13*back)*7*DAY)]=total.map((v,j)=>{const n=i===12?left[j]:Math.round(v*w/all);left[j]-=n;return n})})});
+  return {days,undated:[0,0,0]};
+}
+function sayCard(){
+  const data=real()?S.findings?.mood:demoMood(), days=Object.entries(data?.days||{});
+  const head=menu=>`<section class="card col say"><div class="row between"><h2>What customers say</h2><button type="button" class="top-all" data-act="sayAll" aria-label="Read the comments">›</button></div>${menu}`;
+  const end=days.map(d=>d[0]).sort().pop()||(real()?iso(Date.now()):'2026-12-21');
+  const range=dated([],x=>x,end), len=range.to-range.from+DAY;
+  const sum=(from,to)=>vAdd(days.filter(([d])=>at(d)>=from&&at(d)<=to).map(x=>x[1]));
+  const c=days.length?sum(range.from,range.to):(data?.undated||[0,0,0]), t=vSum(c);
+  if(!t) return head(days.length?dateMenu(range):'')+`<p class="mid">${data?(days.length?'No comments in this period.':'No customer comments in your files yet.'):S.role==='admin'?'Comments are not counted yet. Open Home in the browser that has your files, or add them again in Data sources.':'Your admin has not counted the comments yet.'}</p></section>`;
+  const pct=c.map(n=>Math.round(n/t*100)), was=sum(range.from-len,range.to-len), wt=vSum(was);
+  const dr=S.dr||{k:'90',cmp:true}, period={'7':'the 7 days before','30':'the 30 days before','90':'the 90 days before','180':'the 6 months before'}[dr.k]||'the period before';
+  const move=wt?pct[2]-Math.round(was[2]/wt*100):0;
+  const change=!days.length?'These comments have no dates, so there is no earlier period to compare with.':!dr.cmp?'':!wt?'No comments from '+period+' to compare with.':
+    move?`<b>Negative ${move>0?'up':'down'} ${Math.abs(move)} ${Math.abs(move)===1?'point':'points'}</b> from ${period}`:`<b>Negative about the same</b> as ${period}`;
+  return head(days.length?dateMenu(range):'')+`
+    ${change?`<p class="say-change ${move>0?'worse':move<0?'better':''}" role="status">${move>0?'▲ ':move<0?'▼ ':''}${change}</p>`:''}
+    <div class="say-bar" role="img" aria-label="${MOODS.map(([k,l],j)=>l+' '+pct[j]+'%').join(', ')}">${MOODS.map(([k,l],j)=>c[j]?`<i class="m-${k}" style="flex:${c[j]}" title="${l} · ${c[j].toLocaleString('en-US')} · ${(c[j]/t*100).toFixed(1)}% of all"></i>`:'').join('')}</div>
+    <div>${MOODS.map(([k,l],j)=>`<div class="say-row"><span class="key m-${k}"></span><span class="grow">${l}</span><b>${c[j].toLocaleString('en-US')}</b><span class="soft">${pct[j]}%</span></div>`).join('')}</div></section>`;
+}
+// the chevron opens the comments themselves
+function sayList(){
+  const list=real()?(S.findings?.quotes||[]).map(q=>[q.text,q.source.replace(/files\/\d+-/g,''),q.mood]):mentions().map(m=>[m[1],(SOCIAL.find(x=>x[0]===m[0])||[])[1]+' · '+m[2],{pos:'Happy',neg:'Frustrated',neu:'Asking'}[m[3]]]);
+  return modalBox('What customers say',`<p class="small soft">${real()?'Examples picked from your files.':'Example comments written for this demo.'}</p>${list.map(([text,from,mood])=>`<div class="line"><div class="grow">“${esc(text)}”<div class="small soft">${esc(from)}</div></div>${pill(esc(mood))}</div>`).join('')||'<p class="mid">No comments yet.</p>'}`,'','saylist');
+}
 const ownEng=(id,n)=>{const t=TECH[id][n]||TECH[id][0],list=(a,c)=>a.map(x=>`<div class="row"><span class="up">${c}</span><span>${x}</span></div>`).join('');
   return `<div class="card col"><h2>Where to change</h2><p>${t.where}</p></div><div class="card col"><h2>What to change</h2>${list(t.changes,'•')}<p class="small soft">A starting point to review. kae.do never edits or deploys your site.</p></div><div class="card col"><h2>How to check it works</h2><ol class="steps">${t.checks.map(c=>`<li>${c}</li>`).join('')}</ol></div>`};
 root.addEventListener('change',e=>{if(e.target.dataset.change==='own')addOwn(e.target.files)});
@@ -2371,6 +2402,7 @@ const ACT={
     const list=variantsOf(p), k=list.findIndex(x=>x.id===vid&&x.by===meId()), saved=reviewOf(p)?.variants;if(k<0)return;
     const shown=saved?.some(x=>x.id===vid&&x.by===meId()), last=shown&&saved.length===1;S.wsm={...S.wsm,delV:vid};
     pop(modalBox('Remove variant '+(k+1)+'?',`<p>${shown?'It will be removed for everyone, with its approvals.':'It is not saved yet, so only you have seen it.'}</p><p class="mid">${last?'It is the only saved variant, so this design also leaves the workspace, with its comments. ':''}This cannot be undone.</p>`,'<button class="btn">Remove variant</button>','dsDel'))},
+  sayAll:()=>pop(sayList()),
   drOpen:()=>{S.drOpen=!S.drOpen;render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   drPick:k=>{S.dr={cmp:true,...S.dr,k};S.drOpen=k==='custom';render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   dsOpen:a=>{const [pid,k]=a.split('|');dsState().v=+k;dsState().after=true;go('studio/'+pid);window.scrollTo(0,0)},

@@ -1,6 +1,7 @@
 """kae.do server: serves the app and runs a real Claude analysis on the files you add.
 Listens on 127.0.0.1 only. To share it, a tunnel (Tailscale Funnel) forwards a web address here; that needs
 KAEDO_HOST in ~/.kaedo.env. Uses the Python that comes with macOS."""
+import datetime
 import base64, csv, glob, hashlib, hmac, html, json, secrets, urllib.parse, urllib.request, os, re, shutil, subprocess, sys, tempfile, threading, time, uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -833,6 +834,57 @@ def chart_data(folder):
     return {"performance": best[1] if best else None, "kpis": list(kpis.values())}
 
 
+HAPPY = re.compile(r"\b(love[sd]?|loving|great|cozy|beautiful|nice|perfect(ly)?|amazing|good|happy|thank(s| you)?|easy|excellent|favou?rite|gorgeous|obsessed|cute|pretty|recommend)\b", re.I)
+UNHAPPY = re.compile(r"\b(not|no|never|can'?t|cannot|won'?t|doesn'?t|didn'?t|broken|slow|freez\w+|froze|crash\w*|smaller|return(ed)?|missing|nothing|disappoint\w+|hate[sd]?|bad|wrong|difficult|confus\w+|hard|late|damaged|refund|worst|annoying|stuck|error|fail\w*)\b", re.I)
+
+
+def mood_of(row, said):
+    """0 positive, 1 neutral, 2 negative: the file's own label, then its star rating, then the words."""
+    for name, value in row.items():
+        value = str(value or "").strip().lower()
+        if name and re.search("sentiment|mood", name, re.I):
+            for i, words in enumerate((("pos", "happy"), ("neu",), ("neg", "frustrat"))):
+                if value.startswith(words):
+                    return i
+        if name and re.fullmatch("(star_?)?rating|stars?|score", name, re.I) and re.fullmatch(r"[1-5](\.\d+)?", value):
+            return 0 if float(value) >= 4 else 2 if float(value) < 3 else 1
+    score = len(HAPPY.findall(said)) - len(UNHAPPY.findall(said.replace("’", "'")))
+    return 0 if score > 0 else 2 if score < 0 else 1
+
+
+def day_of(row):
+    for name, value in row.items():
+        if name and re.search("date|time|created|posted", name, re.I):
+            value = str(value or "")
+            m = re.search(r"(20\d\d)-?(\d\d)-?(\d\d)", value)
+            us = re.search(r"\b(\d{1,2})/(\d{1,2})/(20\d\d)\b", value)
+            parts = m.groups() if m else (us.group(3), us.group(1), us.group(2)) if us else None
+            if parts:
+                try:
+                    return datetime.date(*map(int, parts)).isoformat()
+                except ValueError:
+                    pass
+    return ""
+
+
+def count_comments(folder):
+    """Comments by mood for each day, from every row of the comment files. No row is sampled or estimated."""
+    days, undated = {}, [0, 0, 0]
+    for path in glob.glob(os.path.join(glob.escape(folder), "files", "*.csv")):
+        try:
+            with open(path, newline="", encoding="utf-8-sig", errors="replace") as f:
+                rows = csv.DictReader(f)
+                cols = [c for c in rows.fieldnames or [] if re.search("text|comment|review|message|feedback|body", c, re.I)]
+                for r in rows if cols else []:
+                    said = " \n ".join(v for v in (r.get(c) for c in cols) if v and " " in v.strip())
+                    if said:
+                        day = day_of(r)
+                        (days.setdefault(day, [0, 0, 0]) if day else undated)[mood_of(r, said)] += 1
+        except (OSError, csv.Error):
+            continue
+    return {"days": days, "undated": undated}
+
+
 def count_mentions(folder, problems):
     """How many comment, review or ticket rows use a problem's words. Counted from the CSV files, never estimated."""
     patterns = []
@@ -907,6 +959,7 @@ def analyse(job_id, folder, context, cid):
             raise RuntimeError(str(out.get("result") or "Claude could not finish the analysis.")[:300])
         result.update(chart_data(folder))
         count_mentions(folder, result.get("problems") or [])
+        result["mood"] = count_comments(folder)
         with db_lock:
             db = load_db()
             db["companies"][cid]["ws"].update(findings=result, chosen={}, picks={}, notes={}, tasks=[], updated=int(time.time() * 1000),
@@ -1062,6 +1115,7 @@ class Handler(SimpleHTTPRequestHandler):
                 ideas_today[1] += 1
             counting = [dict(p, match=w) for p, w in zip(problems, match_words(problems))]
             count_mentions(folder, counting)
+            mood = count_comments(folder)
             counts = {p["title"]: p["mentions"] for p in counting}
             with db_lock:
                 db = load_db()
@@ -1069,6 +1123,8 @@ class Handler(SimpleHTTPRequestHandler):
                 for p in (company["ws"].get("findings") or {}).get("problems", []):
                     if p["title"] in counts:  # a newer analysis keeps its own counts
                         p["mentions"] = counts[p["title"]]
+                if company["ws"].get("findings"):
+                    company["ws"]["findings"]["mood"] = mood
                 company["version"] += 1
                 save_db(db)
                 return self.reply(200, view(db, user))
