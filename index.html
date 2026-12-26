@@ -360,11 +360,11 @@ form.modal{max-height:90vh;overflow:auto}
 .top>.top-card{margin-top:0}.top-acts{display:flex;align-items:center;gap:10px;flex:none}.top-x{width:36px;height:36px;border:0;border-radius:50%;background:none;color:#4b5563;font-size:15px;cursor:pointer}.top-x:hover{background:#f3f4f6}.top-btn{background:none;border:1.5px solid #d0d5dd;border-radius:99px;padding:9px 18px;font:inherit;font-size:13px;font-weight:600;color:#4b5563;cursor:pointer;white-space:nowrap}.top-btn.go{border-color:var(--blue);color:var(--blue)}.top-btn.go:hover{background:#eff6ff}
 .top-card>.grow{display:flex;flex-direction:column;gap:4px;min-width:0}.top-card b{font-size:15px}.top-card .soft{font-size:13px}
 .top-card .top-from{font-size:12px;color:#4b5563;font-weight:600}
-.top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
-.top-tag{flex:none;background:#f3f4f6;color:#4b5563;border-radius:12px;padding:10px 14px;font-size:12px;font-weight:600;white-space:nowrap}.top-tag.high{background:#eff6ff;color:var(--blue)}
+.top-card>.top-num{align-self:flex-start}.top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
+.top-card .top-eyebrow{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4b5563}.top-card .top-eyebrow.high{color:var(--blue)}
 .top-go{flex:none;font-weight:700;color:var(--soft)}
-@media(max-width:600px){.top-card{flex-wrap:wrap;gap:10px;padding:14px 0}.top-card>.grow{flex:1 1 calc(100% - 50px)}.top-tag{margin-left:44px}.top-acts{width:100%;padding-left:44px;flex-wrap:wrap}}
-@media(min-width:601px) and (max-width:900px){.top-card{flex-wrap:wrap}.top-card>.grow{flex:1 1 calc(100% - 50px)}.top-tag{margin-left:50px}.top-acts{margin-left:auto}}
+@media(max-width:600px){.top-card{flex-wrap:wrap;gap:10px;padding:14px 0}.top-card>.grow{flex:1 1 calc(100% - 50px)}.top-acts{width:100%;padding-left:44px;flex-wrap:wrap}}
+@media(min-width:601px) and (max-width:900px){.top-card{flex-wrap:wrap}.top-card>.grow{flex:1 1 calc(100% - 50px)}.top-acts{margin-left:auto}}
 .todo{display:flex;align-items:center;gap:12px;border-radius:12px}.todo.moving{background:#eff6ff}
 .grip{flex:none;width:18px;height:30px;border:0;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle,#8b93a3 2.2px,transparent 2.6px) 0 0/9px 10px}.moving .grip{cursor:grabbing}
 .todo-go{flex:1;min-width:0;display:flex;align-items:center;gap:14px;background:none;border:0;padding:14px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.todo-go:hover b{color:var(--blue)}
@@ -758,8 +758,8 @@ const SEEN={data:'Analytics data',comment:'Customer feedback',recording:'Session
 const times=n=>n.toLocaleString('en-US')+(n===1?' time':' times');
 const topCard=(p,i)=>{const n=+p.mentions||0, r=+p.struggles||0, count=n?'Mentioned '+times(n):r?'Trouble seen '+times(r)+' in recordings':'';
   return `<div class="top-card"><span class="top-num">${i+1}</span>
-  <span class="grow"><b>${p.t}</b><span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
-  ${count?`<span class="top-tag ${p.sev==='High'?'high':''}">${count}</span>`:''}<span class="top-acts"><button type="button" class="top-btn go" data-act="nav" data-arg="problem/${p.id}" aria-label="View solution: ${esc(p.t)}">View solution</button><button type="button" class="top-x" data-act="topDismiss" data-arg="${p.id}" aria-label="Dismiss: ${esc(p.t)}" title="Dismiss">✕</button></span></div>`};
+  <span class="grow">${count?`<span class="top-eyebrow ${p.sev==='High'?'high':''}">${count}</span>`:''}<b>${p.t}</b><span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
+  <span class="top-acts"><button type="button" class="top-btn go" data-act="nav" data-arg="problem/${p.id}" aria-label="View solution: ${esc(p.t)}">View solution</button><button type="button" class="top-x" data-act="topDismiss" data-arg="${p.id}" aria-label="Dismiss: ${esc(p.t)}" title="Dismiss">✕</button></span></div>`};
 // dismissed problems are left out of the card, and can always be brought back
 function topRows(){
   const gone=S.dismissed||[], shown=PROBLEMS.filter(p=>!gone.includes(p.t)), n=PROBLEMS.length-shown.length;
