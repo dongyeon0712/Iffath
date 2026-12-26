@@ -685,6 +685,7 @@ SOLUTION = obj({
     "after": arr(ROW), "after_note": S, "where": S, "changes": arr(S), "checks": arr(S), "guardrails": arr(S)})
 PROBLEM = obj({
     "title": S, "summary": S, "severity": level("High", "Medium", "Low"), "kpi": S, "now": S, "goal": S, "impact": S,
+    "why": S, "match": arr(S),
     "evidence": arr(obj({"type": level("data", "comment", "recording", "check"), "text": S, "source": S})),
     "causes": arr(S), "funnel": arr(obj({"step": S, "percent": {"type": "number"}})),
     "screen": S, "before": arr(ROW), "before_note": S, "solutions": arr(SOLUTION)})
@@ -709,6 +710,8 @@ Honesty rules, which matter more than completeness:
 - funnel is empty unless the files give step-by-step figures (percent of the first step).
 - expected is a short estimate only if the files support one, otherwise "—".
 - causes are likely explanations in plain words.
+- why: one short plain sentence (under 100 characters) saying why this ranks where it does, with a figure from the files if there is one.
+- match: 3 to 8 words or short phrases, as customers write them, that pick out comments about this problem and no other.
 For each problem give 2 or 3 different solutions. Keep wording short and plain (titles under 70 characters).
 "before" is a simple phone-screen sketch of the problem area as 3 to 6 rows, top to bottom; use kind "missing" for what
 is absent. Each solution's "after" is the same screen with its change, changed rows marked "new". Main buttons use "button".
@@ -826,6 +829,29 @@ def chart_data(folder):
     return {"performance": best[1] if best else None, "kpis": list(kpis.values())}
 
 
+def count_mentions(folder, problems):
+    """How many comment, review or ticket rows use a problem's words. Counted from the CSV files, never estimated."""
+    patterns = []
+    for p in problems:
+        words = [re.escape(w.strip()) for w in p.get("match") or [] if len(w.strip()) >= 3]
+        patterns.append(re.compile(r"(?<!\w)(?:%s)(?!\w)" % "|".join(words), re.I) if words else None)
+    counts = [0] * len(problems)
+    for path in glob.glob(os.path.join(glob.escape(folder), "files", "*.csv")):
+        try:
+            with open(path, newline="", encoding="utf-8-sig", errors="replace") as f:
+                rows = csv.DictReader(f)
+                cols = [c for c in rows.fieldnames or [] if re.search("text|comment|review|message|feedback|body|transcript|subject", c, re.I)]
+                for r in rows if cols else []:
+                    said = " \n ".join(v for v in (r.get(c) for c in cols) if v and " " in v.strip())  # words, not ids or scores
+                    for i, pattern in enumerate(patterns):
+                        if said and pattern and pattern.search(said):
+                            counts[i] += 1
+        except (OSError, csv.Error):
+            continue
+    for p, n in zip(problems, counts):
+        p["mentions"] = n
+
+
 def analyse(job_id, folder, context, cid):
     job = jobs[job_id]
     try:
@@ -845,6 +871,7 @@ def analyse(job_id, folder, context, cid):
         if out.get("is_error") or not result:
             raise RuntimeError(str(out.get("result") or "Claude could not finish the analysis.")[:300])
         result.update(chart_data(folder))
+        count_mentions(folder, result.get("problems") or [])
         with db_lock:
             db = load_db()
             db["companies"][cid]["ws"].update(findings=result, chosen={}, picks={}, notes={}, tasks=[], updated=int(time.time() * 1000),
