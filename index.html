@@ -687,7 +687,7 @@ const SERIES={'1W':[45,44,45,46,45,46,46],'1M':[41,42,41,43,43,44,43,45,44,46,46
 
 // ---------- screens ----------
 
-const NAV=[['home','Home','🏠','#2f6bff'],['problems','Problems','🧩','#8b5cf6'],['analytics','Analytics','📊','#155dfc'],['studio','Studio','🎨','#ec4899'],['workspace','Workspace','🗂️','#155dfc'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4'],['settings','Settings','⚙️','#6a7282']];
+const NAV=[['home','Home','🏠','#2f6bff'],['problems','Problems','🧩','#8b5cf6'],['studio','Studio','🎨','#ec4899'],['workspace','Workspace','🗂️','#155dfc'],['analytics','Analytics','📊','#155dfc'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4'],['settings','Settings','⚙️','#6a7282']];
 const started=p=>S.tasks.some(t=>t.pid===p.id&&t.status!=='todo');
 const openProblems=()=>PROBLEMS.filter(p=>!started(p));
 // Home and Settings open and close to show the pages under them
@@ -698,7 +698,7 @@ function navList(on,count){
   const item=(n,sub)=>{const menu=n[0]==='settings'?menuOpen():n[0]==='home'&&under?homeOpen():null;
     const num=count[n[0]]||(n[0]==='home'&&menu===false?count.problems:0);  // a closed Home still shows the number
     return `<button class="nav ${sub?'sub ':''}${on===n[0]?'on':''}" data-act="${menu===null?'nav':n[0]+'Menu'}" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''} ${menu===null?'':`aria-expanded="${menu}"`}>${tile(n[2],n[3])}${n[1]}${menu===null?'':chevron(menu)}${num?`<span class="n">${num}</span>`:''}</button>`};
-  return NAV.filter(n=>can(n[0])&&n[0]!=='tasks'&&!(under&&n[0]==='problems')).map(n=>item(n)
+  return NAV.filter(n=>can(n[0])&&n[0]!=='tasks'&&n[0]!=='results'&&!(under&&n[0]==='problems')).map(n=>item(n)
     +(n[0]==='home'&&under&&homeOpen()?item(NAV.find(x=>x[0]==='problems'),true):'')+(n[0]==='settings'?subNav():'')).join('');
 }
 const shell=(on,body)=>{
