@@ -371,7 +371,7 @@ form.modal{max-height:90vh;overflow:auto}
 .todo-go b{line-height:22px;font-size:15px}.todo-go>.top-num,.todo>.grip{align-self:flex-start}.todo-go>.top-num{margin-top:-6px}.todo>.grip{margin-top:18px}
 .todo-go>.grow{display:flex;flex-direction:column;gap:3px;min-width:0}.todo-go .soft{font-size:13px}
 .goal-bar{height:8px;border-radius:99px;background:#eef0f3;overflow:hidden}.goal-bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
-.north-goal{display:flex;flex-direction:column;gap:6px;margin-top:10px}.behind-h{margin:0;font-size:14px}.behind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.behind>div{display:flex;flex-direction:column;gap:6px}.behind b{font:600 22px "Bricolage Grotesque",sans-serif}.behind .gap{font-weight:600;color:#b42318}.behind-foot{border-top:1px solid var(--line);padding-top:14px}
+.north-goal{display:flex;flex-direction:column;gap:6px;margin-top:10px}.behind-h{margin:0;font-size:14px}.behind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.behind>div{display:flex;flex-direction:column;gap:6px}.behind b{font:600 22px "Bricolage Grotesque",sans-serif}.behind .gap{font-weight:600;color:#b42318}
 @media(max-width:700px){.behind{grid-template-columns:minmax(0,1fr)}}
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.team-box{display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);border-radius:14px;padding:16px}.team-box h3{margin:0;font-size:15px}.team-box>div{display:flex;flex-direction:column;gap:5px}.team-box>div>.row{gap:10px;align-items:baseline;flex-wrap:nowrap}.team-box .gap{font-weight:600;color:#b42318}.team-all{margin-top:auto;align-self:flex-start}
 .sent-note{display:flex;align-items:center;gap:12px;background:#eff4ff;color:#1447e6;font-weight:600;border-radius:14px;padding:14px 16px}.sent-tick{flex:none;width:22px;height:22px;border-radius:50%;background:#155dfc;color:#fff;display:grid;place-items:center;font-size:12px}.sent-note button{flex:none;border:0;background:none;color:inherit;cursor:pointer;width:32px;height:32px;border-radius:8px;font-size:14px}.sent-note button:hover{background:#dbe7ff}
@@ -875,12 +875,11 @@ function teamCards(){
       ${rows.slice(0,3).map(r=>r.html).join('')||'<span class="small soft">No KPIs yet</span>'}
       ${can('analytics')?`<button type="button" class="link team-all" data-act="nav" data-arg="analytics/${i}" aria-label="See everything for ${esc(t.name)}">See all →</button>`:''}</section>`}).join('')}</div>`:'';
 }
-// the teams, or failing that the three furthest from their goals, and a way to the rest
+// the teams, or failing that the three furthest from their goals
 function behind(list,flagged,total,year){
   const worst=list.filter(k=>k.goal&&isFinite(k.now)&&!goalState(k).met).sort((a,b)=>goalState(b).far-goalState(a).far).slice(0,3);
   const teams=teamCards();
-  return (teams?teams:worst.length?`<div class="col"><h3 class="behind-h">Furthest from goal <span class="small soft">${year}</span></h3><div class="behind">${worst.map(k=>`<div><span class="small mid">${esc(k.name)}</span><span><b>${amount(k.unit,k.now)}</b> <span class="small soft">goal ${amount(k.unit,k.goal)}</span></span>${goalBar(k)}<span class="small gap">${gapWords(k)}</span></div>`).join('')}</div></div>${isAdmin()&&real()?`<p class="small mid">To see these by team, add KPIs to each team. ${btn('Add team KPIs','nav','settings/goals','alt sm')}</p>`:''}`:'')+
-    (total?`<div class="row between wrap behind-foot">${pill(flagged+' of '+total+' KPIs need attention','#e5484d')}${can('analytics')?'<button type="button" class="link" data-act="nav" data-arg="analytics">See all →</button>':''}</div>`:'');
+  return (teams?teams:worst.length?`<div class="col"><h3 class="behind-h">Furthest from goal <span class="small soft">${year}</span></h3><div class="behind">${worst.map(k=>`<div><span class="small mid">${esc(k.name)}</span><span><b>${amount(k.unit,k.now)}</b> <span class="small soft">goal ${amount(k.unit,k.goal)}</span></span>${goalBar(k)}<span class="small gap">${gapWords(k)}</span></div>`).join('')}</div></div>${isAdmin()&&real()?`<p class="small mid">To see these by team, add KPIs to each team. ${btn('Add team KPIs','nav','settings/goals','alt sm')}</p>`:''}`:'');
 }
 function perf(home){
   const kind=S.period||'year', list=periods(kind), at=list[S.pick]?S.pick:list.length-1, cur=list[at], prev=list[at-1];
