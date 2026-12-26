@@ -698,7 +698,7 @@ function navList(on,count){
   const item=(n,sub)=>{const menu=n[0]==='settings'?menuOpen():n[0]==='home'&&under?homeOpen():null;
     const num=count[n[0]]||(n[0]==='home'&&menu===false?count.problems:0);  // a closed Home still shows the number
     return `<button class="nav ${sub?'sub ':''}${on===n[0]?'on':''}" data-act="${menu===null?'nav':n[0]+'Menu'}" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''} ${menu===null?'':`aria-expanded="${menu}"`}>${tile(n[2],n[3])}${n[1]}${menu===null?'':chevron(menu)}${num?`<span class="n">${num}</span>`:''}</button>`};
-  return NAV.filter(n=>can(n[0])&&!(under&&n[0]==='problems')).map(n=>item(n)
+  return NAV.filter(n=>can(n[0])&&n[0]!=='tasks'&&!(under&&n[0]==='problems')).map(n=>item(n)
     +(n[0]==='home'&&under&&homeOpen()?item(NAV.find(x=>x[0]==='problems'),true):'')+(n[0]==='settings'?subNav():'')).join('');
 }
 const shell=(on,body)=>{
@@ -715,8 +715,15 @@ let depth=history.state?.d||0;
 const parentOf=()=>{const [page,sub,x]=location.hash.replace(/^#\/?/,'').split('/');
   if(page==='settings') return x?(sub==='goals'?'settings/goals':sub==='roles'?'settings/roles':sub==='team'?'settings/people/teams':'settings/people'):['person','add','team'].includes(sub)?'settings/people':'home';
   return page==='workspace'&&sub?'workspace':page==='analytics'&&sub?'analytics':page==='problem'?'problems':!page||page==='home'?'':'home'};
-// Home is the starting point, so it has no Back button
-const backBar=()=>!/^#?\/?(home)?$/.test(location.hash)&&(depth>0||parentOf())?'<div><button class="back" data-act="back">← Back</button></div>':'';
+// Home is the starting point, so it has no Back button. Some pages say where Back goes
+const backTo=()=>{const [page,sub]=location.hash.replace(/^#\/?/,'').split('/');
+  if(page==='problems'&&can('home')) return ['Home','home'];
+  if(page==='studio'&&can('problems')) return ['Problems','problems'];
+  if(page==='workspace'&&can('studio')) return ['Studio',sub&&PROBLEMS.some(p=>p.id===sub)?'studio/'+sub:'studio'];
+};
+const backBar=()=>{if(/^#?\/?(home)?$/.test(location.hash)) return '';
+  const to=backTo(); if(to) return `<div><button class="back" data-act="nav" data-arg="${esc(to[1])}">← Back to ${to[0]}</button></div>`;
+  return depth>0||parentOf()?'<div><button class="back" data-act="back">← Back</button></div>':''};
 const head=(t,sub,right='')=>`<header><div class="grow"><h1>${t}</h1><p class="soft">${sub}</p></div>${right}</header>`;
 // ----- company logo: the one an admin uploaded, else the icon on the company's own website -----
 const FREE_MAIL=/^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|aol|proton|protonmail)\.|\.(example|test|local)$/;
