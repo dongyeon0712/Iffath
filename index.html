@@ -377,6 +377,8 @@ form.modal{max-height:90vh;overflow:auto}
 .ns-card{display:flex;flex-wrap:wrap;gap:24px;align-items:center}.ns-card>.grow{flex:1 1 240px}.ns-card h2{margin:8px 0 4px}.ns-cell{display:flex;flex-direction:column;gap:3px}.ns-name{font-size:15px}
 .goal-add{display:flex;flex-direction:column;gap:12px;background:#eff6ff}.goal-zone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 16px;border:2px dashed #93b4f5;border-radius:14px;background:#fff}.goal-add.over .goal-zone{border-color:var(--blue);background:#dbeafe}
 .goal-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.goal-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;margin:0;font:inherit;color:inherit}button.goal-card{cursor:pointer}button.goal-card:hover{border-color:var(--blue)}.goal-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.goal-head h3{margin:0;font-size:15px}.goal-row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:8px;font-size:13px}.goal-row b{text-align:right}
+.team-roles td{vertical-align:middle}.team-roles td:last-child,.team-roles th:last-child{width:56px;text-align:right}.trash{border:0;background:none;cursor:pointer;width:36px;height:36px;border-radius:8px;color:#6a7282;display:inline-grid;place-items:center}.trash:hover{background:#fef2f2;color:#b42318}.trash svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -1372,8 +1374,17 @@ V.results=()=>{
 };
 
 // ---------- settings ----------
-const ROLES={Admin:'Full access to everything','Product manager':'Problems, designs and numbers',Designer:'Problems and designs','Engineer':'Problems and tasks','Data analyst':'Numbers and data sources',Marketer:'Customer feedback and numbers',Viewer:'Can look, cannot change'};
+const ROLES={Admin:'Full access to everything','Product manager':'Problems, designs and numbers',Designer:'Problems and designs','Engineer':'Problems and tasks','Data analyst':'Numbers and data sources',Marketer:'Customer feedback and numbers','Experiment owner':'Runs tests and reads the results',Viewer:'Can look, cannot change'};
 const roleList=()=>({...ROLES,...S.customRoles});
+// each team starts with these roles, and an admin adds or deletes them
+const teamRoles=t=>(t?.roles||(isMarketing(t)?['Marketer','Designer','Data analyst']:['Product manager','Designer','Engineer','Data analyst','Experiment owner'])).filter(r=>roleList()[r]);
+let teamTabOn='';
+const roleCount=(i,r)=>S.people.filter(p=>p.team===i&&p.role===r).length;
+function teamRoleList(t,i){
+  const list=teamRoles(t), edit=isAdmin();
+  return `<div class="row between wrap"><b>${list.length} ${list.length===1?'role':'roles'} in this team</b>${edit?btn('+ Create role','teamRoleNew',i,'alt'):''}</div>
+    <div class="card" style="overflow-x:auto"><table class="team-roles"><tr><th>Role</th><th>People with this role</th>${edit?'<th><span class="sr">Delete</span></th>':''}</tr>${list.map(r=>`<tr><td><b>${esc(r)}</b></td><td class="mid">${roleCount(i,r)} ${roleCount(i,r)===1?'person':'people'}</td>${edit?`<td><button type="button" class="trash" data-act="teamRoleDel" data-arg="${i}|${esc(r)}" aria-label="Delete ${esc(r)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></td>`:''}</tr>`).join('')}</table></div>`;
+}
 const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','The list of problems and their details'],['analytics','Analytics','The KPIs each team set up, with their data'],['studio','Studio','Fixes and designs'],['workspace','Workspace','Review and approve designs'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams and goals','Seats, goals and team context'],['roles','Roles and access','Roles and who can do what']];
 const FEATURE_GROUPS=[['Home',[['sales','See sales numbers',1],['comments','See customer comments']]],['Problems',[['resolve','Mark a problem as resolved'],['assign','Assign a problem to a teammate'],['impact','See the sales impact in dollars',1]]],['Studio',[['design','Create fixes and designs'],['export','Export designs'],['publish','Publish changes']]],['Data',[['connect','Connect data sources'],['docs','Upload documents']]],['Admin',[['invite','Invite people'],['seats','Change seats'],['edit','Edit roles']]]];
 const FEATURES=FEATURE_GROUPS.flatMap(g=>g[1]);
@@ -1449,11 +1460,13 @@ function teamsView(){
 function teamView(i){
   const t=S.teams[i]; if(!t) return teamsView();
   const set=S.teams.reduce((n,x)=>n+x.seats,0);
+  teamTabOn=location.hash.split('/')[4]==='roles'||location.hash.split('/')[3]==='roles';
+  const tab=teamTabOn?'Roles '+teamRoles(t).length:'Members '+S.people.filter(p=>p.team===i).length;
   return crumbs(['People','settings/people'],['Teams','settings/people/teams'],[t.name])+head(esc(t.name),used(i)+' of '+t.seats+' seats used',(canRename(i)?btn('Rename team','askRename',i,'alt')+' ':'')+(can('people')?btn('Add people','addPerson',i):''))+
-    tabBar('Members',[['Members','settings/team/'+i]])+
+    tabBar(tab,[['Members '+S.people.filter(p=>p.team===i).length,'settings/team/'+i],['Roles '+teamRoles(t).length,'settings/team/'+i+'/roles']].map((x,n)=>n===(teamTabOn?1:0)?[tab,x[1]]:x))+(teamTabOn?teamRoleList(t,i):
     `<div class="card row between wrap"><div><h2>Seats for this team</h2><p class="small soft">${used(i)} are used. ${t.seats-used(i)} are free.</p></div><span class="stepper"><button data-act="seats" data-arg="${i}|-1" aria-label="Fewer seats" ${t.seats<=Math.max(1,used(i))?'disabled':''}>−</button><b>${t.seats}</b><button data-act="seats" data-arg="${i}|1" aria-label="More seats" ${set>=OB_SEATS?'disabled':''}>+</button></span></div>`+
     peopleTable(S.people.map((p,n)=>[p,n]).filter(r=>r[0].team===i),false)+
-    (isAdmin()&&S.teams.length>1?`<div class="card row between wrap"><div><h2>Delete this team</h2><p class="small soft">Its goals and context are removed. Its people move to another team.</p></div>${btn('Delete team','askDeleteTeam',i,'alt')}</div>`:'');
+    (isAdmin()&&S.teams.length>1?`<div class="card row between wrap"><div><h2>Delete this team</h2><p class="small soft">Its goals and context are removed. Its people move to another team.</p></div>${btn('Delete team','askDeleteTeam',i,'alt')}</div>`:''));
 }
 
 // ----- one person -----
@@ -1478,7 +1491,9 @@ const canRename=i=>isAdmin()||(myRole()!=='Viewer'&&myTeam()===i);
 const seatsFree=i=>S.teams[i].seats-used(i)+(shared()?Math.max(0,OB_SEATS-S.teams.reduce((n,t)=>n+t.seats,0)):0);
 const newWiz=team=>({step:0,name:'',email:'',title:'',team:team||0,role:'Viewer',pages:{},flags:{},bulk:false,emails:''});
 function wizard(){
-  const w=S.wiz=S.wiz||newWiz(), a=access(w.role), pages={...a.pages,...w.pages}, flags={sales:a.features.sales,invite:a.features.invite,...w.flags};
+  const w=S.wiz=S.wiz||newWiz(), offered=['Admin',...teamRoles(S.teams[w.team])];
+  if(!offered.includes(w.role)){w.role=offered[1]||'Admin';w.pages={};w.flags={}}
+  const a=access(w.role), pages={...a.pages,...w.pages}, flags={sales:a.features.sales,invite:a.features.invite,...w.flags};
   const nav=next=>`<div class="row between">${btn(w.step?'Back':'Cancel','wizBack','','alt').replace('class=','type="button" class=')}<button class="btn">${next}</button></div>`;
   const custom=PAGES.filter(p=>pages[p[0]]!==a.pages[p[0]]);
   const body=[
@@ -1486,7 +1501,7 @@ function wizard(){
     <button type="button" class="link" data-act="wizBulk">${w.bulk?'Add one person instead':'Adding many people? Paste a list of emails.'}</button>`,
    `<h2>Which team?</h2>${S.teams.map((t,i)=>{const left=seatsFree(i);return `<label class="choice ${w.team===i?'on':''}"><input type="radio" name="team" value="${i}" ${w.team===i?'checked':''} ${left<1?'disabled':''} data-set="wizTeam"><span class="grow">${esc(t.name)}</span><span class="small soft">${left} seats left</span></label>`}).join('')}
     <button type="button" class="link" data-act="addTeam">+ Add a new team</button>`,
-   `<h2>Pick a role</h2><div class="three">${Object.entries(roleList()).map(([r,d])=>`<button type="button" class="pick ${w.role===r?'on':''}" aria-pressed="${w.role===r}" data-act="wizRole" data-arg="${esc(r)}"><b>${esc(r)}</b><br><span class="small soft">${esc(d)}</span></button>`).join('')}</div>`,
+   `<h2>Pick a role</h2><p class="small soft">Roles in ${esc(S.teams[w.team].name)}. Admin can be given in any team.</p><div class="three">${offered.map(r=>[r,roleList()[r]]).map(([r,d])=>`<button type="button" class="pick ${w.role===r?'on':''}" aria-pressed="${w.role===r}" data-act="wizRole" data-arg="${esc(r)}"><b>${esc(r)}</b><br><span class="small soft">${esc(d)}</span></button>`).join('')}</div>`,
    `<h2>Fine-tune access</h2><p class="small soft">Starts from the ${esc(w.role)} role. Change only what you need.</p>${PAGES.map(p=>`<div class="line"><span class="grow">${p[1]}</span>${pages[p[0]]!==a.pages[p[0]]?pill('Custom','brand'):''}${levels(pages[p[0]],`data-set="wizPage" data-page="${p[0]}" aria-label="${p[1]}"`,w.role==='Admin')}</div>`).join('')}
     ${[['sales','See sales numbers'],['invite','Invite people']].map(f=>`<div class="line"><span class="grow">${f[1]}</span><button type="button" class="sw" role="switch" aria-checked="${flags[f[0]]}" aria-label="${f[1]}" data-act="wizFlag" data-arg="${f[0]}" ${w.role==='Admin'?'disabled':''}></button></div>`).join('')}`,
    `<h2>Review and send</h2><dl class="kv"><dt>Person</dt><dd>${w.bulk?esc(w.emails):esc(w.name)+', '+esc(w.email)}</dd><dt>Team</dt><dd>${esc(S.teams[w.team].name)}</dd><dt>Role</dt><dd>${esc(w.role)}</dd><dt>Access</dt><dd>${custom.length?'Same as the role, plus: '+custom.map(p=>p[1]+' '+LEVELS[pages[p[0]]].toLowerCase()).join(', '):'Same as the role'}</dd><dt>Seat</dt><dd>Uses a seat from ${esc(S.teams[w.team].name)}. ${seatsFree(w.team)} left before this.</dd></dl>`][w.step];
@@ -2643,7 +2658,7 @@ Object.assign(ACT,{
   wizFlag:f=>{const w=S.wiz;w.flags[f]=!(w.flags[f]??access(w.role).features[f]);render()},
   rmPerson:i=>{if(confirm('Remove '+S.people[i].name+'?')){S.people.splice(+i,1);go('settings/people')}},
   resetPerson:i=>{delete S.personAccess[personKey(S.people[i])];render()},
-  changeRole:i=>pop(popForm('role','Change role or team',`<input type="hidden" name="id" value="${i}">${pickOne('Role','role',Object.keys(roleList()).map(r=>[r,r]),S.people[i].role)}${pickOne('Team','team',S.teams.map((t,n)=>[String(n),t.name]),String(S.people[i].team))}`)),
+  changeRole:i=>pop(popForm('role','Change role or team',`<input type="hidden" name="id" value="${i}">${pickOne('Role','role',[...new Set(['Admin',...S.teams.flatMap(teamRoles),S.people[i].role])].map(r=>[r,r]),S.people[i].role)}${pickOne('Team','team',S.teams.map((t,n)=>[String(n),t.name]),String(S.people[i].team))}`)),
   logoRemove:()=>setLogo(''),
   askName:()=>pop(popForm('myname','Your name',field('Name','name',myself().name))),
   askRename:a=>pop(popForm('renameteam','Rename team',`<input type="hidden" name="team" value="${+a}">${field('Team name','name',S.teams[+a].name)}`)),
@@ -2661,6 +2676,12 @@ Object.assign(ACT,{
   template:n=>{const a=document.createElement('a'),md=TEMPLATES[n].startsWith('#');a.href=URL.createObjectURL(new Blob([TEMPLATES[n]],{type:md?'text/markdown':'text/csv'}));a.download=n.replace(/[^\w ]/g,'').trim()+(md?'.md':'.csv');a.click();URL.revokeObjectURL(a.href)},
   createRole:()=>pop(popForm('newrole','Create a role',`${field('Role name','name','')}${pickOne('Start from','from',Object.keys(roleList()).filter(r=>r!=='Admin').map(r=>[r,r]),'Viewer')}`,'Create')),
   roleTab:t=>{S.roleTab=t;render()},
+  teamRoleNew:i=>pop(popForm('teamrole','Create a role',`<input type="hidden" name="team" value="${+i}">${field('Role name','name','')}${pickOne('Same access as','from',Object.keys(roleList()).filter(r=>r!=='Admin').map(r=>[r,r]),'Viewer')}`,'Create')),
+  teamRoleDel:a=>{const [i,r]=a.split('|'), t=S.teams[+i], n=roleCount(+i,r);
+    if(!isAdmin()||!t) return;
+    if(n) return toast('Give '+(n===1?'the person':'the '+n+' people')+' with this role another one first');
+    if(teamRoles(t).length<2) return toast('A team needs at least one role');
+    t.roles=teamRoles(t).filter(x=>x!==r);render();toast(r+' deleted from this team')},
   scope:a=>{const [r,v]=a.split('|');S.access[r]={...S.access[r],scope:v};render()},
   toggle:a=>{const [r,f]=a.split('|'),v=!access(r).features[f],o=S.access[r]=S.access[r]||{};o.features={...o.features,[f]:v};render()},
   saveRole:()=>{save();toast('Role saved');go('settings/roles')},
@@ -2719,6 +2740,14 @@ const SETFORMS={
     else if(d.tab==='link'){const url=d.url.trim();if(!/^https?:\/\/\S+\.\S+/i.test(url))return toast('Enter a link starting with https://');list.push({...base,name:d.name.trim()||url,url,kind:'Link'})}
     else{if(!d.name.trim()||!d.text.trim())return toast('Enter a title and a note');list.push({...base,name:d.name.trim(),text:d.text.trim(),kind:'Note'})}
     modal=null;render()},
+  teamrole:d=>{const t=S.teams[+d.team], typed=d.name.trim();
+    if(!isAdmin()||!t) return;
+    if(!/^[\w][\w ,&-]{1,30}$/.test(typed)) return toast('Enter a name of 2 to 30 letters');
+    const name=Object.keys(roleList()).find(r=>r.toLowerCase()===typed.toLowerCase())||typed;
+    if(name==='Admin') return toast('Admin can already be given in any team');
+    if(teamRoles(t).includes(name)) return toast('This team already has that role');
+    if(!roleList()[name]){S.customRoles={...S.customRoles,[name]:'Custom role'};const a=access(d.from);S.access[name]={pages:{...a.pages},features:{...a.features},scope:a.scope}}
+    t.roles=[...teamRoles(t),name];modal=null;render()},
   newrole:d=>{const n=d.name.trim();if(!/^[\w][\w ,&-]{1,30}$/.test(n))return toast('Enter a name of 2 to 30 letters');if(roleList()[n])return toast('That role already exists');
     S.customRoles={...S.customRoles,[n]:'Custom role'};const a=access(d.from);S.access[n]={pages:{...a.pages},features:{...a.features},scope:a.scope};modal=null;go('settings/roles/'+encodeURIComponent(n))},
 };
@@ -2803,7 +2832,7 @@ function forget(){SESSION=null;VER=null;SYNCED=null;FILES=[];filesFor=null;JOB=n
 // copy the shared workspace from the server into this browser
 // goals, teams and roles: kept on the server so the whole company sees the same
 let SYNCED=null, SBASE=0, pushing=false;
-const settingsNow=()=>{seedGoals();return JSON.stringify({north:S.north||null,teams:S.teams.map(t=>({name:t.name,seats:t.seats,about:t.about||'',docs:t.docs||[],goals:t.goals||{},kpis:t.kpis||[],board:t.board,context:t.context||[]})),access:S.access||{},customRoles:S.customRoles||{},personAccess:S.personAccess||{}})};
+const settingsNow=()=>{seedGoals();return JSON.stringify({north:S.north||null,teams:S.teams.map(t=>({name:t.name,seats:t.seats,about:t.about||'',docs:t.docs||[],goals:t.goals||{},kpis:t.kpis||[],roles:t.roles,board:t.board,context:t.context||[]})),access:S.access||{},customRoles:S.customRoles||{},personAccess:S.personAccess||{}})};
 const unsaved=()=>SESSION?.user.role==='Admin'&&SYNCED!==null&&settingsNow()!==SYNCED;
 function loadSettings(v){
   SESSION.user=v.user;
