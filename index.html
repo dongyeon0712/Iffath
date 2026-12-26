@@ -748,7 +748,7 @@ const SEEN={data:'Analytics data',comment:'Customer feedback',recording:'Session
 const times=n=>n.toLocaleString('en-US')+(n===1?' time':' times');
 const topCard=(p,i)=>{const n=+p.mentions||0, r=+p.struggles||0, count=n?'Mentioned '+times(n):r?'Trouble seen '+times(r)+' in recordings':'';
   return `<button type="button" class="top-card" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
-  <span class="grow"><b>${p.t}</b><span class="soft">${esc(String(p.why||p.impact||p.sum||''))}</span><span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
+  <span class="grow"><b>${p.t}</b><span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
   ${count?`<span class="top-tag ${p.sev==='High'?'high':''}">${count}</span>`:''}<span class="top-go" aria-hidden="true">›</span></button>`};
 const probRow=(p,i)=>`<button class="prow" data-act="nav" data-arg="problem/${p.id}"><span class="num">${i+1}</span>
   <span><h3 style="font-size:15px">${p.t}</h3><span class="small soft clamp1">${sentence(p.sum)}</span><span class="small clamp1"><span class="soft">Proposed:</span> ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</span></span>
@@ -833,6 +833,7 @@ function placeCard(from,to){
   list.splice(list.indexOf(from),1); list.splice(at,0,from); S.layout=list; render();
 }
 V.home=()=>{
+  countMentions();
   if(!S.analyzed) return homeHead('Three steps to your first problems.')+needData();
   // a KPI needs attention if a top problem hits it, or it is 15% or more from its target
 const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
@@ -2118,7 +2119,7 @@ function useData(){
   (S.findings?.problems||[]).slice(0,3).forEach((p,n)=>{
     const id='p'+(n+1), sols=p.solutions.filter(x=>x.title).slice(0,3), first=sols[0];
     if(!first) return;
-    PROBLEMS.push({id,why:p.why,mentions:p.mentions,struggles:p.struggle_count,seen:p.seen?.length?[...new Set(p.seen)]:[...new Set(p.evidence.map(e=>SEEN[e.type]).filter(Boolean))],t:p.title,e:'🧩',c:'#2a2925',sev:p.severity,kpi:p.kpi,now:p.now,goal:p.goal,impact:p.impact,users:'',sum:p.summary,
+    PROBLEMS.push({id,mentions:p.mentions,struggles:p.struggle_count,seen:p.seen?.length?[...new Set(p.seen)]:[...new Set(p.evidence.map(e=>SEEN[e.type]).filter(Boolean))],t:p.title,e:'🧩',c:'#2a2925',sev:p.severity,kpi:p.kpi,now:p.now,goal:p.goal,impact:p.impact,users:'',sum:p.summary,
       funnel:p.funnel.map(f=>[f.step,Math.max(0,Math.min(100,Math.round(f.percent*10)/10))]),
       evidence:p.evidence.map(e=>[icon[e.type]||'🔍',e.source,e.text,'']),causes:p.causes,
       sols:sols.map(x=>({t:x.title,lift:x.expected||'—',eff:x.effort,conf:x.confidence,pro:x.upside,con:x.tradeoff,who:x.owner}))});
@@ -2197,6 +2198,17 @@ async function analyseReal(){
     toast(PROBLEMS.length?'Found '+PROBLEMS.length+' problem'+(PROBLEMS.length>1?'s':''):'Nothing clear enough in these files yet');
     go('home');
   }catch(e){JOB={error:e.message};render()}
+}
+// an analysis made before mentions were counted: count them from the files still in this browser, once
+let counted=null;
+async function countMentions(){
+  const list=S.findings?.problems||[], files=FILES.filter(f=>/\.csv$/i.test(f.name));
+  if(!shared()||S.role!=='admin'||counted===S.updated||!files.length||!list.some(p=>p.mentions===undefined)) return;
+  counted=S.updated;
+  try{
+    const data=[];for(const f of files) data.push({name:f.name,data:await b64(f)});
+    const v=await call('/api/count',{files:data});VER=null;apply(v,true);
+  }catch(e){toast('Mentions could not be counted: '+e.message)}
 }
 const jobBox=()=>JOB?.running?`<p class="mid" role="status">${esc(JOB.note)}</p>`:JOB?.error?`<p class="joberr" role="alert">${esc(JOB.error)}</p>`:'';
 // real Google Analytics connection (read-only), kept by the server
