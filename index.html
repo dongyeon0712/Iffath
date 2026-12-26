@@ -362,6 +362,7 @@ form.modal{max-height:90vh;overflow:auto}
 .top-card .top-from{font-size:12px;color:#4b5563;font-weight:600}
 .top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
 .top-card .top-eyebrow{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4b5563}.top-card .top-eyebrow.high{color:var(--blue)}
+.top-card .top-kpi{align-self:flex-start;background:#f3f4f6;color:#374151;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
 .top-go{flex:none;background:none;border:0;padding:4px;font:inherit;font-weight:700;color:var(--soft);cursor:pointer}
 @media(max-width:600px){.top-card{gap:6px}.top-open{gap:10px}}
 .todo{display:flex;align-items:center;gap:12px;border-radius:12px}.todo.moving{background:#eff6ff}
@@ -778,12 +779,13 @@ const homeHead=(sub,right='')=>`<header class="home-head">${logoMark('big')}<div
 const shortName=v=>String(v||'').split(/[;(]/)[0].trim();
 const figure=v=>(String(v||'').match(/[$€£]?\d[\d,.]*(?:\s?(?:%|sec\b|min\b|pts?\b|days?\b))?/)||[shortName(v)])[0];
 const sentence=v=>String(v||'').split(/(?<=[.!?])\s|;/)[0];
-// Home: where each problem was seen, and how often. A rating word alone says little, so only counts are shown
+// Home: the KPI each problem holds back, and where it was seen. Without a KPI, how often it came up
 const SEEN={data:'Analytics data',comment:'Customer feedback',recording:'Session recordings',check:'Website'};
 const times=n=>n.toLocaleString('en-US')+(n===1?' time':' times');
 const topCard=(p,i)=>{const n=+p.mentions||0, r=+p.struggles||0, count=n?'Mentioned '+times(n):r?'Trouble seen '+times(r)+' in recordings':'';
+  const hit=p.kpi?shortName(p.kpi)+(p.now?' '+figure(p.now):'')+(p.goal?' → goal '+figure(p.goal):''):'';
   return `<div class="top-card"><button type="button" class="top-open" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
-  <span class="grow">${count?`<span class="top-eyebrow ${p.sev==='High'?'high':''}">${count}</span>`:''}<b>${p.t}</b><span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
+  <span class="grow">${hit?`<span class="top-kpi">${esc(hit)}</span>`:count?`<span class="top-eyebrow ${p.sev==='High'?'high':''}">${count}</span>`:''}<b>${p.t}</b><span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
   </button>
   <span class="top-more"><button type="button" class="top-x" data-act="topMore" data-arg="${p.id}" aria-expanded="${topMenu===p.id}" aria-label="More options: ${esc(p.t)}">⋯</button>${topMenu===p.id?`<span class="top-menu"><button type="button" data-act="topDismiss" data-arg="${p.id}">Hide from my Home</button></span>`:''}</span><button type="button" class="top-go" data-act="nav" data-arg="problem/${p.id}" tabindex="-1" aria-hidden="true">›</button></div>`};
 let topMenu=null;  // the problem whose ⋯ menu is open
@@ -2423,7 +2425,7 @@ async function countMentions(again){
 }
 // shown under Top problems while their mention counts are missing
 function mentionState(){
-  if(!shared()||S.role!=='admin'||!(S.findings?.problems||[]).some(p=>p.mentions===undefined)) return '';
+  if(!shared()||S.role!=='admin'||!(S.findings?.problems||[]).some(p=>!p.kpi&&p.mentions===undefined)) return '';
   if(counting) return '<p class="small mid" role="status">Counting how often each problem was mentioned…</p>';
   if(!csvFiles().length) return `<p class="small mid">To show how often each problem was mentioned, add your comment files in Data sources. ${btn('Add files','nav','connect','alt sm')}</p>`;
   return `<p class="small ${countError?'joberr':'mid'}" role="status">${countError?esc(countError):'Mentions are not counted yet.'} ${btn(countError?'Try again':'Count now','countNow','','alt sm')}</p>`;
