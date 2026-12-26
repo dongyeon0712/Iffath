@@ -373,6 +373,7 @@ form.modal{max-height:90vh;overflow:auto}
 .north-goal{display:flex;flex-direction:column;gap:6px;margin-top:10px}.behind-h{margin:0;font-size:14px}.behind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.behind>div{display:flex;flex-direction:column;gap:6px}.behind b{font:600 22px "Bricolage Grotesque",sans-serif}.behind .gap{font-weight:600;color:#b42318}.behind-foot{border-top:1px solid var(--line);padding-top:14px}
 @media(max-width:700px){.behind{grid-template-columns:minmax(0,1fr)}}
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.team-box{display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);border-radius:14px;padding:16px}.team-box h3{margin:0;font-size:15px}.team-box>div{display:flex;flex-direction:column;gap:5px}.team-box>div>.row{gap:10px;align-items:baseline;flex-wrap:nowrap}.team-box .gap{font-weight:600;color:#b42318}.team-all{margin-top:auto;align-self:flex-start}
+.sent-note{display:flex;align-items:center;gap:12px;background:#eff4ff;color:#1447e6;font-weight:600;border-radius:14px;padding:14px 16px}.sent-tick{flex:none;width:22px;height:22px;border-radius:50%;background:#155dfc;color:#fff;display:grid;place-items:center;font-size:12px}.sent-note button{flex:none;border:0;background:none;color:inherit;cursor:pointer;width:32px;height:32px;border-radius:8px;font-size:14px}.sent-note button:hover{background:#dbe7ff}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -1419,7 +1420,11 @@ const subNav=()=>{const on=settingsSection();return menuOpen()?SUBS.filter(s=>ca
 // ----- people -----
 const peopleTabs=on=>can('teams')?tabBar(on,[['Everyone','settings/people'],['Teams','settings/people/teams']]):'';
 const peopleTable=(rows,withTeam)=>`<div class="card" style="overflow-x:auto"><table class="rows"><tr><th>Name</th>${withTeam?'<th>Team</th>':''}<th>Role</th><th>Status</th><th></th></tr>${rows.map(([p,i])=>`<tr data-act="nav" data-arg="settings/person/${i}"><td><span class="row">${ava(p.name)}<button class="name">${esc(p.name)}</button></span></td>${withTeam?`<td>${esc(S.teams[p.team].name)}</td>`:''}<td>${esc(p.role)}</td><td>${pill(p.status,p.status==='Active'?'#10a85c':'wait')}</td><td class="soft">›</td></tr>`).join('')||'<tr><td colspan="5" class="mid">No one here yet.</td></tr>'}</table></div>`;
-const flash=()=>{const m=S.flash;delete S.flash;return m?`<div class="card note-ok" role="status">${esc(m)}</div>`:''};
+// stays on the People page until it is closed, and only for the person who sent the invite
+let sentNote=null;
+const sentBy=()=>SESSION?.user.email||S.mode;
+const sentNow=who=>sentNote={by:sentBy(),text:/ people$/.test(who)?'Invites sent to '+who+'. They show as Invited until they join.':'Invite sent to '+who+'. They show as Invited until they join.'};
+const flash=()=>sentNote?.by===sentBy()?`<div class="sent-note" role="status"><span class="sent-tick" aria-hidden="true">✓</span><span class="grow">${esc(sentNote.text)}</span><button type="button" data-act="sentClose" aria-label="Dismiss this message">✕</button></div>`:'';
 function peopleView(){
   const filter=S.peopleFilter||'All', rows=S.people.map((p,i)=>[p,i]);
   const taken=S.people.length, count=f=>rows.filter(r=>f==='All'||r[0].status===f).length;
@@ -1508,7 +1513,7 @@ function wizNext(d){
       if(permission) mailInvites(permission,who,emails); else showInvite(who,emails)});
     return;
   }
-  S.flash=(list.length===1?'Invite sent to '+list[0].name+'. They show as Invited until they join.':list.length+' invites sent.')+' (Simulated in this prototype.)';
+  sentNow(list.length===1?list[0].name:list.length+' people');sentNote.text+=' (Simulated in this prototype.)';
   go('settings/people');
 }
 
@@ -2506,6 +2511,7 @@ const ACT={
   signOut:()=>{S.out=true;S.bell=false;S.ob=obNew();location.hash='';render();window.scrollTo(0,0)},
   bell:()=>{S.bell=!S.bell;render()},
   back:()=>{S.bell=false;if(S.wiz?.step&&location.hash==='#/settings/add'){S.wiz.step--;return render()}if(depth>0)history.back();else go(parentOf()||'home')},
+  sentClose:()=>{sentNote=null;render()},
   solutions:a=>{ACT.nav(a);setTimeout(()=>root.querySelector('#solutions')?.scrollIntoView(),60)},
   nav:a=>{S.editHome=false;S.bell=false;S.tab='Overview';if(a!=='settings/add')S.wiz=null;go(a);window.scrollTo(0,0)}, range:a=>{S.range=a;render()}, filter:a=>{S.filter=a;render()},
   openConn:a=>{modal={type:'conn',id:a};render();root.querySelector('.modal input').focus()},
@@ -2882,7 +2888,7 @@ async function mailInvites(permission,who,emails){
   const left=emails.split(',');
   try{const token=await permission;
     while(left.length){await gmailSend(token,left[0]);left.shift()}
-    modal=null;render();toast('Invite emailed to '+who)
+    modal=null;sentNow(who);render();if(location.hash!=='#/settings/people')toast('Invite sent to '+who)
   }catch(e){showInvite(who,left.join(','),e instanceof TypeError?'Gmail could not be reached.':e.message)}
 }
 ACT.mailNow=emails=>{const n=emails.split(',');toast('Sending…');mailInvites(mailToken(),n.length===1?(S.people.find(p=>p.email===n[0])?.name||n[0]):n.length+' people',emails)};
