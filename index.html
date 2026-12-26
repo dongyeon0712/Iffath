@@ -357,7 +357,7 @@ form.modal{max-height:90vh;overflow:auto}
 .sr-done{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .top{display:flex;flex-direction:column}.top>.row:first-child{margin-bottom:6px}.top>p,.top>div:not(.row){margin-top:10px}.top-all{background:none;border:0;font-size:26px;line-height:1;color:var(--soft);cursor:pointer;padding:0 8px}
 .top-card{display:flex;align-items:center;gap:16px;width:100%;padding:16px 0;background:none;border:0;border-top:1px solid var(--line);font:inherit;color:inherit;text-align:left}.top>.top-why{margin:0}.top>.top-why+.top-card{border-top:0}
-.top>.top-card{margin-top:0}.top-acts{display:flex;gap:10px;flex:none}.top-btn{background:none;border:1.5px solid #d0d5dd;border-radius:99px;padding:9px 18px;font:inherit;font-size:13px;font-weight:600;color:#4b5563;cursor:pointer;white-space:nowrap}.top-btn:hover{background:#f9fafb}.top-btn.go{border-color:var(--blue);color:var(--blue)}.top-btn.go:hover{background:#eff6ff}
+.top>.top-card{margin-top:0}.top-acts{display:flex;align-items:center;gap:10px;flex:none}.top-x{width:36px;height:36px;border:0;border-radius:50%;background:none;color:#4b5563;font-size:15px;cursor:pointer}.top-x:hover{background:#f3f4f6}.top-btn{background:none;border:1.5px solid #d0d5dd;border-radius:99px;padding:9px 18px;font:inherit;font-size:13px;font-weight:600;color:#4b5563;cursor:pointer;white-space:nowrap}.top-btn.go{border-color:var(--blue);color:var(--blue)}.top-btn.go:hover{background:#eff6ff}
 .top-card>.grow{display:flex;flex-direction:column;gap:4px;min-width:0}.top-card b{font-size:15px}.top-card .soft{font-size:13px}
 .top-card .top-from{font-size:12px;color:#4b5563;font-weight:600}
 .top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
@@ -759,7 +759,7 @@ const times=n=>n.toLocaleString('en-US')+(n===1?' time':' times');
 const topCard=(p,i)=>{const n=+p.mentions||0, r=+p.struggles||0, count=n?'Mentioned '+times(n):r?'Trouble seen '+times(r)+' in recordings':'';
   return `<div class="top-card"><span class="top-num">${i+1}</span>
   <span class="grow"><b>${p.t}</b><span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
-  ${count?`<span class="top-tag ${p.sev==='High'?'high':''}">${count}</span>`:''}<span class="top-acts"><button type="button" class="top-btn" data-act="topDismiss" data-arg="${p.id}" aria-label="Dismiss: ${esc(p.t)}">Dismiss</button><button type="button" class="top-btn go" data-act="nav" data-arg="problem/${p.id}" aria-label="View solution: ${esc(p.t)}">View solution</button></span></div>`};
+  ${count?`<span class="top-tag ${p.sev==='High'?'high':''}">${count}</span>`:''}<span class="top-acts"><button type="button" class="top-btn go" data-act="nav" data-arg="problem/${p.id}" aria-label="View solution: ${esc(p.t)}">View solution</button><button type="button" class="top-x" data-act="topDismiss" data-arg="${p.id}" aria-label="Dismiss: ${esc(p.t)}" title="Dismiss">✕</button></span></div>`};
 // dismissed problems are left out of the card, and can always be brought back
 function topRows(){
   const gone=S.dismissed||[], shown=PROBLEMS.filter(p=>!gone.includes(p.t)), n=PROBLEMS.length-shown.length;
