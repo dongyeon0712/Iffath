@@ -389,6 +389,8 @@ form.modal{max-height:90vh;overflow:auto}
 .pcards{display:flex;flex-direction:column;gap:10px}.pcard{display:flex;align-items:center;gap:16px;width:100%;margin:0;text-align:left;font:inherit;color:inherit;cursor:pointer}.pcard:hover{border-color:var(--blue)}
 .pcard-main{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:1;min-width:0}.pcard-main>b{font-size:15px}.pcard-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:45%}.ptag{background:#f3f4f6;color:#4b5563;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;white-space:nowrap}.pcard-go{flex:none;font-weight:700;color:var(--soft)}
 @media(max-width:700px){.pcard{flex-wrap:wrap;gap:10px}.pcard-main{flex:1 1 calc(100% - 60px)}.pcard-tags{max-width:none;justify-content:flex-start;flex:1}}
+.setup{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:520px}.setup>.row{align-self:stretch}.setup h2{margin:0}.setup ul{list-style:none;margin:0;padding:0;align-self:stretch}
+.setup-step{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;padding:9px 0;text-align:left;font:inherit;color:inherit;cursor:pointer}.setup-step:hover span{color:var(--blue)}.setup-step i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #9ca3af;display:grid;place-items:center;font-style:normal;font-size:13px;color:#fff}.setup-step.done{color:var(--soft)}.setup-step.done i{background:var(--blue);border-color:var(--blue)}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -763,8 +765,28 @@ function contextSteps(){
     ['Upload business documents',!!(FILES.length||S.findings||S.teams.some(t=>t.context?.some(c=>c.kind!=='Link'&&c.kind!=='Note'))),'nav','connect'],
     ['Describe what each team does',S.teams.every(t=>t.about?.trim()),'askTeams','']];
 }
+// a brand new company sees what is left to set up, until its first analysis
+function setupCard(){
+  if(!real()||S.role!=='admin'||S.analyzed) return '';
+  const setup=S.setup||{}, chosen=OB_TOOLS.filter(t=>(setup.tools?.length?setup.tools:['ga','tableau']).includes(t[0]));
+  const has=re=>FILES.some(f=>re.test(f.name));
+  const context=contextSteps(), added=context.filter(x=>x[1]).length, next=context.find(x=>!x[1])||context[0];
+  const feedback=!!(Object.keys(S.social).length||has(/comment|review|feedback|instagram|youtube|ticket|survey/i));
+  const invited=S.people.length>1;
+  const steps=[
+    [S.website?'Website added':'Add your website',!!S.website,'nav','settings/people'],
+    [feedback?'Customer feedback connected':'Connect customer feedback',feedback,'nav','connect'],
+    ...chosen.map(([id,name])=>{const on=id==='ga'?gaReady():has(new RegExp(name.split(' ')[0],'i'));
+      return [on?name+' connected':setup.requested?.includes(id)?name+', waiting for approval':id==='ga'?'Connect '+name:'Add a '+name+' export',on,'nav','connect']}),
+    ['Add more context, '+added+' of '+context.length+' added',added===context.length,next[2],next[3]],
+    [invited?'Team members invited':'Invite team members',invited,'addPerson','']];
+  const done=steps.filter(x=>x[1]).length, todo=invited?steps.find(x=>!x[1]):steps.at(-1);
+  return `<section class="card setup" aria-label="Finish setup"><div class="row between"><h2>Finish setup</h2><span class="small soft">${done} of ${steps.length}</span></div>
+    <ul>${steps.map(([label,ok,act,arg])=>`<li><button type="button" class="setup-step ${ok?'done':''}" data-act="${act}" data-arg="${arg}"><i aria-hidden="true">${ok?'✓':''}</i><span>${esc(label)}${ok?'<span class="sr"> (done)</span>':''}</span></button></li>`).join('')}</ul>
+    ${todo?`<button type="button" class="btn" data-act="${todo[2]}" data-arg="${todo[3]}">${esc(todo[0].split(',')[0])}</button>`:''}</section>`;
+}
 function contextBanner(){
-  if(!real()||S.role!=='admin') return '';  // only an admin can add these
+  if(!real()||S.role!=='admin'||!S.analyzed) return '';  // only an admin can add these; a new company has the setup card instead
   const steps=contextSteps(), done=steps.filter(x=>x[1]).length; if(done===steps.length) return '';
   return `<section class="more" aria-label="Tell us more about your company"><div class="more-main"><span class="more-tag">Better answers</span><h2>Tell us more about ${esc(S.company||'your company')}</h2>
     <p>Add your goals, KPIs and business documents. We will find sharper problems and give answers that are about 2x more accurate, so your business can grow faster.</p>
@@ -944,7 +966,7 @@ function placeCard(from,to){
 }
 V.home=()=>{
   countMentions();
-  if(!S.analyzed) return homeHead('Three steps to your first problems.')+needData();
+  if(!S.analyzed) return homeHead(setupCard()?'Finish setting up to get your first findings.':'Three steps to your first problems.')+setupCard()+needData();
   const stats=S.mode==='demo'&&access(myRole()).features.sales?perf(true)+demoBehind():'';
   const cards={
     perf:['Performance',real()?ownPerf(true)||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
@@ -2276,6 +2298,7 @@ function obFinish(){
   Object.keys(o.linked).filter(k=>o.tools.includes(k)).forEach(k=>s.conn[k]=1);
   o.src.filter(k=>obIsLink(o.links[k])).forEach(k=>s.social[k]=o.links[k].trim());
   s.conn={};s.social={};
+  s.setup={tools:o.tools,requested:o.tools.filter(k=>o.requested[k])};  // for the setup card on Home
   const mine=obMyTeam(), names=[...new Set([mine,...o.teams,...o.dataTeams])];
   s.teams=names.map(n=>({name:n,seats:o.teams.includes(n)?o.seats[n]||1:1,about:'',docs:o.files[n]||[],goals:{}}));
   s.people=[{name:obName(),title:o.role,role:'Admin',team:0,status:'Active'}];
