@@ -2332,7 +2332,7 @@ const OB={
   password:()=>{const o=S.ob;return `<h1>${o.create?'Create your password':'Welcome back, '+esc(obName())}</h1>
     <div class="ob-email"><span>${esc(o.email)}</span>${obLink('Change','obGo','signin')}</div>
     <label class="ob-field"><b>Password</b><input type="password" name="password" autocomplete="${o.create?'new-password':'current-password'}"><span class="ob-help">${!ACCOUNTS?'Prototype: do not use a real password. It is not checked or saved.':o.create?'8 characters or more. Use one you do not use anywhere else.':''}</span></label>
-    ${ACCOUNTS&&o.create?`<label class="ob-field"><b>Your job</b><select name="jobrole"><option>Designer</option><option>Engineer</option><option>Viewer</option><option value="Admin">Admin</option></select></label><label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">Your company’s admin has it. Setting up a new company? Choose Admin and leave this empty.</span></label>`:''}
+    ${ACCOUNTS&&o.create?`<label class="ob-field"><b>Your job</b><select name="jobrole"><option>Product manager</option><option selected>Designer</option><option>Engineer</option><option>Viewer</option><option value="Admin">Admin</option></select></label><label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">Your company’s admin has it. Setting up a new company? Choose Admin and leave this empty.</span></label>`:''}
     ${o.create||ACCOUNTS?'':obLink('Forgot your password?','obSoon','Password reset')}${obMain(o.create?'Create account':'Sign in')}${o.create?obLink('Already have an account? Sign in instead','obMode'):''}`},
   website:()=>{const o=S.ob;return `<h1>Add your website</h1><p class="ob-sub">We start with your public pages. Nothing needs to be installed.</p>
     ${obMember()?'':obField('Company name','company',o.company,esc(obCompany()))}${obField('Website address','website',o.website,'https://www.hearthandco.com','url')}
@@ -3143,7 +3143,7 @@ async function withGoogle(d){
     GCRED=null;await arrived(r);
   }catch(e){toast(e.message)}
 }
-OB.gjoin=()=>`<h1>Join your team</h1><p class="ob-sub">${esc(S.ob.email)}</p><label class="ob-field"><b>Your job</b><select name="jobrole"><option>Designer</option><option>Engineer</option><option>Viewer</option><option value="Admin">Admin</option></select></label><label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">Your company’s admin has it. Setting up a new company? Choose Admin and leave this empty.</span></label>${obMain('Join')}${obLink('Back','obGo','signin')}`;
+OB.gjoin=()=>`<h1>Join your team</h1><p class="ob-sub">${esc(S.ob.email)}</p><label class="ob-field"><b>Your job</b><select name="jobrole"><option>Product manager</option><option selected>Designer</option><option>Engineer</option><option>Viewer</option><option value="Admin">Admin</option></select></label><label class="ob-field"><b>Team password</b><input type="password" name="code" autocomplete="off"><span class="ob-help">Your company’s admin has it. Setting up a new company? Choose Admin and leave this empty.</span></label>${obMain('Join')}${obLink('Back','obGo','signin')}`;
 ACT.signOut=()=>{if(!shared()) return demoSignOut();call('/api/signout',{}).catch(()=>{});forget()};
 ACT.choose=a=>{demoChoose(a);const [pid,i]=a.split('|');if(shared())send({op:'choose',pid,sol:+i})};
 ACT.move=a=>{demoMove(a);const [id,status]=a.split('|');if(shared())send({op:'status',id:+id,status})};

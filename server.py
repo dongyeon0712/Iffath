@@ -36,6 +36,7 @@ DB_FILE = os.path.join(DATA_DIR, "db.json")
 db_lock = threading.RLock()
 ROLES = ("Designer", "Engineer", "Viewer", "Admin")
 MORE_ROLES = ("Product manager", "Data analyst", "Marketer", "Experiment owner")  # an admin can also give these
+SIGNUP_ROLES = ROLES + ("Product manager",)  # the jobs a new person can pick for themselves
 EDIT_ROLES = ("Admin", "Product manager", "Designer", "Marketer")  # these, and the marketing team, change designs
 DESIGN_LIMIT = int(os.environ.get("KAEDO_DESIGN_LIMIT", "150"))  # Studio chat messages a day
 CHAT_MODEL = os.environ.get("KAEDO_CHAT_MODEL", "sonnet")
@@ -147,7 +148,7 @@ def account(body, create):
                 return 409, {"error": "That email already has an account. Sign in instead."}
             if len(password) < 8:
                 return 400, {"error": "Choose a password of 8 characters or more."}
-            role = body.get("role") if body.get("role") in ROLES else "Viewer"
+            role = body.get("role") if body.get("role") in SIGNUP_ROLES else "Viewer"
             cid, refused = company_for(db, body, role)
             if refused:
                 return refused
@@ -199,7 +200,7 @@ def google_account(body):
         if not member:
             if not body.get("role"):  # ask for their job first
                 return 200, {"needsCode": True, "email": email}
-            role = body.get("role") if body.get("role") in ROLES else "Viewer"
+            role = body.get("role") if body.get("role") in SIGNUP_ROLES else "Viewer"
             cid, refused = company_for(db, body, role)
             if refused:
                 return refused
