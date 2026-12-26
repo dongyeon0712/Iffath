@@ -243,6 +243,21 @@ def can_design(db, user):
     return isinstance(n, int) and 0 <= n < len(teams) and "marketing" in str(teams[n].get("name", "")).lower()
 
 
+def clean_test(new, old, me):
+    """The test setup saved with a design: short texts, short lists and ticks. Whoever changed it is recorded."""
+    if not isinstance(new, dict) or len(json.dumps(new)) > 8000:
+        return old
+    out = {}
+    for k, x in list(new.items())[:30]:
+        out[str(k)[:20]] = x if isinstance(x, bool) else [str(y)[:60] for y in x[:12]] if isinstance(x, list) else str(x)[:600]
+    same = old and all(old.get(k) == v for k, v in out.items() if k != "by")
+    if same:
+        return old
+    if "by" in out:  # only a setup someone saved carries a name
+        out["by"] = me
+    return out
+
+
 def change(db, user, body):
     """One small change to the shared workspace. Returns an error message, or None."""
     company = db["companies"][user["company"]]
@@ -286,7 +301,7 @@ def change(db, user, body):
     elif op == "ungroup" and admin and any(g["id"] == body.get("id") for g in ws.get("groups", [])):
         ws["groups"] = [g for g in ws["groups"] if g["id"] != body["id"]]  # its saved designs go with it
         ws["reviews"] = {k: r for k, r in ws.get("reviews", {}).items() if r.get("group") != body["id"]}
-    elif op in ("review", "unvariant", "decide", "approve", "comment"):
+    elif op in ("review", "unvariant", "decide", "approve", "comment", "test"):
         # designs saved from Studio, and what the team says about them
         # each workspace keeps its own design of a problem, saved as "p1" or, after the first, "p1:g123"
         reviews = ws.setdefault("reviews", {})
@@ -332,11 +347,14 @@ def change(db, user, body):
             before = {v["id"]: v["style"] for v in old["variants"]} if old else {}
             same = {v["id"] for v in variants if before.get(v["id"]) == v["style"]}  # a changed design needs approving again
             decisions = old["decisions"] if old else {str(k)[:8]: str(x)[:200] for k, x in list((body.get("decisions") or {}).items())[:8]}
-            reviews[pid] = {"title": title, "creator": old["creator"] if old else me, "variants": variants,
+            test = clean_test(body.get("test"), old.get("test") if old else None, me)
+            reviews[pid] = {"test": test, "title": title, "creator": old["creator"] if old else me, "variants": variants,
                             "group": gid, "at": int(time.time() * 1000),
                             "sev": str(body.get("sev", ""))[:20], "where": str(body.get("where", ""))[:120],
                             "approvals": {k: [i for i in ids if i in same] for k, ids in old["approvals"].items()} if old else {},
                             "decisions": decisions, "comments": old["comments"] if old else []}
+        elif op == "test" and r and can_design(db, user) and isinstance(body.get("test"), dict):
+            r["test"] = clean_test(body["test"], None, me)
         elif op == "unvariant" and r and can_design(db, user) and r["title"] == str(body.get("title", ""))[:200] \
                 and any(v["id"] == body.get("variant") and v["by"] == me for v in r["variants"]):
             r["variants"] = [v for v in r["variants"] if v["id"] != body["variant"]]  # only the person who made it
