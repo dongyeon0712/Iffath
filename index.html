@@ -212,6 +212,11 @@ td select{width:auto}
 .editing .slot{border:2px dashed #bfd4fe;border-radius:12px;padding:10px;cursor:grab}.editing .slot.over{border-color:var(--blue);background:#eff6ff}
 .editing .slot>:not(.movebar){pointer-events:none}.movebar{font-weight:600}
 @media(max-width:900px){.homegrid{grid-template-columns:minmax(0,1fr)}}
+.homegrid.measure{align-items:start}.homegrid.measure .slot,.homegrid.measure .slot>*{flex:none!important}
+/* a card stretched to match its neighbour spreads its content over the height */
+.homegrid>.slot{grid-column:1/-1}.homegrid>.slot>:not(.movebar){margin:0}.homecol>.slot:last-child .top>.top-card{flex:1 0 auto}.homecol>.slot:last-child>.panel{display:flex;flex-direction:column;justify-content:space-between}
+.say-fill{flex:1 1 0;min-height:0;position:relative}.say-feed{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;gap:8px}
+.say-q{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:4px;background:#f9fafb;border-radius:10px;padding:10px 14px;font-size:13px}.say-q[hidden]{display:none}
 .roles{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
 .rolelist{display:flex;flex-direction:column;gap:4px;padding:12px}.rolelist>.small{padding:2px 8px 6px}
 .rolelist button{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:9px 10px;cursor:pointer;font:inherit;color:inherit}
@@ -1018,7 +1023,7 @@ V.home=()=>{
   // two packed columns: analytics on one side, everything else stacked on the other, both ending level
   const side=shown.includes('perf')?'perf':'say', main=shown.filter(k=>k!==side);
   const flip=shown.includes('problems')&&shown.indexOf(side)<shown.indexOf('problems')&&shown.indexOf(side)<shown.indexOf('todo');
-  const slot=k=>{const i=shown.indexOf(k);return `<div class="slot" ${edit?`draggable="true" data-card="${k}"`:''}>
+  const slot=k=>{const i=shown.indexOf(k);return `<div class="slot" data-slot="${k}" ${edit?`draggable="true" data-card="${k}"`:''}>
       ${edit?`<div class="movebar row"><span class="grow">⠿ ${cards[k][0]}</span><button class="btn alt sm" data-act="moveCard" data-arg="${k}|-1" aria-label="Move ${cards[k][0]} up" ${i?'':'disabled'}>↑</button><button class="btn alt sm" data-act="moveCard" data-arg="${k}|1" aria-label="Move ${cards[k][0]} down" ${i<shown.length-1?'':'disabled'}>↓</button></div>`:''}${cards[k][1]}</div>`};
   const cols=[main,shown.includes(side)?[side]:[]].filter(c=>c.length);if(flip) cols.reverse();
   return homeHead([S.mode==='demo'?'Invented data pack · through Dec 21, 2026':'',updatedNote()].filter(Boolean).join(' · '),
@@ -2754,11 +2759,31 @@ function sayCard(){
   return head(days.length?dateMenu(range):'')+`
     ${change?`<p class="say-change ${move>0?'worse':move<0?'better':''}" role="status">${move>0?'▲ ':move<0?'▼ ':''}${change}</p>`:''}
     <div class="say-bar" role="img" aria-label="${MOODS.map(([k,l],j)=>l+' '+pct[j]+'%').join(', ')}">${MOODS.map(([k,l],j)=>c[j]?`<i class="m-${k}" style="flex:${c[j]}" title="${l} · ${c[j].toLocaleString('en-US')} · ${(c[j]/t*100).toFixed(1)}% of all"></i>`:'').join('')}</div>
-    <div>${MOODS.map(([k,l],j)=>`<div class="say-row"><span class="key m-${k}"></span><span class="grow">${l}</span><b>${c[j].toLocaleString('en-US')}</b><span class="soft">${pct[j]}%</span></div>`).join('')}</div></section>`;
+    <div>${MOODS.map(([k,l],j)=>`<div class="say-row"><span class="key m-${k}"></span><span class="grow">${l}</span><b>${c[j].toLocaleString('en-US')}</b><span class="soft">${pct[j]}%</span></div>`).join('')}</div>${sayFeed()}</section>`;
 }
+const sayQuotes=()=>real()?(S.findings?.quotes||[]).map(q=>[q.text,q.source.replace(/files\/\d+-/g,''),q.mood]):mentions().map(m=>[m[1],(SOCIAL.find(x=>x[0]===m[0])||[])[1]+' · '+m[2],{pos:'Happy',neg:'Frustrated',neu:'Asking'}[m[3]]]);
+// comments that fill whatever height is left in the card. They take no room of their own
+const sayFeed=()=>{const list=sayQuotes().slice(0,30);return list.length?`<div class="say-fill"><div class="say-feed">${list.map(([text,from,mood])=>`<div class="say-q"><span>“${esc(text)}”</span><span class="small soft">${esc(from)}${mood?' · '+esc(mood):''}</span></div>`).join('')}</div></div>`:''};
+// Home is two columns. The comments go to whichever is shorter, and fill it up to the other
+function balanceHome(){
+  const grid=root.querySelector('.homegrid:not(.editing):not(.one)'); if(!grid) return;
+  const say=grid.querySelector('[data-slot=say]'), cols=[...grid.querySelectorAll(':scope>.homecol')];
+  grid.classList.add('measure');
+  if(say&&cols.length===2){
+    const rest=cols.map(c=>[...c.children].filter(x=>x!==say).reduce((h,x)=>h+x.offsetHeight+22,0));
+    // columns already about level: the comments take a row of their own, so neither is left with a hole
+    if(rest[0]&&rest[1]) (Math.abs(rest[0]-rest[1])<say.offsetHeight/2?grid:cols[rest[0]<=rest[1]?0:1]).appendChild(say);
+  }
+  grid.classList.remove('measure');
+  const feed=say?.querySelector('.say-feed'); if(!feed) return;
+  const all=[...feed.children]; all.forEach(q=>q.hidden=false);
+  for(let i=all.length-1;i>=0&&feed.scrollHeight>feed.clientHeight;i--) all[i].hidden=true;  // no half comments
+}
+window.addEventListener('resize',balanceHome);
+document.fonts?.ready.then(balanceHome);
 // the chevron opens the comments themselves
 function sayList(){
-  const list=real()?(S.findings?.quotes||[]).map(q=>[q.text,q.source.replace(/files\/\d+-/g,''),q.mood]):mentions().map(m=>[m[1],(SOCIAL.find(x=>x[0]===m[0])||[])[1]+' · '+m[2],{pos:'Happy',neg:'Frustrated',neu:'Asking'}[m[3]]]);
+  const list=sayQuotes();
   return modalBox('What customers say',`<p class="small soft">${real()?'Examples picked from your files.':'Example comments written for this demo.'}</p>${list.map(([text,from,mood])=>`<div class="line"><div class="grow">“${esc(text)}”<div class="small soft">${esc(from)}</div></div>${pill(esc(mood))}</div>`).join('')||'<p class="mid">No comments yet.</p>'}`,'','saylist');
 }
 const ownEng=(id,n)=>{const t=TECH[id][n]||TECH[id][0],list=(a,c)=>a.map(x=>`<div class="row"><span class="up">${c}</span><span>${x}</span></div>`).join('');
@@ -2804,6 +2829,7 @@ function render(){
   const setup=sec==='connect'||(view==='settings'&&(id==='sources'||(!id&&!can('people'))));
   document.body.classList.toggle('own',real());
   root.innerHTML=shell(sec==='connect'?'settings':sec,can(sec)?updatedBar(setup?'connect':sec)+V[view](id):head('No access','Your role cannot open this page. Ask an admin.'))+modalHTML()+(real()?'':agentHTML());
+  if(view==='home') balanceHome();
   save();
 }
 function analyze(){
