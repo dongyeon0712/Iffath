@@ -1310,7 +1310,7 @@ function iteration(pid,r){
     <div class="row between wrap"><span class="row">${faces(a.others)}<span class="small soft">${a.done.length} of ${a.others.length} approved</span></span><span class="small soft">${esc(who(r.creator).name)}${r.at?' · '+new Date(+r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}</span></div></div></a>`;
 }
 const designsIn=gid=>Object.entries(S.reviews||{}).filter(x=>x[1].group===gid).sort((a,b)=>b[1].at-a[1].at);
-const delBtn=g=>myRole()==='Admin'?`<button type="button" class="btn alt sm" data-act="wsDelAsk" data-arg="${esc(g.id)}" aria-label="Delete workspace ${esc(g.name)}">Delete</button>`:'';
+const delBtn=g=>myRole()==='Admin'?`<button type="button" class="btn alt sm" data-act="wsDelAsk" data-arg="${esc(g.id)}" aria-label="Remove workspace ${esc(g.name)}">Remove</button>`:'';
 // Workspace lists designs by where they are: waiting for you, your drafts, in review, approved
 const allApproved=r=>{const a=approvers(r);return a.others.length>0&&a.done.length===a.others.length};
 const stageOf=(pid,r)=>allApproved(r)||S.tasks.some(t=>t.pid===probOf(pid))?'approved':'review';
@@ -1328,7 +1328,8 @@ function workspacePage(id){
   items.approved=all.filter(([pid,r])=>stageOf(pid,r)==='approved');
   const stage=items[S.wsStage]?S.wsStage:items.needs.length?'needs':items.drafts.length?'drafts':'review';
   const shown=items[stage];
-  return head('Workspace','Designs your teams are working on.',canMake()?'<button class="btn" data-act="wsNew" data-arg="page">Create workspace</button>':'')
+  const manage=myRole()==='Admin'&&list.length?'<button type="button" class="btn alt" data-act="wsManage">Remove workspace</button>':'';
+  return head('Workspace','Designs your teams are working on.',`<span class="row wrap">${manage}${canMake()?'<button class="btn" data-act="wsNew" data-arg="page">Create workspace</button>':''}</span>`)
     +(list.length?`<div class="row between wrap"><label class="small row">Team <select class="level" data-change="wsTeamPick"><option value="">All teams</option>${list.map(x=>`<option value="${esc(x.id)}" ${x===g?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
       ${g?`<span class="row">${faces(g.members)}<span class="small soft">${peopleCount(g.members.length)}</span>${delBtn(g)}</span>`:''}</div>${g&&g.bio?`<p class="small soft">${esc(g.bio)}</p>`:''}`
       :`<p class="mid">${canMake()?'You have no workspace yet. Create one and choose who reviews.':'No one has added you to a workspace yet.'}</p>`)
@@ -2733,9 +2734,11 @@ const ACT={
   wsNew:back=>{const mine=activePeople().find(p=>idOf(p)===meId());S.wsm={...S.wsm,back,teams:mine?[mine.team]:[],gone:[],title:'',bio:''};rePop(createBox)},
   wsDrop:id=>{S.wsm.gone.push(id);rePop(createBox)},
   wsPeek:a=>{const [pid,k]=a.split('|'),r=S.reviews[pid];pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Design"><div class="row between"><h2>Variant ${+k+1}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${dsBoard(isGift(r.title)?'gift':'rows',probOf(pid),r.variants[+k].style,{after:true,phone:true})}</div></div>`)},
+  wsManage:()=>{if(myRole()!=='Admin')return;
+    pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Remove a workspace"><div class="row between"><h2>Remove a workspace</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${groups().map(g=>`<div class="row between"><span><b class="small">${esc(g.name)}</b><br><span class="small soft">${peopleCount(g.members.length)} · ${designsIn(g.id).length} saved</span></span>${delBtn(g)}</div>`).join('')}</div></div>`)},
   wsDelAsk:id=>{const g=(S.groups||[]).find(x=>x.id===id);if(!g||myRole()!=='Admin')return;
     const n=Object.values(S.reviews||{}).filter(r=>r.group===id).length;S.wsm={...S.wsm,del:id};
-    pop(modalBox('Delete workspace?',`<p><b>${esc(g.name)}</b> will be removed for its ${peopleCount(g.members.length)}.</p><p class="mid">${n?`${n===1?'The design saved in it is':'The '+n+' designs saved in it are'} deleted too, with all approvals and comments. `:''}This cannot be undone.</p>`,'<button class="btn">Delete workspace</button>','wsDelete'))},
+    pop(modalBox('Remove workspace?',`<p><b>${esc(g.name)}</b> will be removed for its ${peopleCount(g.members.length)}.</p><p class="mid">${n?`${n===1?'The design saved in it is':'The '+n+' designs saved in it are'} deleted too, with all approvals and comments. `:''}This cannot be undone.</p>`,'<button class="btn">Remove workspace</button>','wsDelete'))},
   wsCopy:pid=>{if(!may('tickets'))return;const t=ticketOf(pid,S.reviews[pid]);navigator.clipboard?.writeText(t).then(()=>toast('Ticket prompt copied'),()=>toast('Copy is blocked in this browser'))},
   dsApprove:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid],me=meId(),had=(r.approvals[me]||[]).includes(vid);if(r.variants.find(x=>x.id===vid)?.by===me||!may('approve'))return;
     r.approvals[me]=had?r.approvals[me].filter(x=>x!==vid):[...(r.approvals[me]||[]),vid];render();if(shared())send({op:'approve',pid,variant:vid,on:!had})},
@@ -2832,7 +2835,7 @@ const SETFORMS={
   wsDelete:()=>{const id=S.wsm?.del;if(!id||myRole()!=='Admin')return;
     S.groups=(S.groups||[]).filter(g=>g.id!==id);
     S.reviews=Object.fromEntries(Object.entries(S.reviews||{}).filter(x=>x[1].group!==id));
-    modal=null;if(location.hash.includes(id)) go('workspace');else render();toast('Workspace deleted');if(shared())send({op:'ungroup',id})},
+    modal=null;if(location.hash.includes(id)) go('workspace');else render();toast('Workspace removed');if(shared())send({op:'ungroup',id})},
   wsCreate:()=>{const m=S.wsm, members=chosenPeople().map(idOf), name=m.title.trim(); if(!name||members.length<2||!canMake())return;
     const g={id:'g'+Date.now(),name,bio:m.bio.trim(),members,by:meId()};(S.groups=S.groups||[]).push(g);
     if(shared())send({op:'group',id:g.id,name:g.name,bio:g.bio,members});
