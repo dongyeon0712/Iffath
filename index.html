@@ -374,6 +374,9 @@ form.modal{max-height:90vh;overflow:auto}
 @media(max-width:700px){.behind{grid-template-columns:minmax(0,1fr)}}
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.team-box{display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);border-radius:14px;padding:16px}.team-box h3{margin:0;font-size:15px}.team-box>div{display:flex;flex-direction:column;gap:5px}.team-box>div>.row{gap:10px;align-items:baseline;flex-wrap:nowrap}.team-box .gap{font-weight:600;color:#b42318}.team-all{margin-top:auto;align-self:flex-start}
 .sent-note{display:flex;align-items:center;gap:12px;background:#eff4ff;color:#1447e6;font-weight:600;border-radius:14px;padding:14px 16px}.sent-tick{flex:none;width:22px;height:22px;border-radius:50%;background:#155dfc;color:#fff;display:grid;place-items:center;font-size:12px}.sent-note button{flex:none;border:0;background:none;color:inherit;cursor:pointer;width:32px;height:32px;border-radius:8px;font-size:14px}.sent-note button:hover{background:#dbe7ff}
+.ns-card{display:flex;flex-wrap:wrap;gap:24px;align-items:center}.ns-card>.grow{flex:1 1 240px}.ns-card h2{margin:8px 0 4px}.ns-cell{display:flex;flex-direction:column;gap:3px}.ns-name{font-size:15px}
+.goal-add{display:flex;flex-direction:column;gap:12px;background:#eff6ff}.goal-add>.row{justify-content:flex-end}.goal-zone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 16px;border:2px dashed #93b4f5;border-radius:14px;background:#fff}.goal-add.over .goal-zone{border-color:var(--blue);background:#dbeafe}
+.goal-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.goal-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;margin:0;font:inherit;color:inherit}button.goal-card{cursor:pointer}button.goal-card:hover{border-color:var(--blue)}.goal-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.goal-head h3{margin:0;font-size:15px}.goal-row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:8px;font-size:13px}.goal-row b{text-align:right}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -1608,11 +1611,50 @@ function goalsView(i){
   return head('Goals',t?'KPIs and context for '+esc(t.name):'The company goal, then each team’s goals',t&&canRename(i)?btn('Rename team','askRename',i,'alt'):'')+tabs+(t?teamGoals(t,i):companyGoals());
 }
 function companyGoals(){
-  const n=S.north?.name?S.north:null, cell=(label,v)=>`<div><span class="small soft">${label}</span><br><b class="big-num">${esc(v||'—')}</b></div>`;
-  return `<div class="card row wrap between">${n?`<div class="grow">${pill('North Star','brand')}<h2>${esc(n.name)}</h2></div>${cell('Now',n.now)}${cell('Target',n.target)}${cell('By when',n.by)}${cell('Owner',n.owner)}`:`<div class="grow"><h2>No North Star yet</h2><p class="small soft">One number for the whole company.</p></div>`}${isAdmin()?btn(n?'Edit':'Add the North Star','editNorth','','alt'):''}</div>
-    ${!isAdmin()?'':real()?filesCard():`<section class="card panel"><h2>Your files</h2><p class="small mid">Analytics exports, business documents, customer comments, screenshots and session recordings.</p><div>${btn('Open Data sources','nav','settings/sources')}</div></section>`}
-    <div class="row between wrap"><h2>Team goals</h2>${importButton(-1)}</div><div class="three">${S.teams.map((t,i)=>{const list=t.kpis.filter(x=>x.kind==='KPI');return `<button class="card col lift" data-act="nav" data-arg="settings/goals/${i}"><h2>${esc(t.name)}</h2>${list.map(x=>`<span class="row between small"><span>${esc(x.name)}</span><b>${esc(x.now||'—')} → ${esc(x.target||'set target')}</b></span>`).join('')||'<span class="small soft">No goals yet</span>'}</button>`}).join('')}</div>`;
+  const n=S.north?.name?S.north:null, boss=n&&S.people.find(p=>p.name===n.owner);
+  const cell=(label,v,under,cls)=>`<div class="ns-cell"><span class="small soft">${label}</span><b class="${cls||'big-num'}">${esc(v||'—')}</b>${under?`<span class="small soft">${esc(under)}</span>`:''}</div>`;
+  const from=n&&(n.from||(n.source==='your KPI file'?'From your file':S.mode==='demo'?'Tableau, to Dec 21':n.source));
+  const low=t=>/^(at least|no more than)/i.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t;
+  const rows=list=>list.map(x=>`<span class="goal-row"><span>${esc(x.name)}</span><b>${esc(x.now||'—')} → ${esc(low(x.target||'set target'))}</b></span>`).join('');
+  const guard=anTeams().flatMap(([t])=>t.kpis.filter(x=>x.kind==='Guardrail'));
+  const state=list=>!list.length?pill('Not set'):list.every(x=>x.target)?pill('Ready','#10a85c'):pill('Needs targets','wait');
+  return `<div class="card ns-card">${n?`<div class="grow">${pill('North Star','brand')}<h2>${esc(n.name)}</h2><p class="small mid">${esc(n.note||'One number for the whole company.')}</p></div>${cell('Now',n.now,from)}${cell('Target',n.target,n.by&&(/^by /i.test(n.by)?n.by:'By '+n.by.charAt(0).toLowerCase()+n.by.slice(1)))}${cell('Owner',n.owner,boss?.title,'ns-name')}`:`<div class="grow"><h2>No North Star yet</h2><p class="small soft">One number for the whole company.</p></div>`}${isAdmin()?btn(n?'Edit':'Add the North Star','editNorth','','alt'):''}</div>
+    ${isAdmin()?goalDrop():''}
+    <h2>Team goals</h2><div class="goal-cards">${anTeams().map(([t,i])=>{const list=t.kpis.filter(x=>x.kind==='KPI'&&x.name), lead=S.people.find(p=>p.team===i);return `<button type="button" class="card goal-card" data-act="nav" data-arg="settings/goals/${i}"><span class="goal-head"><h3>${esc(t.name)}</h3>${state(list)}</span><span class="small soft">${lead?'Lead: '+esc(lead.name):'No one on this team yet'}</span>${rows(list)||'<span class="goal-row soft">No goals yet</span>'}</button>`}).join('')}
+      <section class="card goal-card" aria-label="Company guardrails"><span class="goal-head"><h3>Company guardrails</h3>${state(guard)}</span><span class="small soft">Watched by every team</span>${rows(guard)||'<span class="goal-row soft">No guardrails yet</span>'}</section></div>`;
 }
+// goals from files: a KPI list (CSV) is read here; anything else is read by Claude on the server
+let goalsReading=false, goalsProblem='';
+const goalDrop=()=>`<section class="card goal-add" data-goaldrop aria-label="Add goals from your files"><div><h2>Add goals from your files</h2><p class="small mid">kae.do reads them and fills in the North Star, KPIs, metrics and guardrails for every team.</p></div>
+  <div class="goal-zone">${goalsReading?'<span role="status"><b>Reading your files…</b><br><span class="small soft">This can take a minute or two.</span></span>':`<b>Drag and drop your files here</b><span class="small soft">PDF, Word, CSV, text or images</span><label class="btn sm">Choose files<input type="file" multiple hidden data-change="goalFiles" accept=".csv,.tsv,.pdf,.doc,.docx,.rtf,.odt,.txt,.md,.png,.jpg,.jpeg,.webp"></label>`}</div>
+  ${goalsProblem?`<p class="small" role="alert" style="color:#b42318">${esc(goalsProblem)}</p>`:''}<div class="row">${templates(['North Star','KPI list','Metrics and guardrails'])}</div></section>`;
+async function goalFiles(input){
+  const list=[...input].filter(f=>!f.name.startsWith('.'));
+  if(!list.length||goalsReading||!isAdmin()) return;
+  goalsProblem='';
+  const rest=[];
+  for(const f of list){
+    const text=/\.csv$/i.test(f.name)&&f.size<=200000?await f.text():'';
+    if(text&&isKpiList(text)) importKpis(text,-1); else rest.push(f);
+  }
+  if(!rest.length) return;
+  if(!shared()){goalsProblem='Reading documents needs a company account. Here, drop a CSV made from the KPI list template.';return render()}
+  goalsReading=true;render();
+  try{
+    const files=await Promise.all(rest.map(async f=>({name:f.name,data:await b64(f)})));
+    const out=await api('/api/goals',{method:'POST',headers:{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Session':SESSION?.token||''},body:JSON.stringify({files,teams:S.teams.map(t=>t.name)})});
+    goalsReading=false;
+    if(!out.rows.length) goalsProblem='We found no goals in those files.';
+    else{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"', cols=['team','type','name','now','target','by','owner','note'];
+      importKpis(['Team,Type,Name,Now,Target,By when,Owner,Note',...out.rows.map(r=>cols.map(c=>q(r[c])).join(','))].join('\n'),-1)}
+  }catch(e){goalsReading=false;goalsProblem=e.message}
+  render();
+}
+['dragover','dragleave','drop'].forEach(n=>document.addEventListener(n,e=>{
+  const z=e.target.closest?.('[data-goaldrop]');if(!z)return;
+  e.preventDefault();z.classList.toggle('over',n==='dragover');
+  if(n==='drop') goalFiles(e.dataTransfer.files);
+}));
 function teamGoals(t,i){
   const groups=CTX_TYPES.map(type=>[type,t.context.map((c,n)=>[c,n]).filter(x=>x[0].type===type)]).filter(g=>g[1].length);
   return `<div class="card col"><div class="row between wrap"><h2>KPIs, metrics and guardrails</h2><span class="row">${templates(['KPI list','Metrics and guardrails'])}${importButton(i)}${btn('Add a KPI','editKpi',i+'|-1','alt sm')}</span></div>
@@ -2692,6 +2734,7 @@ root.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)AC
 root.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='role'){S.role=e.target.value;render()}else if(c==='files')addFiles(e.target.files);
   else if(c==='pick'){const at=e.target.value;togglePick(e.target.dataset.id,+at);render();root.querySelector(`input[data-change=pick][value="${at}"]`)?.focus({preventScroll:true})}
   else if(c==='pickPeriod'){S.pick=+e.target.value;render()}
+  else if(c==='goalFiles'){goalFiles(e.target.files)}
   else if(c==='kpiImport'){const file=e.target.files[0], here=+e.target.dataset.team;if(file){if(file.size>200000)toast('That file is too large for a KPI list');else file.text().then(t=>importKpis(t,here))}e.target.value=''}
   else if(c==='vSet'){const t=e.target,k=t.dataset.key,f=vf();
     if(k==='range')f.range=+t.value;else if(k==='q')f.q=t.value;else f[k]=t.checked?[...f[k],t.value]:f[k].filter(x=>x!==t.value);render()}
