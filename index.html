@@ -214,7 +214,7 @@ td select{width:auto}
 @media(max-width:900px){.homegrid{grid-template-columns:minmax(0,1fr)}}
 .homegrid.measure{align-items:start}.homegrid.measure .slot,.homegrid.measure .slot>*{flex:none!important}
 /* a card stretched to match its neighbour spreads its content over the height */
-.homegrid>.slot{grid-column:1/-1}.homegrid>.slot>:not(.movebar){margin:0}.homecol>.slot:last-child .top>.top-card{flex:1 0 auto}.homecol>.slot:last-child>.panel{display:flex;flex-direction:column;justify-content:space-between}
+.homegrid>.slot{grid-column:1/-1}.homegrid>.slot>:not(.movebar){margin:0}.homecol>.slot:last-child .top>.prob{flex:1 0 auto}.homecol>.slot:last-child>.panel{display:flex;flex-direction:column;justify-content:space-between}
 .say-fill{flex:1 1 0;min-height:0;position:relative}.say-feed{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;gap:8px}
 .say-q{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:4px;background:#f9fafb;border-radius:10px;padding:10px 14px;font-size:13px}.say-q[hidden]{display:none}
 .roles{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
@@ -375,9 +375,9 @@ form.modal{max-height:90vh;overflow:auto}
 .top-flag{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.top-card .top-kpi,.pcard .top-kpi{background:#f3f4f6;color:#374151;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}.top-card .top-kpi.off,.pcard .top-kpi.off{background:#fef2f2;color:#b42318}.top-card .top-why{font-size:13px;color:var(--soft);font-weight:400}
 .top-go{flex:none;background:none;border:0;padding:4px;font:inherit;font-weight:700;color:var(--soft);cursor:pointer}
 @media(max-width:600px){.top-card{gap:6px}.top-open{gap:10px}}
-.next>.todo{border-bottom:1px solid var(--line);padding:12px 0}.next-p{flex:none;background:#eff6ff;color:var(--blue);border-radius:99px;padding:2px 8px;font-size:12px;font-weight:700}
-.next-t{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.next-t b{font-size:14px}.next-t .soft{font-size:12px}.next .todo>.grip{margin-top:0;align-self:center}
-.next-do{flex:none;border:0;background:#eff6ff;color:var(--blue);border-radius:99px;padding:5px 11px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}.next-add{display:flex;gap:8px;margin-top:12px}.next-add input{flex:1;min-width:0;margin:0}
+.next>.todo{align-items:flex-start;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0}.next>.todo:last-child{border-bottom:0;padding-bottom:0}.next-p{flex:none;background:#eff6ff;color:var(--blue);border-radius:99px;padding:2px 8px;font-size:12px;font-weight:700}
+.next-t{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.next-t b{font-size:14px}.next-t .soft{font-size:12px}.next .todo>.grip{margin-top:4px}
+.next-do{flex:none;border:0;background:#eff6ff;color:var(--blue);border-radius:99px;padding:5px 11px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .todo{display:flex;align-items:center;gap:12px;border-radius:12px}.todo.moving{background:#eff6ff}
 .grip{flex:none;width:18px;height:30px;border:0;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle,#8b93a3 2.2px,transparent 2.6px) 0 0/9px 10px}.moving .grip{cursor:grabbing}
 .todo-go{flex:1;width:100%;min-width:0;display:flex;align-items:center;gap:14px;background:none;border:0;padding:14px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.todo-go:hover b{color:var(--blue)}
@@ -474,6 +474,14 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .ts-row{display:flex;gap:8px;align-items:center}.ts-addf{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;border:1px dashed #98a2b3;border-radius:8px;background:none;padding:12px;cursor:pointer;font-size:13px}.ts-addf b{color:#155dfc}.ts-addf span{color:#6a7282;font-size:12px}
 .ts-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 28px;border-top:1px solid var(--line)}
 .vname{display:flex;gap:8px;align-items:center}.wait-chip{background:#fff7ed;color:#c2410c}button.ds-thumb{display:flex;flex-direction:column;justify-content:flex-start;border:0;background:none;padding:0;text-align:left;pointer-events:auto}button.ds-thumb>div{pointer-events:none}
+.top>.prob{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.prob p{margin:0;font-size:13px;color:#6a7282}.prob-head{display:flex;align-items:flex-start;gap:10px}
+.prob-title{flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;font:inherit;font-size:15px;font-weight:700;line-height:21px;color:inherit;cursor:pointer}.prob-title:hover{color:var(--blue)}
+.prob-sev{flex:none;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;background:#f3f4f6;color:#475467}.prob-sev.high{background:#fef2f2;color:#b42318}.prob-sev.critical{background:#c4372c;color:#fff}
+.prob-x{flex:none;width:28px;height:28px;margin:-3px -4px 0 0;border:0;border-radius:50%;background:none;color:#6a7282;cursor:pointer}.prob-x:hover{background:#f3f4f6;color:#101828}
+.prob .prob-impacts span{display:inline-block;margin-left:6px;background:#f3f4f6;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
+.prob-foot{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:4px}.prob-foot>.grow{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:3px}.prob-foot b{font-size:13px}.prob .prob-seen{font-size:12px}
+.prob-view{flex:none;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:99px;padding:8px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.prob-view:hover{background:#eff6ff}
 </style>
 </head>
 <body>
@@ -859,23 +867,21 @@ const flagOf=p=>{
   const figures=p.now?figure(p.now)+(p.goal?' → goal '+figure(p.goal):''):'';
   return hit?`<span class="top-flag"><span class="top-kpi ${off?'off':''}">${esc(hit)}</span>${figures?`<span class="small soft">${esc(figures)}</span>`:''}</span>`:'';
 };
-const topCard=(p,i)=>{const n=+p.mentions||0, r=+p.struggles||0, count=n?'Mentioned '+times(n):r?'Trouble seen '+times(r)+' in recordings':'';
-  const flag=flagOf(p);
-  return `<div class="top-card"><button type="button" class="top-open" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
-  <span class="grow">${flag?flag:count?`<span class="top-eyebrow ${p.sev==='High'?'high':''}">${count}</span>`:''}<b>${p.t}</b>${p.sum?`<span class="top-why clamp2">${sentence(p.sum)}</span>`:''}<span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
-  </button>
-  <span class="top-more"><button type="button" class="top-x" data-act="topMore" data-arg="${p.id}" aria-expanded="${topMenu===p.id}" aria-label="More options: ${esc(p.t)}">⋯</button>${topMenu===p.id?`<span class="top-menu"><button type="button" data-act="topDismiss" data-arg="${p.id}">Hide from my Home</button></span>`:''}</span><button type="button" class="top-go" data-act="nav" data-arg="problem/${p.id}" tabindex="-1" aria-hidden="true">›</button></div>`};
-let topMenu=null;  // the problem whose ⋯ menu is open
-function closeTopMenu(refocus){
-  const id=topMenu;if(!id) return;topMenu=null;render();
-  if(refocus) root.querySelector(`[data-act=topMore][data-arg="${id}"]`)?.focus({preventScroll:true});
-}
-window.addEventListener('click',e=>{if(!e.target.closest?.('.top-more'))closeTopMenu()});
-window.addEventListener('keydown',e=>{if(e.key==='Escape')closeTopMenu(true)});
+// where the problem is, what it impacts, the number to move and why we think so. ✕ hides it from Home
+const topCard=p=>{
+  const kpi=shortName(p.kpi), where=isGift(p.t)?'Gift shopping › Gifts page':DESIGN[p.id]?.screen||'', why=sentence(p.impact||p.sum), seen=(p.seen||[]).join(', ');
+  const num=v=>parseFloat(figure(v).replace(/[^0-9.]/g,'')), now=num(p.now), goal=num(p.goal), diff=now&&isFinite(goal)?Math.round((goal-now)/now*100):0;
+  const move=kpi&&p.now?kpi+', '+figure(p.now)+(p.goal?' to a goal of '+figure(p.goal)+(diff?' ('+(diff>0?'+':'−')+Math.abs(diff)+'%)':''):''):'';
+  return `<article class="prob"><div class="prob-head"><button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>
+    ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':''}">${esc(p.sev)}</span>`:''}<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">✕</button></div>
+    ${where?`<p class="prob-where">${where}</p>`:''}
+    ${kpi?`<p class="prob-impacts">Impacts <span>${/revenue per visit/i.test(kpi)?'North Star':'KPI'} · ${esc(kpi)}</span></p>`:''}
+    <div class="prob-foot"><div class="grow">${move?`<b>${esc(move)}</b>`:''}${why?`<p class="clamp2">${why}</p>`:''}${seen?`<p class="prob-seen">Seen in: ${esc(seen)}</p>`:''}</div>
+    <button type="button" class="prob-view" data-act="nav" data-arg="problem/${p.id}">View solution</button></div></article>`};
 // hidden problems are left out of the card, and can always be brought back
 function topRows(){
   const gone=S.dismissed||[], shown=PROBLEMS.filter(p=>!gone.includes(p.t)), n=PROBLEMS.length-shown.length;
-  return shown.map(topCard).join('')+(n?`<p class="small mid" role="status">${n} ${n===1?'problem':'problems'} hidden. <button type="button" class="link" data-act="topRestore">Show again</button></p>`:'');
+  return shown.map(p=>topCard(p)).join('')+(n?`<p class="small mid" role="status">${n} ${n===1?'problem':'problems'} hidden. <button type="button" class="link" data-act="topRestore">Show again</button></p>`:'');
 }
 const probRow=(p,i)=>{const task=S.tasks.find(t=>t.pid===p.id), count=+p.mentions||0;
   return `<button type="button" class="card pcard" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
@@ -1063,22 +1069,20 @@ const mentionLine=m=>{const s=SOCIAL.find(x=>x[0]===m[0]);const tone={pos:['Happ
 // someone else's variant that is newer than anything I have approved. Variants are numbered in the order they were added
 const waiting=r=>{const me=meId(), mine=r.approvals[me]||[], num=id=>+String(id).slice(1), last=Math.max(0,...mine.map(num));
   return r.variants.filter(v=>v.by!==me&&num(v.id)>last).pop()};
-// what this person has to do: designs to approve, their tasks, and items they add themselves
-const myItems=()=>(S.myTodos||{})[meId()]||[];
+// what this person has to do: designs to approve and their tasks
 const todoList=()=>{
   const me=meId(), order=S.todoOrder||[], place=id=>{const i=order.indexOf(id);return i<0?-1:i};  // new ones go on top
   const reviews=may('approve')?Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&waiting(r)&&!S.tasks.some(t=>t.pid===probOf(pid)))
     .sort((x,y)=>y[1].at-x[1].at).map(([pid,r])=>[pid,{t:'Approve: '+r.title,sub:'From '+who(waiting(r).by).name+' · '+r.variants.length+(r.variants.length===1?' variant':' variants'),verb:'Approve',go:'workspace/'+pid}]):[];
   const tasks=can('tasks')?S.tasks.filter(t=>t.status!=='done'&&TEAM[t.who]?.n===me&&P(t.pid)).map(t=>['task'+t.id,{t:P(t.pid).t,sub:t.due?'Due '+dayText(t.due):'Your task',verb:t.status==='todo'?'Start':'Open',go:'tasks'}]):[];
-  return [...reviews,...tasks,...myItems().map(x=>[x.id,{t:x.t,sub:'Added by you',verb:'Done',own:true}])].sort((x,y)=>place(x[0])-place(y[0]));
+  return [...reviews,...tasks].sort((x,y)=>place(x[0])-place(y[0]));
 };
 const todoCard=()=>{
   const items=todoList();
   return `<section class="card next" aria-label="What to do next"><div class="row between"><h2>What to do next</h2><span class="small soft">${items.length?items.length+' open':''}</span></div>
    ${items.map(([id,x],i)=>`<div class="todo" data-pid="${esc(id)}">${items.length>1?`<button type="button" class="grip" data-grip="${esc(id)}" aria-label="Number ${i+1}: ${esc(x.t)}. Drag, or use the up and down arrow keys, to change it"></button>`:''}
      <span class="next-p">P${i}</span><span class="grow next-t"><b>${esc(x.t)}</b><span class="soft">${esc(x.sub)}</span></span>
-     <button type="button" class="next-do" data-act="${x.own?'todoDone':'nav'}" data-arg="${esc(x.own?id:x.go)}">${x.verb}</button></div>`).join('')||'<p class="small mid">Nothing is waiting for you.</p>'}
-   <form class="next-add" data-form="todoAdd" novalidate><input name="t" maxlength="120" aria-label="New action item" placeholder="Add an action item"><button class="btn alt sm">Add</button></form></section>`;
+     <button type="button" class="next-do" data-act="nav" data-arg="${esc(x.go)}">${x.verb}</button></div>`).join('')||'<p class="small mid">Nothing is waiting for you.</p>'}</section>`;
 };
 // put one item where another is, and remember it in this browser
 function moveTodo(pid,to){
@@ -2873,7 +2877,6 @@ const ACT={
   kpi:()=>{S.kpiOpen=!S.kpiOpen;render()}, moreSay:()=>{S.moreSay=!S.moreSay;render()},
   period:k=>{S.period=k;S.pick=null;render()},
   editHome:()=>{S.editHome=!S.editHome;render()}, resetLayout:()=>{S.homeOrder=null;render()},
-  todoDone:id=>{S.myTodos[meId()]=myItems().filter(x=>x.id!==id);render();toast('Done')},
   moveCard:a=>{const [k,d]=a.split('|'),seen=[...root.querySelectorAll('[data-card]')].map(x=>x.dataset.card);placeCard(k,seen[seen.indexOf(k)+ +d]);
     const b=root.querySelector(`[data-arg="${a}"]:not([disabled])`)||root.querySelector(`[data-card="${k}"] button:not([disabled])`);b?.focus()},
   choose:a=>{const [id,i]=a.split('|');if(S.tasks.some(t=>t.pid===id))return toast('Already assigned. The decision is locked.');S.chosen[id]=+i;render()},
@@ -2891,8 +2894,7 @@ const ACT={
     const shown=saved?.some(x=>x.id===vid&&x.by===meId()), last=shown&&saved.length===1;S.wsm={...S.wsm,delV:vid};
     pop(modalBox('Remove variant '+(k+1)+'?',`<p>${shown?'It will be removed for everyone, with its approvals.':'It is not saved yet, so only you have seen it.'}</p><p class="mid">${last?'It is the only saved variant, so this design also leaves the workspace, with its comments. ':''}This cannot be undone.</p>`,'<button class="btn">Remove variant</button>','dsDel'))},
   sayAll:()=>pop(sayList()),
-  topMore:id=>{topMenu=topMenu===id?null:id;render();root.querySelector(topMenu?'.top-menu button':`[data-act=topMore][data-arg="${id}"]`)?.focus({preventScroll:true})},
-  topDismiss:id=>{const p=PROBLEMS.find(x=>x.id===id);if(p){topMenu=null;S.dismissed=[...(S.dismissed||[]),p.t];render();root.querySelector('[data-act=topRestore]')?.focus({preventScroll:true})}},
+  topDismiss:id=>{const p=PROBLEMS.find(x=>x.id===id);if(p){S.dismissed=[...(S.dismissed||[]),p.t];render();root.querySelector('[data-act=topRestore]')?.focus({preventScroll:true})}},
   topRestore:()=>{S.dismissed=[];render()}, countNow:()=>{countMentions(true);render()},
   drOpen:()=>{S.drOpen=!S.drOpen;render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   drPick:k=>{S.dr={cmp:true,...S.dr,k};S.drOpen=k==='custom';render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
@@ -3117,7 +3119,6 @@ root.addEventListener('submit',e=>{
   else if(f.dataset.form==='social'){const v=(d.url||'').trim();if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v))return toast('Enter a page link, like instagram.com/yourbrand');S.social[f.dataset.id]=v;touch();render()}
   else if(f.dataset.form==='conn'){if(!d.v.trim())return void(document.getElementById('err').textContent='Enter a value to connect.');S.conn[modal.id]=1;touch();modal=null;toast('Connected, read-only (simulated)');render()}
   else if(f.dataset.form==='agent'){const v=(d.msg||'').trim();if(v)ask(v)}
-  else if(f.dataset.form==='todoAdd'){const v=(d.t||'').trim();if(!v)return;(S.myTodos=S.myTodos||{})[meId()]=[...myItems(),{id:'mine'+Date.now(),t:v.slice(0,120)}].slice(-30);render();root.querySelector('.next-add input')?.focus()}
   else if(f.dataset.form==='assign'){const id=f.dataset.id;S.tasks.push({id:Date.now(),pid:id,sol:S.chosen[id]??0,sols:picks(id),who:d.who,due:d.due,note:(S.notes[id]||'').trim(),status:'todo'});toast('Assigned to '+TEAM[d.who].n);go('tasks')}
 });
 ['dragover','dragleave','drop'].forEach(n=>document.addEventListener(n,e=>{
