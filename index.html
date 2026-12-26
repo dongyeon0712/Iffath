@@ -718,6 +718,7 @@ const parentOf=()=>{const [page,sub,x]=location.hash.replace(/^#\/?/,'').split('
 // Home is the starting point, so it has no Back button. Some pages say where Back goes
 const backTo=()=>{const [page,sub]=location.hash.replace(/^#\/?/,'').split('/');
   if(page==='problems'&&can('home')) return ['Home','home'];
+  if(page==='problem') return ['Problems','problems'];
   if(page==='studio'&&can('problems')) return ['Problems','problems'];
   if(page==='workspace'&&can('studio')) return ['Studio',sub&&PROBLEMS.some(p=>p.id===sub)?'studio/'+sub:'studio'];
 };
@@ -1068,7 +1069,7 @@ V.problem=id=>{
       ${task||real()?'':`<div>${btn('+ Suggest another solution','chat',id,'alt sm')}</div>`}
       <div class="row wrap" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px"><span class="small mid" role="status">${sel.length} selected</span>${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel.length||!canDesign()?'':'disabled'}>${task||!canDesign()?'Open in Studio →':'Generate + open in Studio →'}</button>`:'<span class="small soft">Your role cannot open Studio.</span>'}</div></div>`;
 
-  return head(p.t,p.sum,btn('← All problems','nav','problems','alt'))+
+  return head(p.t,p.sum)+
   `<div class="row wrap">${pill(p.sev+' priority',sevC(p.sev))}${pill(shortName(p.kpi)+' '+figure(p.now)+' → goal '+figure(p.goal))}${(p.users?pill(p.users+' shoppers affected'):'')}${pill(p.impact,'#e5484d')}</div>`+
   `<div class="col" style="max-width:1120px">${overview}</div>`;
 };
