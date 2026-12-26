@@ -355,14 +355,14 @@ form.modal{max-height:90vh;overflow:auto}
 .more-list{flex:1 1 260px;max-width:360px;background:#fff;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
 .more-step{display:flex;align-items:center;gap:12px;background:none;border:0;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.more-step i{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid #8b93a1;display:grid;place-items:center;font-style:normal;font-size:13px}.more-step.done i{background:var(--blue);border-color:var(--blue);color:#fff}
 .sr-done{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.top{display:flex;flex-direction:column;gap:12px}.top-all{background:none;border:0;font-size:26px;line-height:1;color:var(--soft);cursor:pointer;padding:0 8px}
-.top-card{display:flex;align-items:center;gap:16px;width:100%;padding:18px 20px;background:#fff;border:1.5px solid var(--line);border-radius:18px;font:inherit;color:inherit;text-align:left;cursor:pointer}.top-card:hover{border-color:#b9c8f5}
+.top{display:flex;flex-direction:column}.top>.row:first-child{margin-bottom:6px}.top>p,.top>div:not(.row){margin-top:10px}.top-all{background:none;border:0;font-size:26px;line-height:1;color:var(--soft);cursor:pointer;padding:0 8px}
+.top-card{display:flex;align-items:center;gap:16px;width:100%;padding:16px 0;background:none;border:0;border-top:1px solid var(--line);font:inherit;color:inherit;text-align:left;cursor:pointer}.top>.row+.top-card{border-top:0}.top-card:hover b{color:var(--blue)}
 .top-card>.grow{display:flex;flex-direction:column;gap:4px;min-width:0}.top-card b{font-size:15px}.top-card .soft{font-size:13px}
 .top-card .top-from{font-size:12px;color:#4b5563;font-weight:600}
 .top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
 .top-tag{flex:none;background:#f3f4f6;color:#4b5563;border-radius:12px;padding:10px 14px;font-size:12px;font-weight:600;white-space:nowrap}.top-tag.high{background:#eff6ff;color:var(--blue)}
 .top-go{flex:none;font-weight:700;color:var(--soft)}
-@media(max-width:600px){.top-card{flex-wrap:wrap;gap:10px;padding:14px}.top-card>.grow{flex:1 1 calc(100% - 50px)}.top-tag{margin-left:44px}.top-go{margin-left:auto}}
+@media(max-width:600px){.top-card{flex-wrap:wrap;gap:10px;padding:14px 0}.top-card>.grow{flex:1 1 calc(100% - 50px)}.top-tag{margin-left:44px}.top-go{margin-left:auto}}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -848,7 +848,7 @@ const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
       ${S.kpiOpen?`<div style="overflow-x:auto;margin-top:12px"><table><tr><th>KPI</th><th>2024</th><th>2025</th><th>2026</th><th>Target 2027</th><th>Status</th></tr>${KPIS.map(k=>`<tr><td>${k[0]}<div class="small soft">${k[1]}</div></td><td>${k[2]}</td><td>${k[3]}</td><td><b>${k[4]}</b></td><td>${k[5]}</td><td>${attention(k)?pill(attention(k),'#e5484d'):''}</td></tr>`).join('')}</table></div><p class="small soft" style="margin-top:8px">Needs attention: a top problem affects it, or it is 15% or more from its 2027 target.</p>`:''}</div>`:'';
   const cards={
     perf:['Performance',real()?ownPerf()||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
-    problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="top" aria-label="Top problems"><div class="row between"><h2>Top problems</h2><button type="button" class="top-all" data-act="nav" data-arg="problems" aria-label="See all problem details">›</button></div>
+    problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="card top" aria-label="Top problems"><div class="row between"><h2>Top problems</h2><button type="button" class="top-all" data-act="nav" data-arg="problems" aria-label="See all problem details">›</button></div>
       ${PROBLEMS.map(topCard).join('')}${mentionState()}</section>`],
     say:['What customers say',sayCard()],
     todo:['Action items',todoCard()]};
