@@ -118,6 +118,8 @@ label.f{font-weight:500}
 .tabs{display:flex;gap:22px;border-bottom:1px solid var(--line)}
 .tabs button{padding:6px 0 9px;color:var(--mid);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.ws-tabs{overflow-x:auto}
+.ws-tabs button{flex:none;white-space:nowrap}
 .sol{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
 .kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px}.kv dt{color:var(--soft);font-size:12px}
 .diff{background:var(--side);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
@@ -630,7 +632,7 @@ function answer(text){
     const n=S.made[id]||0;
     if(n>=ALT[id].length) return {text:'I only have two sample alternatives for this problem in the prototype.',design:{id,n:S.design[id]||0}};
     S.made[id]=n+1;S.design[id]=n+1;
-    return {text:'Here is another design. It is now selected in Studio, under “For design”.',design:{id,n:n+1}};
+    return {text:'Here is another design. It is now selected in Workspace, under “For design”.',design:{id,n:n+1}};
   }
   if(/why|problem|evidence|proof/.test(t)) return {text:p.sum+'\n'+list(p.evidence.map(e=>e[2]+' ('+e[1]+')'))};
   if(/cause|reason/.test(t)) return {text:list(p.causes.map(c=>c[0]+' ('+c[1]+'%)'))};
@@ -708,7 +710,7 @@ const SERIES={'1W':[45,44,45,46,45,46,46],'1M':[41,42,41,43,43,44,43,45,44,46,46
 
 // ---------- screens ----------
 
-const NAV=[['home','Home','🏠','#2f6bff'],['problems','Problems','🧩','#8b5cf6'],['studio','Studio','🎨','#ec4899'],['workspace','Workspace','🗂️','#155dfc'],['analytics','Analytics','📊','#155dfc'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4'],['settings','Settings','⚙️','#6a7282']];
+const NAV=[['home','Home','🏠','#2f6bff'],['problems','Problems','🧩','#8b5cf6'],['workspace','Workspace','🗂️','#155dfc'],['analytics','Analytics','📊','#155dfc'],['tasks','Tasks','✅','#10a85c'],['results','Results','🏆','#0ea5a4'],['settings','Settings','⚙️','#6a7282']];
 const started=p=>S.tasks.some(t=>t.pid===p.id&&t.status!=='todo');
 const openProblems=()=>PROBLEMS.filter(p=>!started(p));
 // Home and Settings open and close to show the pages under them
@@ -716,9 +718,9 @@ const chevron=open=>`<svg class="chev" viewBox="0 0 24 24" width="16" height="16
 const homeOpen=()=>S.homeOpen??true;
 function navList(on,count){
   const under=can('home')&&can('problems');  // without Home, Problems stands on its own
-  const item=(n,sub)=>{const menu=n[0]==='settings'?menuOpen():n[0]==='home'&&under?homeOpen():null;
+  const item=(n,sub)=>{const to=n[0]==='workspace'&&can('studio')?'studio':n[0], here=on===n[0]||(n[0]==='workspace'&&on==='studio'), menu=n[0]==='settings'?menuOpen():n[0]==='home'&&under?homeOpen():null;
     const num=count[n[0]]||(n[0]==='home'&&menu===false?count.problems:0);  // a closed Home still shows the number
-    return `<button class="nav ${sub?'sub ':''}${on===n[0]?'on':''}" data-act="${menu===null?'nav':n[0]+'Menu'}" data-arg="${n[0]}" ${on===n[0]?'aria-current="page"':''} ${menu===null?'':`aria-expanded="${menu}"`}>${tile(n[2],n[3])}${n[1]}${menu===null?'':chevron(menu)}${num?`<span class="n">${num}</span>`:''}</button>`};
+    return `<button class="nav ${sub?'sub ':''}${here?'on':''}" data-act="${menu===null?'nav':n[0]+'Menu'}" data-arg="${to}" ${here?'aria-current="page"':''} ${menu===null?'':`aria-expanded="${menu}"`}>${tile(n[2],n[3])}${n[1]}${menu===null?'':chevron(menu)}${num?`<span class="n">${num}</span>`:''}</button>`};
   return NAV.filter(n=>can(n[0])&&n[0]!=='tasks'&&n[0]!=='results'&&!(under&&n[0]==='problems')).map(n=>item(n)
     +(n[0]==='home'&&under&&homeOpen()?item(NAV.find(x=>x[0]==='problems'),true):'')+(n[0]==='settings'?subNav():'')).join('');
 }
@@ -742,7 +744,7 @@ const backTo=()=>{const [page,sub]=location.hash.replace(/^#\/?/,'').split('/');
   if(page==='problem') return ['Problems','problems'];
   if(page==='studio'&&can('problems')){const id=sub||S.studio;  // back to where the solutions were picked
     return P(id)?['solutions','problem/'+id,'solutions']:['Problems','problems'];}
-  if(page==='workspace'&&can('studio')) return ['Studio',sub&&PROBLEMS.some(p=>p.id===sub)?'studio/'+sub:'studio'];
+  if(page==='workspace'&&sub){const id=sub.split(':')[0];return can('studio')&&P(id)?['design','studio/'+id]:['Team reviews','workspace']}
 };
 const backBar=()=>{if(/^#?\/?(home)?$/.test(location.hash)) return '';
   const to=backTo(); if(to) return `<div><button class="back" data-act="${to[2]||'nav'}" data-arg="${esc(to[1])}">← Back to ${to[0]}</button></div>`;
@@ -1122,14 +1124,14 @@ V.problem=id=>{
           <span class="row between"><span class="small mid">Est. business impact</span><b>${esc(x.lift)}</b></span>
           <span class="row between"><span class="small mid">Confidence</span>${pill(x.conf,x.conf==='High'?'#10a85c':x.conf==='Low'?'#e5484d':'wait')}</span></span></span></label>`).join('')}</div>
       ${task||real()?'':`<div>${btn('+ Suggest another solution','chat',id,'alt sm')}</div>`}
-      <div class="row wrap" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px"><span class="small mid" role="status">${sel.length} selected</span>${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel.length||!canDesign()?'':'disabled'}>${task||!canDesign()?'Open in Studio →':'Generate + open in Studio →'}</button>`:'<span class="small soft">Your role cannot open Studio.</span>'}</div></div>`;
+      <div class="row wrap" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px"><span class="small mid" role="status">${sel.length} selected</span>${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel.length||!canDesign()?'':'disabled'}>${task||!canDesign()?'Open in Workspace →':'Generate + open in Workspace →'}</button>`:'<span class="small soft">Your role cannot open Workspace.</span>'}</div></div>`;
 
   return head(p.t,p.sum)+
   `<div class="row wrap">${pill(p.sev+' priority',sevC(p.sev))}${pill(shortName(p.kpi)+' '+figure(p.now)+' → goal '+figure(p.goal))}${(p.users?pill(p.users+' shoppers affected'):'')}${pill(p.impact,'#e5484d')}</div>`+
   `<div class="col" style="max-width:1120px">${overview}</div>`;
 };
 
-// ---------- Studio: try variants of a design; Workspace: the team reviews and approves them ----------
+// ---------- Workspace: try variants of a design (#studio), then the team reviews and approves them (#workspace) ----------
 const DS={btn:[['#cf7a59','Terracotta'],['#10291f','Deep green'],['#2f6b4a','Forest green'],['#9aa584','Sage']],
   card:[['#ece5d5','Sand'],['#faf7f0','Cream'],['#ffffff','White'],['#dbe4d6','Mint']],
   corners:[['square','Square',3],['soft','Soft',10],['round','Round',22]],spacing:[['tight','Tight',7],['normal','Normal',12],['roomy','Roomy',18]],
@@ -1315,7 +1317,7 @@ const designsIn=gid=>Object.entries(S.reviews||{}).filter(x=>x[1].group===gid).s
 const delBtn=g=>myRole()==='Admin'?`<button type="button" class="btn alt sm" data-act="wsDelAsk" data-arg="${esc(g.id)}" aria-label="Delete workspace ${esc(g.name)}">Delete</button>`:'';
 function workspaceList(){
   const list=groups();
-  return head('Workspace','Teams that review designs together.',canMake()?'<button class="btn" data-act="wsNew" data-arg="page">Create workspace</button>':'')+(list.length?`<div class="card ws-list">${list.map(g=>{
+  return head('Workspace','Teams that review designs together.',canMake()?'<button class="btn" data-act="wsNew" data-arg="page">Create workspace</button>':'')+wsTabs('workspace')+(list.length?`<div class="card ws-list">${list.map(g=>{
     const mine=designsIn(g.id);
     return `<div class="ws-row"><a class="grow" href="#workspace/${esc(g.id)}"><h3>${esc(g.name)}</h3>${mine.map(([,r])=>{const a=approvers(r);return `<span class="ws-prob"><span>${esc(r.title)}</span><span class="small soft">${r.variants.length} ${r.variants.length===1?'variant':'variants'} · ${a.done.length} of ${a.others.length} approved</span></span>`}).join('')||'<span class="small soft">No designs saved here yet.</span>'}</a>
       <span class="row">${faces(g.members)}<span class="small soft">${peopleCount(g.members.length)}</span>${delBtn(g)}</span></div>`}).join('')}</div>`
@@ -1327,8 +1329,10 @@ function workspacePage(g){
     <section class="card col"><span class="small soft">Iterations</span>${mine.map(([pid,r])=>iteration(pid,r)).join('')||'<p class="small mid">No designs saved here yet.</p>'}</section>
     ${(may('tickets')?mine:[]).map(([pid,r])=>`<details class="card ds-ticket"><summary><b>Ticket prompt${mine.length>1?' · '+esc(r.title):''}</b><button type="button" class="btn alt sm" data-act="wsCopy" data-arg="${esc(pid)}">Copy</button></summary><pre class="box">${esc(ticketOf(pid,r))}</pre></details>`).join('')}`;
 }
+// Workspace has a tab for each problem being solved, then one for what teams are reviewing
+const wsTabs=on=>`<nav class="tabs ws-tabs" aria-label="Workspace">${[...(can('studio')&&S.analyzed?PROBLEMS.map(p=>[p.t,'studio/'+p.id]):[]),['Team reviews','workspace']].map(t=>`<button type="button" class="${on===t[1]?'on':''}" ${on===t[1]?'aria-current="page"':''} data-act="nav" data-arg="${t[1]}">${t[0]}</button>`).join('')}</nav>`;
 V.studio=id=>{
-  if(!S.analyzed) return head('Studio','Design and engineering work for your chosen solutions.')+needData();
+  if(!S.analyzed) return head('Workspace','Design and engineering work for your chosen solutions.')+needData();
   if(!PROBLEMS.length) return V.problems();
   const p=P(id)||P(S.studio)||PROBLEMS[0]; id=p.id; S.studio=id;
   const st=dsState(), list=variantsOf(p), i=Math.min(st.v,list.length-1), v=list[i], s=v.style, kind=isGift(p.t)?'gift':'rows', edit=canDesign();
@@ -1344,7 +1348,7 @@ V.studio=id=>{
   const group=(key,label)=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${label}</span>${dsSeg(label,key,s[key],DS[key])}</div>`;
   const persona=kind==='gift'&&!shared()?`<div class="card col"><h2>Who this is for</h2><p class="small"><span class="an-chip">Gift giver</span> <span class="mid">Like Linda, 52, a teacher</span></p>${[['Share of online revenue','26%'],['Shopping on a phone','73%'],['Spend per gift','$20 to $40'],['Comes from','Facebook and Instagram ads'],['Busiest','Nov, Dec and Mother’s Day']].map(x=>`<div class="row between small"><span class="mid">${x[0]}</span><b>${x[1]}</b></div>`).join('')}<p class="small soft">Sample data.</p></div>`:'';
   const engBox=`<details class="card" ${eFirst?'open':''}><summary><b>Notes for engineering</b></summary><div class="col" style="margin-top:12px">${eng}<div class="card col"><h2>Prompt for your coding tool</h2><div class="box">${esc(prompt)}</div><div>${btn('Copy prompt','copy','','alt sm')}</div></div></div></details>`;
-  return `<header><div class="grow"><p class="small soft">Studio</p><h1>${p.t}</h1><p class="row wrap small">${p.sev?pill(esc(p.sev),p.sev==='High'?'#e5484d':''):''}<span class="mid">Impacts</span><span class="an-chip">${shortName(p.kpi)}${p.now?' · '+figure(p.now)+' → '+figure(p.goal):''}</span></p></div>
+  return `${wsTabs('studio/'+id)}<header><div class="grow"><p class="small soft">Workspace</p><h1>${p.t}</h1><p class="row wrap small">${p.sev?pill(esc(p.sev),p.sev==='High'?'#e5484d':''):''}<span class="mid">Impacts</span><span class="an-chip">${shortName(p.kpi)}${p.now?' · '+figure(p.now)+' → '+figure(p.goal):''}</span></p></div>
     ${edit&&may('send')?`<button class="btn" data-act="dsSave" ${unsaved?'':'disabled'}>${unsaved?'Save to workspace':'Saved to workspace'}</button>`:''}</header>
   ${eFirst?engBox:''}
   ${edit?`<section class="card col ds-sols" aria-label="Solutions">
@@ -1354,7 +1358,7 @@ V.studio=id=>{
       ${mine.length>1?`<span class="row"><button type="button" class="btn alt sm" data-act="dsSol" data-arg="${id}|${order[(at+order.length-1)%order.length]}">← Previous</button><span class="small soft">${at+1} of ${order.length}</span><button type="button" class="btn alt sm" data-act="dsSol" data-arg="${id}|${order[(at+1)%order.length]}">Next →</button></span>`:''}</div>
     ${kind==='gift'&&mine.length>1?'<p class="small soft">The Gift pages screen is the same for every solution.</p>':''}</section>`:''}
   <div class="row wrap between"><div class="ds-tabs" role="group" aria-label="Variants" style="flex:1">${list.map((x,k)=>`<button type="button" class="${k===i?'on':''}" aria-pressed="${k===i}" data-act="dsVar" data-arg="${k}" style="flex:0 1 auto"><b>Variant ${k+1}${saved&&!saved.variants.some(o=>o.id===x.id)?' · not saved':''}</b><span>${esc(byline(x.by))}</span></button>`).join('')}</div>
-    <span class="row">${saved&&can('workspace')?btn('Open review','nav','workspace/'+id,'alt sm'):''}${edit&&v.by===meId()&&(isSaved||(S.drafts||{})[p.id+p.t]?.length)?`<button type="button" class="btn alt sm" data-act="dsDelAsk" data-arg="${esc(v.id)}">Remove variant ${i+1}</button>`:''}${edit?'<button class="btn alt sm" data-act="dsAdd">Add variant</button>':''}</span></div>
+    <span class="row">${saved&&can('workspace')?btn('Open review','nav','workspace/'+keyOf(p),'alt sm'):''}${edit&&v.by===meId()&&(isSaved||(S.drafts||{})[p.id+p.t]?.length)?`<button type="button" class="btn alt sm" data-act="dsDelAsk" data-arg="${esc(v.id)}">Remove variant ${i+1}</button>`:''}${edit?'<button class="btn alt sm" data-act="dsAdd">Add variant</button>':''}</span></div>
   ${!edit&&!saved?'<p class="small mid">No design has been shared with you yet. This is the suggested screen.</p>':''}
   <div class="ds-studio"><div class="card col ds-canvas"><div class="row wrap between">${dsSeg('Screen','phone',st.phone?'1':'0',[['0','Desktop'],['1','Phone']])}
       <label class="small row">Zoom <select data-change="dsZoom" class="level">${[75,100,125].map(z=>`<option value="${z}" ${st.zoom===z?'selected':''}>${z}%</option>`).join('')}</select></label>
@@ -1431,9 +1435,9 @@ const roleList=()=>({...ROLES,...S.customRoles});
 const teamRoles=t=>(t?.roles||(isMarketing(t)?['Marketer','Designer','Data analyst']:['Product manager','Designer','Engineer','Data analyst','Experiment owner'])).filter(r=>roleList()[r]);
 let teamTabOn='';
 // what a role can open and do, edited in a popup from the team's list of roles
-const ACCESS_PAGES=[['home','Home','Goals, top problems and the to-do list.'],['problems','Problems','The full list of customer problems.'],['studio','Studio','Fixes and designs.'],['workspace','Workspace','Studio changes, iterations and reviews.'],['analytics','Analytics','Team tabs with KPIs and customer voice.'],['people','People','Add, remove and organise people and roles.'],['teams','Goals','North Star, KPIs and context for each team.'],['connect','Data sources','Tools, social pages and recordings.'],['roles','Roles and access','Roles and who can do what.']];
+const ACCESS_PAGES=[['home','Home','Goals, top problems and the to-do list.'],['problems','Problems','The full list of customer problems.'],['studio','Workspace: designs','Fixes and designs.'],['workspace','Workspace: team reviews','Design changes, iterations and reviews.'],['analytics','Analytics','Team tabs with KPIs and customer voice.'],['people','People','Add, remove and organise people and roles.'],['teams','Goals','North Star, KPIs and context for each team.'],['connect','Data sources','Tools, social pages and recordings.'],['roles','Roles and access','Roles and who can do what.']];
 // the two locked ones are for admins only, which the server also checks
-const ACCESS_FEATURES=[['design','Create changes in Studio','Make new versions of a page and see the score.'],['send','Send a change for approval','Send a saved change to a reviewer.'],['approve','Approve or reject changes','Decide on changes sent by others.'],['goals','Edit goals and metrics','Change the North Star, KPIs and guardrails.',1],['tickets','See ticket prompts','Copy the ticket prompt for Jira.'],['export','Download analytics data','Export charts and tables.'],['invite','Invite and remove people','Add people to the workspace or remove them.',1]];
+const ACCESS_FEATURES=[['design','Create changes in Workspace','Make new versions of a page and see the score.'],['send','Send a change for approval','Send a saved change to a reviewer.'],['approve','Approve or reject changes','Decide on changes sent by others.'],['goals','Edit goals and metrics','Change the North Star, KPIs and guardrails.',1],['tickets','See ticket prompts','Copy the ticket prompt for Jira.'],['export','Download analytics data','Export charts and tables.'],['invite','Invite and remove people','Add people to the workspace or remove them.',1]];
 const may=f=>access(myRole()).features[f];
 function accessBox(i,r){
   const a=access(r);
@@ -1454,10 +1458,10 @@ function teamRoleList(t,i){
   return `<div class="row between wrap"><b>${list.length} ${list.length===1?'role':'roles'} in this team</b>${edit?btn('+ Create role','teamRoleNew',i,'alt'):''}</div>
     <div class="card" style="overflow-x:auto"><table class="team-roles"><tr><th>Role</th><th>People with this role</th>${edit?'<th><span class="sr">Actions</span></th>':''}</tr>${list.map(r=>`<tr><td><b>${esc(r)}</b></td><td class="mid">${roleCount(i,r)} ${roleCount(i,r)===1?'person':'people'}</td>${edit?`<td><button type="button" class="btn alt sm" data-act="roleEdit" data-arg="${i}|${esc(r)}" aria-label="Edit access for ${esc(r)}">Edit access</button> <button type="button" class="trash" data-act="teamRoleDel" data-arg="${i}|${esc(r)}" aria-label="Delete ${esc(r)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></td>`:''}</tr>`).join('')}</table></div>`;
 }
-const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','The list of problems and their details'],['analytics','Analytics','The KPIs each team set up, with their data'],['studio','Studio','Fixes and designs'],['workspace','Workspace','Review and approve designs'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams and goals','Seats, goals and team context'],['roles','Roles and access','Roles and who can do what']];
-const FEATURE_GROUPS=[['Home',[['sales','See sales numbers',1],['comments','See customer comments']]],['Problems',[['resolve','Mark a problem as resolved'],['assign','Assign a problem to a teammate'],['impact','See the sales impact in dollars',1]]],['Studio',[['design','Create fixes and designs'],['send','Send a change for approval'],['approve','Approve or reject changes'],['tickets','See ticket prompts'],['export','Download analytics data'],['publish','Publish changes']]],['Data',[['connect','Connect data sources'],['docs','Upload documents']]],['Admin',[['invite','Invite people'],['seats','Change seats'],['edit','Edit roles']]]];
+const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','The list of problems and their details'],['analytics','Analytics','The KPIs each team set up, with their data'],['studio','Workspace: designs','Fixes and designs'],['workspace','Workspace: team reviews','Review and approve designs'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams and goals','Seats, goals and team context'],['roles','Roles and access','Roles and who can do what']];
+const FEATURE_GROUPS=[['Home',[['sales','See sales numbers',1],['comments','See customer comments']]],['Problems',[['resolve','Mark a problem as resolved'],['assign','Assign a problem to a teammate'],['impact','See the sales impact in dollars',1]]],['Workspace',[['design','Create fixes and designs'],['send','Send a change for approval'],['approve','Approve or reject changes'],['tickets','See ticket prompts'],['export','Download analytics data'],['publish','Publish changes']]],['Data',[['connect','Connect data sources'],['docs','Upload documents']]],['Admin',[['invite','Invite people'],['seats','Change seats'],['edit','Edit roles']]]];
 const FEATURES=FEATURE_GROUPS.flatMap(g=>g[1]);
-// who changes designs; everyone else opens Studio to look, comment and approve
+// who changes designs; everyone else opens Workspace to look, comment and approve
 const EDIT_ROLES=['Admin','Product manager','Designer','Marketer'];
 function access(role){
   const admin=role==='Admin', none=['people','teams','roles'];
