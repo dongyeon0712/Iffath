@@ -206,11 +206,12 @@ td select{width:auto}
 .panel>h2,.panel>.row>h2{font-size:18px}
 .panel .kpibar{border-bottom:0;padding-bottom:0}
 .panel .plist>.prow:last-child{border-bottom:0;padding-bottom:4px}
-.homegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
-.slot{min-width:0;display:flex;flex-direction:column;gap:8px}.s2{grid-column:span 2}.s1{grid-column:span 1}
-.editing>.slot{border:2px dashed #bfd4fe;border-radius:12px;padding:10px;cursor:grab}.editing>.slot.over{border-color:var(--blue);background:#eff6ff}
-.editing>.slot>:not(.movebar){pointer-events:none}.movebar{font-weight:600}
-@media(max-width:900px){.homegrid>.slot{grid-column:span 2}}
+.homegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:stretch}.homegrid.one{grid-template-columns:minmax(0,1fr)}
+.homecol{display:flex;flex-direction:column;gap:22px;min-width:0}.homecol>.slot:last-child{flex:1}.homecol>.slot>:not(.movebar){margin:0}.homecol>.slot:last-child>:not(.movebar){flex:1}
+.slot{min-width:0;display:flex;flex-direction:column;gap:8px}
+.editing .slot{border:2px dashed #bfd4fe;border-radius:12px;padding:10px;cursor:grab}.editing .slot.over{border-color:var(--blue);background:#eff6ff}
+.editing .slot>:not(.movebar){pointer-events:none}.movebar{font-weight:600}
+@media(max-width:900px){.homegrid{grid-template-columns:minmax(0,1fr)}}
 .roles{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
 .rolelist{display:flex;flex-direction:column;gap:4px;padding:12px}.rolelist>.small{padding:2px 8px 6px}
 .rolelist button{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:9px 10px;cursor:pointer;font:inherit;color:inherit}
@@ -1014,13 +1015,16 @@ V.home=()=>{
     say:['What customers say',sayCard()],
     todo:['What to do next',todoCard()]};
   const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='problems'||k==='perf';
-  // problems and analytics share a row when they sit next to each other
-  const span=(k,i)=>half(k)&&(half(shown[i-1]||'')||half(shown[i+1]||''))?'s1':'s2';
+  // two packed columns: analytics on one side, everything else stacked on the other, both ending level
+  const side=shown.includes('perf')?'perf':'say', main=shown.filter(k=>k!==side);
+  const flip=shown.includes('problems')&&shown.indexOf(side)<shown.indexOf('problems')&&shown.indexOf(side)<shown.indexOf('todo');
+  const slot=k=>{const i=shown.indexOf(k);return `<div class="slot" ${edit?`draggable="true" data-card="${k}"`:''}>
+      ${edit?`<div class="movebar row"><span class="grow">⠿ ${cards[k][0]}</span><button class="btn alt sm" data-act="moveCard" data-arg="${k}|-1" aria-label="Move ${cards[k][0]} up" ${i?'':'disabled'}>↑</button><button class="btn alt sm" data-act="moveCard" data-arg="${k}|1" aria-label="Move ${cards[k][0]} down" ${i<shown.length-1?'':'disabled'}>↓</button></div>`:''}${cards[k][1]}</div>`};
+  const cols=[main,shown.includes(side)?[side]:[]].filter(c=>c.length);if(flip) cols.reverse();
   return homeHead([S.mode==='demo'?'Invented data pack · through Dec 21, 2026':'',updatedNote()].filter(Boolean).join(' · '),
     `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+
     `${edit?'<p class="small mid">Drag a card to a new spot, or use the arrows.</p>':''}
-    <div class="homegrid ${edit?'editing':''}">${shown.map((k,i)=>`<div class="slot ${span(k,i)}" ${edit?`draggable="true" data-card="${k}"`:''}>
-      ${edit?`<div class="movebar row"><span class="grow">⠿ ${cards[k][0]}</span><button class="btn alt sm" data-act="moveCard" data-arg="${k}|-1" aria-label="Move ${cards[k][0]} up" ${i?'':'disabled'}>↑</button><button class="btn alt sm" data-act="moveCard" data-arg="${k}|1" aria-label="Move ${cards[k][0]} down" ${i<shown.length-1?'':'disabled'}>↓</button></div>`:''}${cards[k][1]}</div>`).join('')}</div>`;
+    <div class="homegrid ${edit?'editing':''} ${cols.length<2?'one':''}">${cols.map(c=>`<div class="homecol">${c.map(slot).join('')}</div>`).join('')}</div>`;
 };
 
 const mentions=()=>MENTIONS.filter(m=>S.social[m[0]]);
