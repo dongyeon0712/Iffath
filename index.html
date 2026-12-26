@@ -352,6 +352,13 @@ form.modal{max-height:90vh;overflow:auto}
 .more-list{flex:1 1 260px;max-width:360px;background:#fff;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
 .more-step{display:flex;align-items:center;gap:12px;background:none;border:0;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.more-step i{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid #8b93a1;display:grid;place-items:center;font-style:normal;font-size:13px}.more-step.done i{background:var(--blue);border-color:var(--blue);color:#fff}
 .sr-done{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.top{display:flex;flex-direction:column;gap:12px}.top-all{background:none;border:0;font-size:26px;line-height:1;color:var(--soft);cursor:pointer;padding:0 8px}
+.top-card{display:flex;align-items:center;gap:16px;width:100%;padding:18px 20px;background:#fff;border:1.5px solid var(--line);border-radius:18px;font:inherit;color:inherit;text-align:left;cursor:pointer}.top-card:hover{border-color:#b9c8f5}
+.top-card>.grow{display:flex;flex-direction:column;gap:4px;min-width:0}.top-card b{font-size:15px}.top-card .soft{font-size:13px}
+.top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
+.top-tag{flex:none;background:#f3f4f6;color:#4b5563;border-radius:12px;padding:10px 14px;font-size:12px;font-weight:600;white-space:nowrap}.top-tag.high{background:#eff6ff;color:var(--blue)}
+.top-go{flex:none;font-weight:700;color:var(--soft)}
+@media(max-width:600px){.top-card{flex-wrap:wrap;gap:10px;padding:14px}.top-card>.grow{flex:1 1 calc(100% - 50px)}.top-tag{margin-left:44px}.top-go{margin-left:auto}}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -461,7 +468,7 @@ let TEAM = {
   raj:{n:'Victor Chen',r:'Engineer',c:'#2f6bff'},
 };
 let PROBLEMS = [
- {id:'size',t:'Product pages do not show dimensions',e:'📏',c:'#2a2925',sev:'High',kpi:'Return rate',now:'6.3%',goal:'5.5%',impact:'43% of returned value: “different from expected”',users:'',
+ {id:'size',mentions:1691,t:'Product pages do not show dimensions',e:'📏',c:'#2a2925',sev:'High',kpi:'Return rate',now:'6.3%',goal:'5.5%',impact:'43% of returned value: “different from expected”',users:'',
   sum:'Shoppers cannot tell if a shower curtain or caddy will fit.',
   funnel:[],
   evidence:[['📊','Shopify returns','43% of returned value says “different from expected”','2025'],['📊','Shopify','Online return rate is 6.3%, target 5.5%','2026 to Dec 21'],['💬','Instagram and YouTube','About 8% of comments ask about size','data pack'],['🎥','Recording','Shopper zoomed the photo 4 times, then left','illustrative, not in your file']],
@@ -469,7 +476,7 @@ let PROBLEMS = [
   sols:[{t:'Show a size line under the product name',lift:'−0.8 pt returns',days:3,eff:'Low',cost:'$',conf:'High',pro:'Fast, visible before add to cart',con:'Needs size data for 38 products',who:'Engineer'},
         {t:'Add a size guide with scale photos',lift:'−1.1 pt returns',days:10,eff:'Medium',cost:'$$',conf:'Medium',pro:'Answers “will it fit” visually',con:'Needs a photo shoot',who:'Designer'},
         {t:'“Will it fit?” calculator',lift:'−1.3 pt returns',days:25,eff:'High',cost:'$$$',conf:'Low',pro:'Most personal answer',con:'Slow to build, untested',who:'Engineer'}]},
- {id:'gift',t:'Gift wrap and delivery date show up too late',e:'🎁',c:'#2a2925',sev:'High',kpi:'Checkout completion',now:'47.1%',goal:'52%',impact:'52.9% of started checkouts do not finish',users:'',
+ {id:'gift',mentions:395,t:'Gift wrap and delivery date show up too late',e:'🎁',c:'#2a2925',sev:'High',kpi:'Checkout completion',now:'47.1%',goal:'52%',impact:'52.9% of started checkouts do not finish',users:'',
   sum:'They only appear on the last step of checkout.',
   funnel:[['Checkout started',100],['Order placed',47.1]],
   evidence:[['📊','Shopify','Checkout completion is 47.1%, target 52%','2026 to Dec 21'],['💬','Instagram and YouTube','Some comments ask about shipping and gifts','data pack'],['🎥','Recording','Shopper left payment to look for a delivery date','illustrative, not in your file']],
@@ -735,6 +742,11 @@ const homeHead=(sub,right='')=>`<header class="home-head">${logoMark('big')}<div
 const shortName=v=>String(v||'').split(/[;(]/)[0].trim();
 const figure=v=>(String(v||'').match(/[$€£]?\d[\d,.]*(?:\s?(?:%|sec\b|min\b|pts?\b|days?\b))?/)||[shortName(v)])[0];
 const sentence=v=>String(v||'').split(/(?<=[.!?])\s|;/)[0];
+// Home: why each problem ranks where it does, and how often people raised it
+const topCard=(p,i)=>{const n=+p.mentions||0;
+  return `<button type="button" class="top-card" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
+  <span class="grow"><b>${p.t}</b><span class="soft">${esc(String(p.why||p.impact||p.sum||''))}</span></span>
+  <span class="top-tag ${p.sev==='High'?'high':''}"><span class="sr-done">${esc(p.sev||'')} priority. </span>${n?'Mentioned '+n.toLocaleString('en-US')+(n===1?' time':' times'):esc(p.sev||'')}</span><span class="top-go" aria-hidden="true">›</span></button>`};
 const probRow=(p,i)=>`<button class="prow" data-act="nav" data-arg="problem/${p.id}"><span class="num">${i+1}</span>
   <span><h3 style="font-size:15px">${p.t}</h3><span class="small soft clamp1">${sentence(p.sum)}</span><span class="small clamp1"><span class="soft">Proposed:</span> ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</span></span>
   <span class="small"><span class="soft">${shortName(p.kpi)}</span><br>${figure(p.now)} → <span class="mark">${figure(p.goal)}</span></span>
@@ -829,8 +841,8 @@ const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
       ${S.kpiOpen?`<div style="overflow-x:auto;margin-top:12px"><table><tr><th>KPI</th><th>2024</th><th>2025</th><th>2026</th><th>Target 2027</th><th>Status</th></tr>${KPIS.map(k=>`<tr><td>${k[0]}<div class="small soft">${k[1]}</div></td><td>${k[2]}</td><td>${k[3]}</td><td><b>${k[4]}</b></td><td>${k[5]}</td><td>${attention(k)?pill(attention(k),'#e5484d'):''}</td></tr>`).join('')}</table></div><p class="small soft" style="margin-top:8px">Needs attention: a top problem affects it, or it is 15% or more from its 2027 target.</p>`:''}</div>`:'';
   const cards={
     perf:['Performance',real()?ownPerf()||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
-    problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="card panel"><div class="row between wrap"><h2>Top 3 problems holding back your KPIs</h2>${btn('See all details','nav','problems','alt sm')}</div>
-      <div class="plist">${PROBLEMS.map(probRow).join('')}</div></section>`],
+    problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="top" aria-label="Top problems"><div class="row between"><h2>Top problems</h2><button type="button" class="top-all" data-act="nav" data-arg="problems" aria-label="See all problem details">›</button></div>
+      ${PROBLEMS.map(topCard).join('')}</section>`],
     say:['What customers say',real()?ownQuotes():mentionsCard(3)],
     todo:['Action items',todoCard()]};
   const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='say'||k==='todo';
@@ -2103,7 +2115,7 @@ function useData(){
   (S.findings?.problems||[]).slice(0,3).forEach((p,n)=>{
     const id='p'+(n+1), sols=p.solutions.filter(x=>x.title).slice(0,3), first=sols[0];
     if(!first) return;
-    PROBLEMS.push({id,t:p.title,e:'🧩',c:'#2a2925',sev:p.severity,kpi:p.kpi,now:p.now,goal:p.goal,impact:p.impact,users:'',sum:p.summary,
+    PROBLEMS.push({id,why:p.why,mentions:p.mentions,t:p.title,e:'🧩',c:'#2a2925',sev:p.severity,kpi:p.kpi,now:p.now,goal:p.goal,impact:p.impact,users:'',sum:p.summary,
       funnel:p.funnel.map(f=>[f.step,Math.max(0,Math.min(100,Math.round(f.percent*10)/10))]),
       evidence:p.evidence.map(e=>[icon[e.type]||'🔍',e.source,e.text,'']),causes:p.causes,
       sols:sols.map(x=>({t:x.title,lift:x.expected||'—',eff:x.effort,conf:x.confidence,pro:x.upside,con:x.tradeoff,who:x.owner}))});
