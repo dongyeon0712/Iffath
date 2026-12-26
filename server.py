@@ -288,20 +288,27 @@ def change(db, user, body):
         ws["reviews"] = {k: r for k, r in ws.get("reviews", {}).items() if r.get("group") != body["id"]}
     elif op in ("review", "unvariant", "decide", "approve", "comment"):
         # designs saved from Studio, and what the team says about them
+        # each workspace keeps its own design of a problem, saved as "p1" or, after the first, "p1:g123"
         reviews = ws.setdefault("reviews", {})
-        r, me = reviews.get(pid), user["email"]
+        pid, me = str(body.get("pid", ""))[:40], user["email"]
+        r = reviews.get(pid)
         member_of = lambda gid: any(g["id"] == gid and me in g["members"] for g in ws.get("groups", []))
-        stale = op == "review" and r and r["title"] != str(body.get("title", ""))[:200]  # from an earlier analysis
-        if r and not stale and not admin and not member_of(r.get("group")):
+        if op != "review" and r and not admin and not member_of(r.get("group")):
             return "This design is in a workspace you are not in. Ask to be added."
         if op == "review" and can_design(db, user) and pid:
             gid = str(body.get("group"))
             if not any(g["id"] == gid for g in ws.get("groups", [])) or not (admin or member_of(gid)):
                 return "Choose a workspace you belong to."
-            title = str(body.get("title", ""))[:200]
+            title, problem = str(body.get("title", ""))[:200], pid.split(":")[0]
+            # this workspace's design of the problem, if it has one
+            key = next((k for k, x in reviews.items() if k.split(":")[0] == problem and x.get("group") == gid), None)
+            if not key and r and r["title"] == title and (admin or (me == r["creator"] and member_of(r.get("group")))):
+                key = pid  # its creator or an admin moves a design to another workspace
+            if not key:  # a new one, leaving other workspaces' designs alone
+                taken = problem in reviews and reviews[problem]["title"] == title  # else empty, or from an earlier analysis
+                key = f"{problem}:{gid}" if taken else problem
+            pid, r = key, reviews.get(key)
             old = r if r and r["title"] == title else None
-            if old and not admin and me != old["creator"]:
-                gid = old["group"]  # only its creator or an admin moves a design
             variants = [dict(v) for v in old["variants"]] if old else []
             for v in body.get("variants")[:12] if isinstance(body.get("variants"), list) else []:
                 if not (isinstance(v, dict) and isinstance(v.get("style"), dict) and re.fullmatch(r"v\d{1,3}", str(v.get("id")))):

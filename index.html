@@ -391,6 +391,9 @@ form.modal{max-height:90vh;overflow:auto}
 @media(max-width:700px){.pcard{flex-wrap:wrap;gap:10px}.pcard-main{flex:1 1 calc(100% - 60px)}.pcard-tags{max-width:none;justify-content:flex-start;flex:1}}
 .setup{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:520px}.setup>.row{align-self:stretch}.setup h2{margin:0}.setup ul{list-style:none;margin:0;padding:0;align-self:stretch}
 .setup-step{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;padding:9px 0;text-align:left;font:inherit;color:inherit;cursor:pointer}.setup-step:hover span{color:var(--blue)}.setup-step i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #9ca3af;display:grid;place-items:center;font-style:normal;font-size:13px;color:#fff}.setup-step.done{color:var(--soft)}.setup-step.done i{background:var(--blue);border-color:var(--blue)}
+.job-banner{display:flex;flex-direction:column;gap:12px;background:#eff6ff;border-radius:16px;padding:18px 20px}.job-banner p{margin:2px 0 0}.job-top{display:flex;gap:14px;align-items:center}.job-top b{color:#1447e6}
+.job-spin{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid #bfd3fb;border-top-color:var(--blue);animation:job-spin 1s linear infinite}@keyframes job-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.job-spin{animation:none}}
+.job-row{display:flex;align-items:center;gap:14px}.job-row>span{flex:none;min-width:80px}.job-bar{flex:1;height:10px;border-radius:99px;background:#fff;overflow:hidden}.job-bar i{display:block;height:100%;border-radius:99px;background:var(--blue);transition:width 1s linear}.job-pct{flex:none;min-width:76px;text-align:right;font-size:13px}.job-banner.failed{background:#fef2f2;color:#b42318}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -798,7 +801,7 @@ function contextBanner(){
 const companyContext=()=>{seedGoals();const n=S.north;return [n?.name?'Company goal: '+[n.name,n.now&&'now '+n.now,n.target&&'target '+n.target,n.by].filter(Boolean).join(', '):'',
   ...S.teams.map(t=>[t.about?.trim()&&'does: '+t.about.trim(),t.kpis?.length&&'measures: '+t.kpis.map(k=>k.name+(k.target?' (target '+k.target+')':'')).join('; '),
     ...(t.context||[]).filter(c=>c.text).map(c=>c.name+': '+c.text.slice(0,300))].filter(Boolean)).map((x,i)=>x.length?'Team '+S.teams[i].name+' '+x.join('. '):'')].filter(Boolean).join('\n').slice(0,4000)};
-const homeHead=(sub,right='')=>`<header class="home-head">${logoMark('big')}<div class="grow">${S.mode==='demo'||S.company?`<p class="eyebrow">${S.mode==='demo'?'Hearth and Co.':esc(S.company)}</p>`:''}<h1>${greeting()}${myFirst()?', '+esc(myFirst()):''}</h1><p class="soft">${sub}</p></div><div class="row">${right}<span class="bell-wrap">${bell()}</span></div></header>${contextBanner()}`;
+const homeHead=(sub,right='')=>`<header class="home-head">${logoMark('big')}<div class="grow">${S.mode==='demo'||S.company?`<p class="eyebrow">${S.mode==='demo'?'Hearth and Co.':esc(S.company)}</p>`:''}<h1>${greeting()}${myFirst()?', '+esc(myFirst()):''}</h1><p class="soft">${sub}</p></div><div class="row">${right}<span class="bell-wrap">${bell()}</span></div></header>${jobBanner()}${contextBanner()}`;
 
 // long findings are cut to the essentials; the problem page has the detail
 const shortName=v=>String(v||'').split(/[;(]/)[0].trim();
@@ -966,7 +969,7 @@ function placeCard(from,to){
 }
 V.home=()=>{
   countMentions();
-  if(!S.analyzed) return homeHead(setupCard()?'Finish setting up to get your first findings.':'Three steps to your first problems.')+setupCard()+needData();
+  if(!S.analyzed) return homeHead(setupCard()?'Finish setting up to get your first findings.':'Three steps to your first problems.')+setupCard()+(JOB?.running?'':needData());
   const stats=S.mode==='demo'&&access(myRole()).features.sales?perf(true)+demoBehind():'';
   const cards={
     perf:['Performance',real()?ownPerf(true)||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
@@ -1018,7 +1021,7 @@ const waiting=r=>{const me=meId(), mine=r.approvals[me]||[], num=id=>+String(id)
   return r.variants.filter(v=>v.by!==me&&num(v.id)>last).pop()};
 const todoList=()=>{
   const me=meId(), order=S.todoOrder||[], place=id=>{const i=order.indexOf(id);return i<0?-1:i};  // new ones go on top
-  return Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&waiting(r)&&!S.tasks.some(t=>t.pid===pid))
+  return Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&waiting(r)&&!S.tasks.some(t=>t.pid===probOf(pid)))
     .sort((x,y)=>place(x[0])-place(y[0])||y[1].at-x[1].at);
 };
 const todoCard=()=>{
@@ -1173,7 +1176,9 @@ function dsBoard(kind,pid,style,o){
 const dsState=()=>S.ds=S.ds||{v:0,phone:true,after:true,zoom:100,chat:{}};
 const meId=()=>shared()&&SESSION?SESSION.user.email:S.role==='admin'?S.people[0]?.name||'Admin':TEAM[S.role]?.n||'You';
 const who=id=>{const p=S.people.find(x=>(shared()?x.email:x.name)===id);return {name:p?.name||id,role:p?.title||p?.role||''}};
-const reviewOf=p=>{const r=(S.reviews||{})[p.id];return r&&r.title===p.t?r:null};
+const probOf=key=>String(key).split(':')[0]; // a saved design is "p1" or, in a second workspace, "p1:g123"
+const keyOf=p=>Object.entries(S.reviews||{}).filter(([k,r])=>probOf(k)===p.id&&r.title===p.t).sort((a,b)=>(!!groupOf(b[1])?.members.includes(meId()))-(!!groupOf(a[1])?.members.includes(meId()))||b[1].at-a[1].at)[0]?.[0];
+const reviewOf=p=>(S.reviews||{})[keyOf(p)]||null;
 const solKey=id=>(picks(id).length?picks(id):[0]).join(',');
 function variantsOf(p){
   const saved=reviewOf(p)?.variants||[], draft=((S.drafts||{})[p.id+p.t]||[]).filter(d=>d.by===meId()), key=solKey(p.id);
@@ -1247,15 +1252,16 @@ const groupOf=r=>(S.groups||[]).find(g=>g.id===r.group);
 const peopleCount=n=>n+(n===1?' person':' people');
 const faces=ids=>`<span class="ds-faces">${ids.slice(0,6).map(k=>ava(who(k).name)).join('')}</span>`;
 function changeCount(kind,pid,style){
+  pid=probOf(pid);
   if(style.rows){const c=style.rows.filter(r=>r[2]==='new').length;return c+(c===1?' change':' changes')+' on 1 page'}
   if(kind==='gift') return (style.chips?4:3)+' changes on 2 pages';
   const n=DESIGN[pid]?afterRows(pid,style.sols).filter(r=>r[2]==='new').length:0;
   return n+(n===1?' change':' changes')+' on 1 page';
 }
-const thumb=(kind,pid,style)=>`<div class="ds-thumb" aria-hidden="true"><div>${dsBoard(kind,pid,style,{after:true,phone:true,thumb:true})}</div></div>`;
+const thumb=(kind,pid,style)=>`<div class="ds-thumb" aria-hidden="true"><div>${dsBoard(kind,probOf(pid),style,{after:true,phone:true,thumb:true})}</div></div>`;
 const modalBox=(title,inner,foot,form)=>`<div class="overlay"><form class="card modal col" role="dialog" aria-modal="true" aria-label="${title}" data-form="${form}" novalidate><div class="row between"><h2>${title}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${inner}<div class="row" style="justify-content:flex-end"><button type="button" class="btn alt" data-act="close">Cancel</button>${foot}</div></form></div>`;
 function saveBox(){
-  const p=P(S.studio), m=S.wsm, old=reviewOf(p), list=groups().filter(x=>!old||myRole()==='Admin'||old.creator===meId()||x.id===old.group), g=list.find(x=>x.id===m.sel)||list[0], v=variantsOf(p), k=Math.min(dsState().v,v.length-1), kind=isGift(p.t)?'gift':'rows';
+  const p=P(S.studio), m=S.wsm, old=reviewOf(p), list=groups(), g=list.find(x=>x.id===m.sel)||list.find(x=>x.id===old?.group)||list[0], v=variantsOf(p), k=Math.min(dsState().v,v.length-1), kind=isGift(p.t)?'gift':'rows';
   if(g) m.sel=g.id;
   const inner=`<label class="f">Select workspace<select data-change="wsSel" ${g?'':'disabled'}>${g?list.map(x=>`<option value="${esc(x.id)}" ${x===g?'selected':''}>${esc(x.name)} · ${peopleCount(x.members.length)}</option>`).join(''):'<option>No workspaces yet</option>'}</select></label>
     ${g?`<div class="ds-pick">${thumb(kind,p.id,v[k].style)}<div><b>${p.t}</b><p class="small mid">${v.length>1?v.length+' variants':'Variant 1'} · ${changeCount(kind,p.id,v[k].style)}</p></div></div>${canMake()?'<button type="button" class="link" data-act="wsNew" data-arg="save">+ Create another workspace</button>':''}`
@@ -1280,19 +1286,19 @@ function savedToast(name,pid){
 }
 async function saveDesign(gid){
   const p=P(S.studio), g=(S.groups||[]).find(x=>x.id===gid); if(!p||!g||!canDesign()) return;
-  const old=reviewOf(p), variants=JSON.parse(JSON.stringify(variantsOf(p))), approvals={};
+  const from=keyOf(p), old=reviewOf(p), variants=JSON.parse(JSON.stringify(variantsOf(p))), approvals={};
   Object.entries(old?.approvals||{}).forEach(([k,ids])=>approvals[k]=ids.filter(id=>JSON.stringify(old.variants.find(v=>v.id===id)?.style)===JSON.stringify(variants.find(v=>v.id===id)?.style)));
   const gift=isGift(p.t), decisions=old?.decisions||{who:p.users||(gift&&!shared()?'Gift giver · Like Linda, 52, a teacher':''),for:p.kpi,run:'',keep:p.goal?p.kpi+' reaches '+p.goal:'',stop:''};
   const extra={group:gid,sev:p.sev||'',where:gift?'Gift shopping › Gifts page and Gift guide':DESIGN[p.id]?.screen||''};
   if(shared()){
     // the draft is only let go once the server has it
-    try{const v=await call('/api/workspace',{op:'review',pid:p.id,title:p.t,variants,decisions,...extra});delete (S.drafts||{})[p.id+p.t];modal=null;apply(v,true)}
+    try{const v=await call('/api/workspace',{op:'review',pid:from||p.id,title:p.t,variants,decisions,...extra});delete (S.drafts||{})[p.id+p.t];modal=null;apply(v,true)}
     catch(e){return toast(e.message)}
   }else{
-    (S.reviews=S.reviews||{})[p.id]={title:p.t,creator:old?.creator||meId(),at:Date.now(),...extra,variants,approvals,decisions,comments:old?.comments||[]};
+    (S.reviews=S.reviews||{})[from||p.id]={title:p.t,creator:old?.creator||meId(),at:Date.now(),...extra,variants,approvals,decisions,comments:old?.comments||[]};
     delete (S.drafts||{})[p.id+p.t];
   }
-  modal=null;render();savedToast(g.name,p.id);
+  modal=null;render();savedToast(g.name,Object.keys(S.reviews||{}).find(k=>probOf(k)===p.id&&S.reviews[k].group===gid)||p.id);
 }
 const ticketOf=(pid,r)=>{
   const lead=r.variants.map((v,k)=>[v,k,tally(r,v.id).length]).sort((a,b)=>b[2]-a[2])[0], [v,k]=lead, s=v.style;
@@ -1376,17 +1382,17 @@ V.workspace=id=>{
   const r=(S.reviews||{})[id];
   if(!r) return workspaceList();
   const member=groupOf(r)?.members.includes(meId());
-  const a=approvers(r), me=meId(), mine=r.approvals[me]||[], p=P(id), live=p&&p.t===r.title, kind=isGift(r.title)?'gift':'rows';
+  const a=approvers(r), me=meId(), mine=r.approvals[me]||[], prob=probOf(id), p=P(prob), live=p&&p.t===r.title, kind=isGift(r.title)?'gift':'rows';
   const counts=r.variants.map(v=>tally(r,v.id).length), most=Math.max(...counts);
   const score=!shared()&&kind==='gift'?[[8.6,8.2,'$1.03 to $1.06'],[7.4,6.9,'$1.03 to $1.04']]:[];
   const bar=(label,val,color)=>`<div class="ds-score"><span>${label}</span><span class="mood"><i style="width:${val*10}%;background:${color}"></i></span><b>${val}</b></div>`;
   const editor=(me===r.creator||myRole()==='Admin')&&canDesign();
-  const task=live&&S.tasks.find(t=>t.pid===id);
-  const send=!live||!most?'':task?`<div class="card col">${pill('Sent to '+TEAM[task.who].n,'#10a85c')}${btn('View tasks','nav','tasks','alt')}</div>`:myRole()!=='Admin'?'':`<form class="card col" data-form="assign" data-id="${id}"><h2>Send the approved design to build</h2><label class="f">Assignee<select name="who">${Object.entries(TEAM).filter(x=>!x[1].invited).map(([k,w])=>`<option value="${k}">${w.n} · ${w.r}</option>`).join('')}</select></label><label class="f">Due date<input type="date" name="due" required value="${new Date(Date.now()+14*864e5).toISOString().slice(0,10)}"></label><button class="btn">Create task</button></form>`;
+  const task=live&&S.tasks.find(t=>t.pid===prob);
+  const send=!live||!most?'':task?`<div class="card col">${pill('Sent to '+TEAM[task.who].n,'#10a85c')}${btn('View tasks','nav','tasks','alt')}</div>`:myRole()!=='Admin'?'':`<form class="card col" data-form="assign" data-id="${prob}"><h2>Send the approved design to build</h2><label class="f">Assignee<select name="who">${Object.entries(TEAM).filter(x=>!x[1].invited).map(([k,w])=>`<option value="${k}">${w.n} · ${w.r}</option>`).join('')}</select></label><label class="f">Due date<input type="date" name="due" required value="${new Date(Date.now()+14*864e5).toISOString().slice(0,10)}"></label><button class="btn">Create task</button></form>`;
   const person=(k,right)=>{const w=who(k);return `<div class="row between"><span class="row">${ava(w.name)}<span><b class="small">${esc(w.name)}</b><br><span class="small soft">${esc(w.role)}</span></span></span>${right}</div>`};
   return `<header><div class="grow"><p class="small soft"><a href="#workspace">Workspace</a> › <a href="#workspace/${esc(r.group||'')}">${esc(groupOf(r)?.name||'Review')}</a></p><h1>${esc(r.title)}</h1><p class="row wrap small"><span class="an-chip">${most?'':'In review · '}${a.done.length} of ${a.others.length} approved</span><span class="mid">${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></p></div></header>
   <div class="ds-review"><div class="card col"><h2>Variants</h2>${r.variants.map((v,k)=>{const names=tally(r,v.id), lead=most&&counts[k]===most&&counts.indexOf(most)===k, ok=mine.includes(v.id);
-      return `<div class="ds-var ${lead?'lead':''}"><div class="ds-thumb" aria-hidden="true"><div>${dsBoard(kind,id,v.style,{after:true,phone:true,thumb:true})}</div></div>
+      return `<div class="ds-var ${lead?'lead':''}"><div class="ds-thumb" aria-hidden="true"><div>${dsBoard(kind,prob,v.style,{after:true,phone:true,thumb:true})}</div></div>
       <div class="col grow" style="gap:8px"><div class="row wrap"><h3>Variant ${k+1}</h3>${lead?'<span class="an-chip good">Selected · most approvals</span>':score.length&&!most&&k===0?'<span class="an-chip good">Best score</span>':''}</div>
       <p class="small mid">Designed by <b>${esc(byline(v.by))}</b></p>${score[k]?bar('UX rating',score[k][0],'#155dfc')+bar('Business impact',score[k][1],'#047857')+`<p class="small soft">Online revenue per visit, ${score[k][2]}. Sample scores.</p>`:''}
       <p class="small soft">${names.length?'Approved by '+names.map(x=>esc(who(x).name)).join(', '):'Approved by no one yet'}</p>
@@ -1702,7 +1708,7 @@ function companyGoals(){
       <section class="card goal-card" aria-label="Company guardrails"><span class="goal-head"><h3>Company guardrails</h3>${state(guard)}</span><span class="small soft">Watched by every team</span>${rows(guard)||'<span class="goal-row soft">No guardrails yet</span>'}</section></div>`;
 }
 // goals from files: a KPI list (CSV) is read here; anything else is read by Claude on the server
-let goalsReading=false, goalsProblem='';
+let goalsReading=false, goalsProblem='', goalsBegan=0;
 const goalDrop=()=>`<section class="card goal-add" data-goaldrop aria-label="Add goals from your files"><div><h2>Add goals from your files</h2><p class="small mid">kae.do reads them and fills in the North Star, KPIs, metrics and guardrails for every team.</p></div>
   <div class="goal-zone">${goalsReading?'<span role="status"><b>Reading your files…</b><br><span class="small soft">This can take a minute or two.</span></span>':`<b>Drag and drop your files here</b><span class="small soft">PDF, Word, CSV, text or images</span><label class="btn sm">Choose files<input type="file" multiple hidden data-change="goalFiles" accept=".csv,.tsv,.pdf,.doc,.docx,.rtf,.odt,.txt,.md,.png,.jpg,.jpeg,.webp"></label>`}</div>
   ${goalsProblem?`<p class="small" role="alert" style="color:#b42318">${esc(goalsProblem)}</p>`:''}</section>`;
@@ -1717,7 +1723,7 @@ async function goalFiles(input){
   }
   if(!rest.length) return;
   if(!shared()){goalsProblem='Reading documents needs a company account. Here, drop a CSV with Team, Name, Now and Target columns.';return render()}
-  goalsReading=true;render();
+  goalsReading=true;goalsBegan=Date.now();render();
   try{
     const files=await Promise.all(rest.map(async f=>({name:f.name,data:await b64(f)})));
     const out=await api('/api/goals',{method:'POST',headers:{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Session':SESSION?.token||''},body:JSON.stringify({files,teams:S.teams.map(t=>t.name)})});
@@ -2421,12 +2427,14 @@ async function analyseReal(){
   if(JOB?.running) return;
   if(location.protocol==='file:') return toast('Open kae.do with “Start kae.do” so it can reach Claude.');
   if(!FILES.length&&!gaReady()){go('connect');return toast('Add your files or connect Google Analytics first')}
-  JOB={running:true,note:'Preparing your files…'};render();
+  JOB={running:true,note:'Preparing your files…',phase:'prepare',done:0,total:FILES.length};go('home');
   try{
     const files=[];
-    for(const f of FILES) if(video.test(f.name)) files.push(...await frames(f)); else files.push({name:f.name,data:await b64(f)});
+    for(const f of FILES){if(video.test(f.name)) files.push(...await frames(f)); else files.push({name:f.name,data:await b64(f)});JOB.done++}
     if(!files.length&&!gaReady()) throw new Error('Those recordings could not be opened in this browser. Try MP4 (H.264) or add screenshots.');
-    const start=await api('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Session':SESSION?.token||''},body:JSON.stringify({files,company:S.company||'',website:S.website||'',goal:S.goalText||'',context:companyContext()})});
+    JOB.phase='upload';
+    const start=await upload('/api/analyze',{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Session':SESSION?.token||''},JSON.stringify({files,company:S.company||'',website:S.website||'',goal:S.goalText||'',context:companyContext()}),p=>JOB.sent=p);
+    JOB.phase='read';JOB.since=Date.now();
     const began=Date.now(), mine=S;
     let job={status:'running'}, missed=0;
     do{JOB.note='Claude is reading your files… '+Math.round((Date.now()-began)/1000)+'s. This usually takes a few minutes.';
@@ -2475,6 +2483,31 @@ function countState(){
   if(!csvFiles().length) return `<p class="mid">No comment files are saved in this browser. Add your CSV files here to count them.</p><div>${btn('Add files','nav','connect','alt sm')}</div>`;
   return `${countError?`<p class="joberr" role="alert">The comments could not be counted: ${esc(countError)}</p>`:'<p class="mid">The comments are not counted yet.</p>'}<div>${btn(countError?'Try again':'Count now','countNow','','alt sm')}</div>`;
 }
+// Home says what is happening while files are sent and read. Preparing and sending are measured;
+// Claude gives no progress while it reads, so that part is an estimate from the time passed
+function jobState(){
+  if(!JOB?.running&&!goalsReading) return null;
+  if(!JOB?.running) return {phase:'goals',title:'We are reading your goals file.',sub:'This takes a minute or two. You can keep looking around.',label:'Goals',pct:estimate(goalsBegan,10,45)};
+  const n=JOB.total||0, label=n?n+(n===1?' file':' files'):'Your data';
+  if(JOB.phase==='read') return {phase:'read',title:'Your files are uploaded. We are finding your top problems.',sub:'This takes a few minutes. You can keep looking around.',label,pct:estimate(JOB.since,25,120),guess:true};
+  return {phase:'send',title:'Your files are uploading.',sub:'This takes a few minutes. Keep this tab open until the upload finishes.',label,pct:JOB.phase==='upload'?10+Math.round(15*(JOB.sent||0)):Math.round(10*(JOB.done||0)/(n||1))};
+}
+const estimate=(since,from,pace)=>Math.round(from+(95-from)*(1-Math.exp(-(Date.now()-since)/1000/pace)));
+function jobBanner(){
+  const j=jobState();
+  if(!j) return JOB?.error?`<section class="job-banner failed" id="jobBanner" data-phase="failed"><p role="alert"><b>Your files were not read.</b> ${esc(JOB.error)}</p><div>${btn('Go to your files','nav','connect','alt sm')}</div></section>`:'';
+  return `<section class="job-banner" id="jobBanner" data-phase="${j.phase}" aria-label="Upload progress"><div class="job-top"><span class="job-spin" aria-hidden="true"></span><div role="status"><b>${j.title}</b><p class="small soft">${j.sub}</p></div></div>
+    <div class="job-row"><span class="small soft">${j.label}</span><div class="job-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${j.pct}"><i style="width:${j.pct}%"></i></div><b class="job-pct">${j.guess?'about ':''}${j.pct}%</b></div></section>`;
+}
+setInterval(()=>{const el=document.getElementById('jobBanner'), j=jobState();if(!el||!j) return;
+  if(el.dataset.phase!==j.phase){el.outerHTML=jobBanner();return}
+  el.querySelector('.job-bar i').style.width=j.pct+'%';el.querySelector('.job-bar').setAttribute('aria-valuenow',j.pct);el.querySelector('.job-pct').textContent=(j.guess?'about ':'')+j.pct+'%';
+},1000);
+// fetch cannot say how much has been sent, so the upload uses XMLHttpRequest
+const upload=(path,headers,body,sent)=>new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST',SERVER+path);
+  Object.entries(headers).forEach(([k,v])=>x.setRequestHeader(k,v));x.upload.onprogress=e=>{if(e.lengthComputable)sent(e.loaded/e.total)};
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}x.status>=200&&x.status<300?ok(j):no(new Error(j.error||'The kae.do server did not answer (code '+x.status+').'))};
+  x.onerror=()=>no(new Error('The upload was cut off. Check your connection and try again.'));x.send(body)});
 const jobBox=()=>JOB?.running?`<p class="mid" role="status">${esc(JOB.note)}</p>`:JOB?.error?`<p class="joberr" role="alert">${esc(JOB.error)}</p>`:'';
 // real Google Analytics connection (read-only), kept by the server
 let GA=null, gaAsked=0;
@@ -2672,11 +2705,11 @@ const ACT={
   topRestore:()=>{S.dismissed=[];render()}, countNow:()=>{countMentions(true);render()},
   drOpen:()=>{S.drOpen=!S.drOpen;render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   drPick:k=>{S.dr={cmp:true,...S.dr,k};S.drOpen=k==='custom';render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
-  dsOpen:a=>{const [pid,k]=a.split('|');dsState().v=+k;dsState().after=true;go('studio/'+pid);window.scrollTo(0,0)},
+  dsOpen:a=>{const [pid,k]=a.split('|');dsState().v=+k;dsState().after=true;go('studio/'+probOf(pid));window.scrollTo(0,0)},
   dsSave:()=>{if(!P(S.studio)||!canDesign()||!may('send'))return;S.wsm={sel:reviewOf(P(S.studio))?.group};rePop(saveBox)},
   wsNew:back=>{const mine=activePeople().find(p=>idOf(p)===meId());S.wsm={...S.wsm,back,teams:mine?[mine.team]:[],gone:[],title:'',bio:''};rePop(createBox)},
   wsDrop:id=>{S.wsm.gone.push(id);rePop(createBox)},
-  wsPeek:a=>{const [pid,k]=a.split('|'),r=S.reviews[pid];pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Design"><div class="row between"><h2>Variant ${+k+1}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${dsBoard(isGift(r.title)?'gift':'rows',pid,r.variants[+k].style,{after:true,phone:true})}</div></div>`)},
+  wsPeek:a=>{const [pid,k]=a.split('|'),r=S.reviews[pid];pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Design"><div class="row between"><h2>Variant ${+k+1}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${dsBoard(isGift(r.title)?'gift':'rows',probOf(pid),r.variants[+k].style,{after:true,phone:true})}</div></div>`)},
   wsDelAsk:id=>{const g=(S.groups||[]).find(x=>x.id===id);if(!g||myRole()!=='Admin')return;
     const n=Object.values(S.reviews||{}).filter(r=>r.group===id).length;S.wsm={...S.wsm,del:id};
     pop(modalBox('Delete workspace?',`<p><b>${esc(g.name)}</b> will be removed for its ${peopleCount(g.members.length)}.</p><p class="mid">${n?`${n===1?'The design saved in it is':'The '+n+' designs saved in it are'} deleted too, with all approvals and comments. `:''}This cannot be undone.</p>`,'<button class="btn">Delete workspace</button>','wsDelete'))},
@@ -2763,15 +2796,15 @@ const SETFORMS={
   wsSave:()=>saveDesign(S.wsm.sel),
   teamsabout:d=>{S.teams.forEach((t,i)=>t.about=String(d['t'+i]||'').trim());modal=null;render();toast('Saved')},
   dsDel:()=>{const p=P(S.studio), vid=S.wsm?.delV;if(!p||!vid||!canDesign())return;
-    const me=meId(), list=variantsOf(p), r=reviewOf(p), shown=r?.variants.some(x=>x.id===vid&&x.by===me), rest=list.filter(x=>x.by===me&&x.id!==vid);
+    const me=meId(), list=variantsOf(p), key=keyOf(p), r=reviewOf(p), shown=r?.variants.some(x=>x.id===vid&&x.by===me), rest=list.filter(x=>x.by===me&&x.id!==vid);
     if((S.drafts||{})[p.id+p.t]){if(rest.length)S.drafts[p.id+p.t]=rest;else delete S.drafts[p.id+p.t]}
     if(shown){
       r.variants=r.variants.filter(x=>x.id!==vid);
       Object.keys(r.approvals).forEach(k=>r.approvals[k]=r.approvals[k].filter(x=>x!==vid));
-      if(!r.variants.length) delete S.reviews[p.id];
+      if(!r.variants.length) delete S.reviews[key];
     }
     dsState().v=Math.max(0,Math.min(dsState().v,list.length-2));modal=null;render();toast('Variant removed');
-    if(shown&&shared())send({op:'unvariant',pid:p.id,title:p.t,variant:vid})},
+    if(shown&&shared())send({op:'unvariant',pid:key,title:p.t,variant:vid})},
   wsDelete:()=>{const id=S.wsm?.del;if(!id||myRole()!=='Admin')return;
     S.groups=(S.groups||[]).filter(g=>g.id!==id);
     S.reviews=Object.fromEntries(Object.entries(S.reviews||{}).filter(x=>x[1].group!==id));
