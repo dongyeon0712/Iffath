@@ -104,7 +104,7 @@ label.f{font-weight:500}
 .lane{background:var(--side);border-radius:8px}
 .avatar{border:1px solid var(--line);background:var(--side);color:var(--ink);font-weight:600}
 .screen{border-radius:6px}
-.metric{display:grid;grid-template-columns:minmax(200px,1fr) 2fr;gap:28px;align-items:end;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.metric{display:flex;flex-wrap:wrap;gap:28px;align-items:end;padding-bottom:18px;border-bottom:1px solid var(--line)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);padding-bottom:18px}
 .stats>div{padding:0 18px;border-left:1px solid var(--line)}.stats>div:first-child{padding-left:0;border:0}
 .stats b{display:block;font:600 22px "Bricolage Grotesque",sans-serif}
@@ -112,7 +112,8 @@ label.f{font-weight:500}
 .prow{display:grid;grid-template-columns:28px minmax(0,1fr) 120px 170px;gap:12px;align-items:center;width:100%;padding:15px 6px;border-bottom:1px solid var(--line)}
 .prow:hover{background:var(--side)}
 .num{font:700 22px "Bricolage Grotesque",sans-serif;color:var(--soft)}
-@media(max-width:1000px){.metric{grid-template-columns:1fr}.prow{grid-template-columns:30px minmax(0,1fr)}.prow>:nth-child(n+3){grid-column:2}}
+.metric>div:first-child{flex:1 1 200px;min-width:0}.metric>div:last-child{flex:2 1 260px;min-width:0}
+@media(max-width:1000px){.prow{grid-template-columns:30px minmax(0,1fr)}.prow>:nth-child(n+3){grid-column:2}}
 @media(max-width:780px){.app{grid-template-columns:1fr}main{padding:20px 16px}.stats{grid-template-columns:1fr 1fr;gap:14px 0}.stats>div:nth-child(3){padding-left:0;border:0}}
 .stats span{display:block;line-height:1.35}
 .tabs{display:flex;gap:22px;border-bottom:1px solid var(--line)}
@@ -205,11 +206,11 @@ td select{width:auto}
 .panel>h2,.panel>.row>h2{font-size:18px}
 .panel .kpibar{border-bottom:0;padding-bottom:0}
 .panel .plist>.prow:last-child{border-bottom:0;padding-bottom:4px}
-.homegrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;align-items:start}
-.slot{min-width:0;display:flex;flex-direction:column;gap:8px}.s5{grid-column:span 5}.s3{grid-column:span 3}.s2{grid-column:span 2}
+.homegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.slot{min-width:0;display:flex;flex-direction:column;gap:8px}.s2{grid-column:span 2}.s1{grid-column:span 1}
 .editing>.slot{border:2px dashed #bfd4fe;border-radius:12px;padding:10px;cursor:grab}.editing>.slot.over{border-color:var(--blue);background:#eff6ff}
 .editing>.slot>:not(.movebar){pointer-events:none}.movebar{font-weight:600}
-@media(max-width:900px){.homegrid>.slot{grid-column:span 5}}
+@media(max-width:900px){.homegrid>.slot{grid-column:span 2}}
 .roles{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
 .rolelist{display:flex;flex-direction:column;gap:4px;padding:12px}.rolelist>.small{padding:2px 8px 6px}
 .rolelist button{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:9px 10px;cursor:pointer;font:inherit;color:inherit}
@@ -880,7 +881,7 @@ const needData=()=>real()&&S.role!=='admin'?`<div class="card col" style="align-
   ${busy?`<div style="width:240px" class="bar"><i style="width:${busy}%"></i></div><span class="small soft">Looking for friction…</span>`:hasData()?btn('Find my problems','analyze'):btn('Connect analytics','nav','connect')}</div>`;
 
 const V={};
-const CARDS=['problems','todo','perf','say'];
+const CARDS=['todo','problems','perf','say'];
 // yearly totals are from the data document; the split into months is made up for this prototype
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const split=(weights,total)=>{const sum=weights.reduce((a,b)=>a+b,0);return weights.map(w=>w/sum*total)};
@@ -1012,9 +1013,9 @@ V.home=()=>{
       ${topRows()}${mentionState()}</section>`],
     say:['What customers say',sayCard()],
     todo:['What to do next',todoCard()]};
-  const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='problems'||k==='todo';
-  // problems and action items share a row when they sit next to each other
-  const span=(k,i)=>half(k)&&(half(shown[i-1]||'')||half(shown[i+1]||''))?(k==='problems'?'s3':'s2'):'s5';
+  const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='problems'||k==='perf';
+  // problems and analytics share a row when they sit next to each other
+  const span=(k,i)=>half(k)&&(half(shown[i-1]||'')||half(shown[i+1]||''))?'s1':'s2';
   return homeHead([S.mode==='demo'?'Invented data pack · through Dec 21, 2026':'',updatedNote()].filter(Boolean).join(' · '),
     `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+
     `${edit?'<p class="small mid">Drag a card to a new spot, or use the arrows.</p>':''}
