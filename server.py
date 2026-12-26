@@ -686,6 +686,8 @@ SOLUTION = obj({
 PROBLEM = obj({
     "title": S, "summary": S, "severity": level("High", "Medium", "Low"), "kpi": S, "now": S, "goal": S, "impact": S,
     "why": S, "match": arr(S),
+    "seen": arr(level("Website", "App", "Customer feedback", "Session recordings", "Analytics data")),
+    "struggles": arr(obj({"recording": S, "moment": S})),
     "evidence": arr(obj({"type": level("data", "comment", "recording", "check"), "text": S, "source": S})),
     "causes": arr(S), "funnel": arr(obj({"step": S, "percent": {"type": "number"}})),
     "screen": S, "before": arr(ROW), "before_note": S, "solutions": arr(SOLUTION)})
@@ -712,6 +714,9 @@ Honesty rules, which matter more than completeness:
 - causes are likely explanations in plain words.
 - why: one short plain sentence (under 100 characters) saying why this ranks where it does, with a figure from the files if there is one.
 - match: 3 to 8 words or short phrases, as customers write them, that pick out comments about this problem and no other.
+- seen: every place the files show this problem.
+- struggles: each separate moment in the session recording frames where someone is visibly having trouble with this problem.
+  recording is that frame's file name, moment one short sentence. Empty when there are no recordings or none shows it.
 For each problem give 2 or 3 different solutions. Keep wording short and plain (titles under 70 characters).
 "before" is a simple phone-screen sketch of the problem area as 3 to 6 rows, top to bottom; use kind "missing" for what
 is absent. Each solution's "after" is the same screen with its change, changed rows marked "new". Main buttons use "button".
@@ -851,7 +856,10 @@ def count_mentions(folder, problems):
             continue
     for p, files in zip(problems, found):
         p["mentions"] = sum(files.values())
-        p["sources"] = [{"name": k, "count": n} for k, n in sorted(files.items(), key=lambda x: -x[1])]
+    frames = {os.path.basename(x).split("-", 1)[-1] for x in glob.glob(os.path.join(glob.escape(folder), "files", "*-recording *.jpg"))}
+    for p in problems:  # only moments that point at a frame which was really sent are counted
+        p["struggle_count"] = len({os.path.basename(str(x.get("recording"))).split("-", 1)[-1]
+                                   for x in p.get("struggles") or []} & frames)
 
 
 def analyse(job_id, folder, context, cid):
