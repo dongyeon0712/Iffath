@@ -375,7 +375,7 @@ form.modal{max-height:90vh;overflow:auto}
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.team-box{display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);border-radius:14px;padding:16px}.team-box h3{margin:0;font-size:15px}.team-box>div{display:flex;flex-direction:column;gap:5px}.team-box>div>.row{gap:10px;align-items:baseline;flex-wrap:nowrap}.team-box .gap{font-weight:600;color:#b42318}.team-all{margin-top:auto;align-self:flex-start}
 .sent-note{display:flex;align-items:center;gap:12px;background:#eff4ff;color:#1447e6;font-weight:600;border-radius:14px;padding:14px 16px}.sent-tick{flex:none;width:22px;height:22px;border-radius:50%;background:#155dfc;color:#fff;display:grid;place-items:center;font-size:12px}.sent-note button{flex:none;border:0;background:none;color:inherit;cursor:pointer;width:32px;height:32px;border-radius:8px;font-size:14px}.sent-note button:hover{background:#dbe7ff}
 .ns-card{display:flex;flex-wrap:wrap;gap:24px;align-items:center}.ns-card>.grow{flex:1 1 240px}.ns-card h2{margin:8px 0 4px}.ns-cell{display:flex;flex-direction:column;gap:3px}.ns-name{font-size:15px}
-.goal-add{display:flex;flex-direction:column;gap:12px;background:#eff6ff}.goal-add>.row{justify-content:flex-end}.goal-zone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 16px;border:2px dashed #93b4f5;border-radius:14px;background:#fff}.goal-add.over .goal-zone{border-color:var(--blue);background:#dbeafe}
+.goal-add{display:flex;flex-direction:column;gap:12px;background:#eff6ff}.goal-zone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 16px;border:2px dashed #93b4f5;border-radius:14px;background:#fff}.goal-add.over .goal-zone{border-color:var(--blue);background:#dbeafe}
 .goal-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.goal-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;margin:0;font:inherit;color:inherit}button.goal-card{cursor:pointer}button.goal-card:hover{border-color:var(--blue)}.goal-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.goal-head h3{margin:0;font-size:15px}.goal-row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:8px;font-size:13px}.goal-row b{text-align:right}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
@@ -1627,7 +1627,7 @@ function companyGoals(){
 let goalsReading=false, goalsProblem='';
 const goalDrop=()=>`<section class="card goal-add" data-goaldrop aria-label="Add goals from your files"><div><h2>Add goals from your files</h2><p class="small mid">kae.do reads them and fills in the North Star, KPIs, metrics and guardrails for every team.</p></div>
   <div class="goal-zone">${goalsReading?'<span role="status"><b>Reading your files…</b><br><span class="small soft">This can take a minute or two.</span></span>':`<b>Drag and drop your files here</b><span class="small soft">PDF, Word, CSV, text or images</span><label class="btn sm">Choose files<input type="file" multiple hidden data-change="goalFiles" accept=".csv,.tsv,.pdf,.doc,.docx,.rtf,.odt,.txt,.md,.png,.jpg,.jpeg,.webp"></label>`}</div>
-  ${goalsProblem?`<p class="small" role="alert" style="color:#b42318">${esc(goalsProblem)}</p>`:''}<div class="row">${templates(['North Star','KPI list','Metrics and guardrails'])}</div></section>`;
+  ${goalsProblem?`<p class="small" role="alert" style="color:#b42318">${esc(goalsProblem)}</p>`:''}</section>`;
 async function goalFiles(input){
   const list=[...input].filter(f=>!f.name.startsWith('.'));
   if(!list.length||goalsReading||!isAdmin()) return;
@@ -1638,7 +1638,7 @@ async function goalFiles(input){
     if(text&&isKpiList(text)) importKpis(text,-1); else rest.push(f);
   }
   if(!rest.length) return;
-  if(!shared()){goalsProblem='Reading documents needs a company account. Here, drop a CSV made from the KPI list template.';return render()}
+  if(!shared()){goalsProblem='Reading documents needs a company account. Here, drop a CSV with Team, Name, Now and Target columns.';return render()}
   goalsReading=true;render();
   try{
     const files=await Promise.all(rest.map(async f=>({name:f.name,data:await b64(f)})));
