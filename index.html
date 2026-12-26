@@ -369,6 +369,9 @@ form.modal{max-height:90vh;overflow:auto}
 .todo-go{flex:1;width:100%;min-width:0;display:flex;align-items:center;gap:14px;background:none;border:0;padding:14px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.todo-go:hover b{color:var(--blue)}
 .todo-go b{line-height:22px;font-size:15px}.todo-go>.top-num,.todo>.grip{align-self:flex-start}.todo-go>.top-num{margin-top:-6px}.todo>.grip{margin-top:18px}
 .todo-go>.grow{display:flex;flex-direction:column;gap:3px;min-width:0}.todo-go .soft{font-size:13px}
+.goal-bar{height:8px;border-radius:99px;background:#eef0f3;overflow:hidden}.goal-bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.north-goal{display:flex;flex-direction:column;gap:6px;margin-top:10px}.behind-h{margin:0;font-size:14px}.behind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.behind>div{display:flex;flex-direction:column;gap:6px}.behind b{font:600 22px "Bricolage Grotesque",sans-serif}.behind .gap{font-weight:600;color:#b42318}.behind-foot{border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:700px){.behind{grid-template-columns:minmax(0,1fr)}}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -795,7 +798,26 @@ function periods(kind){
   return Array.from({length:12/size},(_,n)=>{const i=n*size,rev=sum(M_REV,i),ord=sum(M_ORD,i),ses=sum(M_SES,i),last=n===12/size-1;
     return {name:(size===3?'Q'+(n+1):MONTHS[i])+' 2026'+(last?' to Dec 21':''),short:size===3?'Q'+(n+1):MONTHS[i],rev,ord,ses,aov:rev/ord,rpv:rev/ses}});
 }
-function perf(){
+// Home shows how close each number is to its goal. For some, such as load time, lower is better
+const LOWER=/no.result|return.rate|return_rate|load|time|hours|delay|bounce|abandon|cost|complaint|error|refund|lcp|waiting/i;
+const amount=(unit,v)=>unit==='USD'?'$'+v.toFixed(2):(+v.toFixed(2)).toLocaleString('en-US')+(unit==='percent'?'%':unit==='seconds'?' s':'');
+const goalState=k=>{const low=LOWER.test(k.name), gap=low?k.now-k.goal:k.goal-k.now;
+  return {low,gap,met:gap<=0,far:gap/Math.abs(k.goal),done:Math.max(0,Math.min(1,low?k.goal/(k.now||1):k.now/k.goal))*100}};
+function gapWords(k){
+  const g=goalState(k); if(g.met) return 'Goal met';
+  const by=k.unit==='USD'?'$'+g.gap.toFixed(2):(+g.gap.toFixed(2)).toLocaleString('en-US')+(k.unit==='percent'?(g.gap===1?' point':' points'):k.unit==='seconds'?' s':'');
+  return by+(!g.low?' to go':k.unit==='seconds'?' too slow':' over goal');
+}
+const goalBar=k=>`<div class="goal-bar" role="img" aria-label="${Math.round(goalState(k).done)}% of the way to the goal"><i style="width:${goalState(k).done}%"></i></div>`;
+const northGoal=(now,target,when)=>{const k={name:'revenue per visit',unit:'USD',now,goal:target};
+  return `<div class="north-goal">${goalBar(k)}<div class="small mid">Goal ${amount('USD',target)}${when} · <b>${gapWords(k)}</b></div></div>`};
+// the three furthest from their goals, and a way to the rest
+function behind(list,flagged,total,year){
+  const worst=list.filter(k=>k.goal&&isFinite(k.now)&&!goalState(k).met).sort((a,b)=>goalState(b).far-goalState(a).far).slice(0,3);
+  return (worst.length?`<div class="col"><h3 class="behind-h">Furthest from goal <span class="small soft">${year}</span></h3><div class="behind">${worst.map(k=>`<div><span class="small mid">${esc(k.name)}</span><span><b>${amount(k.unit,k.now)}</b> <span class="small soft">goal ${amount(k.unit,k.goal)}</span></span>${goalBar(k)}<span class="small gap">${gapWords(k)}</span></div>`).join('')}</div></div>`:'')+
+    (total?`<div class="row between wrap behind-foot">${pill(flagged+' of '+total+' KPIs need attention','#e5484d')}${can('analytics')?'<button type="button" class="link" data-act="nav" data-arg="analytics">See all →</button>':''}</div>`:'');
+}
+function perf(home){
   const kind=S.period||'year', list=periods(kind), at=list[S.pick]?S.pick:list.length-1, cur=list[at], prev=list[at-1];
   const money=v=>v>=1e6?'$'+(v/1e6).toFixed(1)+'M':'$'+v.toFixed(2), big=v=>v>=1e6?(v/1e6).toFixed(1)+'M':Math.round(v).toLocaleString('en-US');
   const was=(k,f)=>prev?prev.name+': '+f(prev[k]):'No earlier period';
@@ -803,13 +825,13 @@ function perf(){
     <select style="width:auto" aria-label="Period" data-change="pickPeriod">${list.map((p,i)=>`<option value="${i}" ${i===at?'selected':''}>${p.name}</option>`).join('')}</select></div>`;
   const values=kind==='year'?[.98,1,1.03]:list.map(p=>+p.rpv.toFixed(3));
   const axis=kind==='year'?['2024','2025','2026 to Dec 21']:list.map(p=>p.short);
-  return controls+`<div class="metric"><div><div class="soft">Online revenue per visit (north star)</div><div class="big">$${cur.rpv.toFixed(2)}</div><div class="small mid">${was('rpv',v=>'$'+v.toFixed(2))}. Target $1.25 by end of 2027.</div></div>
+  return controls+`<div class="metric"><div><div class="soft">Online revenue per visit (north star)</div><div class="big">$${cur.rpv.toFixed(2)}</div><div class="small mid">${was('rpv',v=>'$'+v.toFixed(2))}.</div>${northGoal(cur.rpv,1.25,' by end of 2027')}</div>
     <div>${chart(values,'#155dfc',110)}<div class="row between small soft">${axis.map(a=>`<span>${a}</span>`).join('')}</div></div></div>
-  <div class="stats">${[['Online revenue','rev',money],['Orders','ord',big],['Average order','aov',money],['Sessions','ses',big]].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[2](cur[x[1]])}</b><span class="small mid">${was(x[1],x[2])}</span></div>`).join('')}</div>
+  ${home?'':`<div class="stats">${[['Online revenue','rev',money],['Orders','ord',big],['Average order','aov',money],['Sessions','ses',big]].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[2](cur[x[1]])}</b><span class="small mid">${was(x[1],x[2])}</span></div>`).join('')}</div>`}
   ${kind==='year'?'':'<p class="small soft">Monthly and quarterly figures are sample splits of the 2026 totals, not taken from your data.</p>'}`;
 }
 // the same Performance card for your own files; the server adds up the figures from your CSVs
-function ownPerf(){
+function ownPerf(home){
   const d=S.findings?.performance, K=S.findings?.kpis||[];
   if(!d&&!K.length) return '';
   const kind=S.period||'year';
@@ -833,9 +855,9 @@ function ownPerf(){
     const goal=K.find(k=>k.key==='revenue_per_visit')?.target;
     top=`<div class="row wrap between"><div class="seg" role="group" aria-label="Show performance by">${[['month','Monthly'],['quarter','Quarterly'],['year','Annual']].map(x=>`<button class="${kind===x[0]?'on':''}" aria-pressed="${kind===x[0]}" data-act="period" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
       <select style="width:auto" aria-label="Period" data-change="pickPeriod">${list.map((p,i)=>`<option value="${i}" ${i===at?'selected':''}>${p.name}</option>`).join('')}</select></div>
-    <div class="metric"><div><div class="soft">Online revenue per visit (north star)</div><div class="big">$${cur.rpv.toFixed(2)}</div><div class="small mid">${was('rpv',v=>'$'+v.toFixed(2))}.${goal?' Target $'+(+goal).toFixed(2)+' by end of 2027.':''}</div></div>
+    <div class="metric"><div><div class="soft">Online revenue per visit (north star)</div><div class="big">$${cur.rpv.toFixed(2)}</div><div class="small mid">${was('rpv',v=>'$'+v.toFixed(2))}.</div>${goal?northGoal(cur.rpv,+goal,' by end of 2027'):''}</div>
       <div>${list.length>1?chart(list.map(p=>+p.rpv.toFixed(3)),'#155dfc',110):''}<div class="row between small soft">${list.map(p=>`<span>${kind==='year'?p.name:p.short}</span>`).join('')}</div></div></div>
-    <div class="stats">${[['Online revenue','rev',money],['Orders','ord',big],['Average order','aov',money],['Sessions','ses',big]].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[2](cur[x[1]])}</b><span class="small mid">${was(x[1],x[2])}</span></div>`).join('')}</div>
+    ${home?'':`<div class="stats">${[['Online revenue','rev',money],['Orders','ord',big],['Average order','aov',money],['Sessions','ses',big]].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[2](cur[x[1]])}</b><span class="small mid">${was(x[1],x[2])}</span></div>`).join('')}</div>`}
     <p class="small soft">Added up from ${d.source.startsWith('google_analytics')?'Google Analytics':d.source}.</p>`;
   }
   let score='';
@@ -843,10 +865,12 @@ function ownPerf(){
     const years=[...new Set(K.flatMap(k=>Object.keys(k.years)))].sort().slice(-3), now=years[years.length-1];
     const far=k=>k.target!==''&&+k.target&&Math.abs(k.years[now]-k.target)/k.target>=.15;
     const flag=k=>PROBLEMS.some(p=>p.kpi&&k.name.toLowerCase().includes(p.kpi.toLowerCase()))?'Top problem':far(k)?'Far from target':'';
-    score=`<div class="kpibar"><button class="row between wrap" style="width:100%" aria-expanded="${!!S.kpiOpen}" data-act="kpi"><span class="row wrap"><b>KPI scorecard</b>${pill(K.filter(flag).length+' of '+K.length+' need attention','#e5484d')}</span><span class="small brand">${S.kpiOpen?'Hide ▴':'Show all ▾'}</span></button>
+    const north=K.find(k=>k.key==='revenue_per_visit');
+    if(home&&!d&&north) top=`<div><div class="soft">Online revenue per visit (north star)</div><div class="big">${unit(north,north.years[now])}</div>${+north.target?northGoal(+north.years[now],+north.target,' by end of 2027'):''}</div>`;
+    score=home?behind(K.filter(k=>k!==north).map(k=>({name:k.name,unit:k.unit,now:+k.years[now],goal:k.target===''?0:+k.target})),K.filter(flag).length,K.length,now):`<div class="kpibar"><button class="row between wrap" style="width:100%" aria-expanded="${!!S.kpiOpen}" data-act="kpi"><span class="row wrap"><b>KPI scorecard</b>${pill(K.filter(flag).length+' of '+K.length+' need attention','#e5484d')}</span><span class="small brand">${S.kpiOpen?'Hide ▴':'Show all ▾'}</span></button>
       ${S.kpiOpen?`<div style="overflow-x:auto;margin-top:12px"><table><tr><th>KPI</th>${years.map(y=>`<th>${y}</th>`).join('')}<th>Target</th><th>Status</th></tr>${K.map(k=>`<tr><td>${k.name}<div class="small soft">${k.owner}</div></td>${years.map(y=>`<td>${unit(k,k.years[y])}</td>`).join('')}<td>${unit(k,k.target)}</td><td>${flag(k)?pill(flag(k),'#e5484d'):''}</td></tr>`).join('')}</table></div>`:''}</div>`;
   }
-  return `<section class="card panel"><h2>Performance</h2>${top}${score}</section>`;
+  return `<section class="card panel"><h2>${home?'Performance':'Sales and all KPIs'}</h2>${top}${score}</section>`;
 }
 const layout=()=>S.layout?.length===CARDS.length?S.layout:CARDS;
 function placeCard(from,to){
@@ -857,16 +881,9 @@ function placeCard(from,to){
 V.home=()=>{
   countMentions();
   if(!S.analyzed) return homeHead('Three steps to your first problems.')+needData();
-  // a KPI needs attention if a top problem hits it, or it is 15% or more from its target
-const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
-  if(PROBLEMS.some(p=>k[0].toLowerCase().includes(p.kpi.toLowerCase()))) return 'Top problem';
-  return Math.abs(num(k[4])-num(k[5]))/num(k[5])>=.15?'Far from target':''};
-  const flagged=KPIS.filter(attention).length;
-  const stats=S.mode==='demo'&&access(myRole()).features.sales?perf()+`
-    <div class="kpibar"><button class="row between wrap" style="width:100%" aria-expanded="${!!S.kpiOpen}" data-act="kpi"><span class="row wrap"><b>KPI scorecard</b>${pill(flagged+' of '+KPIS.length+' need attention','#e5484d')}</span><span class="small brand">${S.kpiOpen?'Hide ▴':'Show all ▾'}</span></button>
-      ${S.kpiOpen?`<div style="overflow-x:auto;margin-top:12px"><table><tr><th>KPI</th><th>2024</th><th>2025</th><th>2026</th><th>Target 2027</th><th>Status</th></tr>${KPIS.map(k=>`<tr><td>${k[0]}<div class="small soft">${k[1]}</div></td><td>${k[2]}</td><td>${k[3]}</td><td><b>${k[4]}</b></td><td>${k[5]}</td><td>${attention(k)?pill(attention(k),'#e5484d'):''}</td></tr>`).join('')}</table></div><p class="small soft" style="margin-top:8px">Needs attention: a top problem affects it, or it is 15% or more from its 2027 target.</p>`:''}</div>`:'';
+  const stats=S.mode==='demo'&&access(myRole()).features.sales?perf(true)+demoBehind():'';
   const cards={
-    perf:['Performance',real()?ownPerf()||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
+    perf:['Performance',real()?ownPerf(true)||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
     problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="card top" aria-label="Top problems"><div class="row between"><h2>Top problems</h2><button type="button" class="top-all" data-act="nav" data-arg="problems" aria-label="See all problem details">›</button></div>
       <p class="small soft top-why">Ranked by how much they hold back your KPIs.</p>
       ${topRows()}${mentionState()}</section>`],
@@ -1917,6 +1934,17 @@ function vDrawer(name){
     <div class="row wrap">${problem?btn('See related problem','nav','problem/'+problem.id):''}${btn('Close','close','','alt')}</div></div></div>`;
 }
 const isMarketing=t=>/marketing/i.test(t?.name||'');
+const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
+  if(PROBLEMS.some(p=>k[0].toLowerCase().includes(p.kpi.toLowerCase()))) return 'Top problem';
+  return Math.abs(num(k[4])-num(k[5]))/num(k[5])>=.15?'Far from target':''};
+const parsed=(name,now,goal)=>({name,unit:now[0]==='$'?'USD':now.includes('%')?'percent':'seconds',now:parseFloat(now.replace(/[^0-9.]/g,'')),goal:parseFloat(goal.replace(/[^0-9.]/g,''))});
+const demoBehind=()=>behind(KPIS.slice(1).map(k=>parsed(k[0],k[4],k[5])),KPIS.filter(attention).length,KPIS.length,'2026 so far');
+function demoScore(){
+  const flagged=KPIS.filter(attention).length;
+  return `<div class="kpibar"><button class="row between wrap" style="width:100%" aria-expanded="${!!S.kpiOpen}" data-act="kpi"><span class="row wrap"><b>KPI scorecard</b>${pill(flagged+' of '+KPIS.length+' need attention','#e5484d')}</span><span class="small brand">${S.kpiOpen?'Hide ▴':'Show all ▾'}</span></button>
+      ${S.kpiOpen?`<div style="overflow-x:auto;margin-top:12px"><table><tr><th>KPI</th><th>2024</th><th>2025</th><th>2026</th><th>Target 2027</th><th>Status</th></tr>${KPIS.map(k=>`<tr><td>${k[0]}<div class="small soft">${k[1]}</div></td><td>${k[2]}</td><td>${k[3]}</td><td><b>${k[4]}</b></td><td>${k[5]}</td><td>${attention(k)?pill(attention(k),'#e5484d'):''}</td></tr>`).join('')}</table></div><p class="small soft" style="margin-top:8px">Needs attention: a top problem affects it, or it is 15% or more from its 2027 target.</p>`:''}</div>`;
+}
+const salesBox=()=>real()?ownPerf():access(myRole()).features.sales?`<section class="card panel"><h2>Sales and all KPIs</h2>${perf()}${demoScore()}</section>`:'';
 V.analytics=sub=>{
   seedGoals();
   const teams=anTeams(), asked=sub===undefined||sub===''?-1:+sub, i=teams.some(x=>x[1]===asked)?asked:-1, items=anItems(i), demoData=S.mode==='demo';
@@ -1936,7 +1964,7 @@ V.analytics=sub=>{
   if(voice&&tab!=='Overview') return top+voiceBody(tab);
   return top+`<div class="an-filters">${range}${compare}</div>`+
     (items.length&&items[0].plain?`<div class="an-kpis">${items.map(anCard).join('')}</div>${fileCharts_}`:items.length?`<section class="card panel col"><div class="row between wrap"><div><h2>${i<0?'KPIs':'KPIs, metrics and guardrails'}</h2><p class="small soft">${i<0?'The North Star and the KPIs your teams set up':'Set up by '+esc(S.teams[i].name)}</p></div>${context}</div><div class="an-kpis">${items.map(anCard).join('')}</div></section>${fileCharts_}${charts.length||panels.length?`<div class="an-two">${charts.join('')}${panels.join('')}</div>`:''}`
-    :`<div class="card col" style="align-items:center;text-align:center;padding:40px"><h2>No KPIs set up yet</h2><p class="mid">Analytics shows only the KPIs a team has added to its goals.</p>${context}</div>`)+(voice&&!fileCharts_?voiceBody('Overview'):'');
+    :`<div class="card col" style="align-items:center;text-align:center;padding:40px"><h2>No KPIs set up yet</h2><p class="mid">Analytics shows only the KPIs a team has added to its goals.</p>${context}</div>`)+(voice&&!fileCharts_?voiceBody('Overview'):'')+(i<0?salesBox():'');
 };
 const canSeeGoals=()=>can('teams')||isAdmin();
 function anDownload(which){
