@@ -362,7 +362,7 @@ form.modal{max-height:90vh;overflow:auto}
 .top-card .top-from{font-size:12px;color:#4b5563;font-weight:600}
 .top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
 .top-card .top-eyebrow{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4b5563}.top-card .top-eyebrow.high{color:var(--blue)}
-.top-card .top-kpi{align-self:flex-start;background:#f3f4f6;color:#374151;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
+.top-flag{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.top-card .top-kpi{background:#f3f4f6;color:#374151;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}.top-card .top-kpi.off{background:#fef2f2;color:#b42318}.top-card .top-why{font-size:13px;color:var(--soft);font-weight:400}
 .top-go{flex:none;background:none;border:0;padding:4px;font:inherit;font-weight:700;color:var(--soft);cursor:pointer}
 @media(max-width:600px){.top-card{gap:6px}.top-open{gap:10px}}
 .todo{display:flex;align-items:center;gap:12px;border-radius:12px}.todo.moving{background:#eff6ff}
@@ -783,9 +783,13 @@ const sentence=v=>String(v||'').split(/(?<=[.!?])\s|;/)[0];
 const SEEN={data:'Analytics data',comment:'Customer feedback',recording:'Session recordings',check:'Website'};
 const times=n=>n.toLocaleString('en-US')+(n===1?' time':' times');
 const topCard=(p,i)=>{const n=+p.mentions||0, r=+p.struggles||0, count=n?'Mentioned '+times(n):r?'Trouble seen '+times(r)+' in recordings':'';
-  const hit=p.kpi?shortName(p.kpi)+(p.now?' '+figure(p.now):'')+(p.goal?' → goal '+figure(p.goal):''):'';
+  // "High return rate", "Low phone conversion": the direction that is wrong for this KPI, unless the goal is already met
+  const name=shortName(p.kpi).replace(/\s*\(.*$/,'').replace(/^online /i,''), now=parseFloat(figure(p.now).replace(/[^0-9.]/g,'')), goal=parseFloat(figure(p.goal).replace(/[^0-9.]/g,'')), low=LOWER.test(name);
+  const off=!(isFinite(now)&&isFinite(goal))||(low?now>goal:now<goal), word=/load|speed|time/i.test(name)?'Slow':/^searches/i.test(name)?'Many':low?'High':'Low';
+  const hit=name?(off?word+' '+name.charAt(0).toLowerCase()+name.slice(1):name.charAt(0).toUpperCase()+name.slice(1)):'';
+  const figures=p.now?figure(p.now)+(p.goal?' → goal '+figure(p.goal):''):'';
   return `<div class="top-card"><button type="button" class="top-open" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
-  <span class="grow">${hit?`<span class="top-kpi">${esc(hit)}</span>`:count?`<span class="top-eyebrow ${p.sev==='High'?'high':''}">${count}</span>`:''}<b>${p.t}</b><span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
+  <span class="grow">${hit?`<span class="top-flag"><span class="top-kpi ${off?'off':''}">${esc(hit)}</span>${figures?`<span class="small soft">${esc(figures)}</span>`:''}</span>`:count?`<span class="top-eyebrow ${p.sev==='High'?'high':''}">${count}</span>`:''}<b>${p.t}</b>${p.sum?`<span class="top-why clamp2">${sentence(p.sum)}</span>`:''}<span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
   </button>
   <span class="top-more"><button type="button" class="top-x" data-act="topMore" data-arg="${p.id}" aria-expanded="${topMenu===p.id}" aria-label="More options: ${esc(p.t)}">⋯</button>${topMenu===p.id?`<span class="top-menu"><button type="button" data-act="topDismiss" data-arg="${p.id}">Hide from my Home</button></span>`:''}</span><button type="button" class="top-go" data-act="nav" data-arg="problem/${p.id}" tabindex="-1" aria-hidden="true">›</button></div>`};
 let topMenu=null;  // the problem whose ⋯ menu is open
