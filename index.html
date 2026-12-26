@@ -368,6 +368,9 @@ form.modal{max-height:90vh;overflow:auto}
 .top-flag{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.top-card .top-kpi,.pcard .top-kpi{background:#f3f4f6;color:#374151;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}.top-card .top-kpi.off,.pcard .top-kpi.off{background:#fef2f2;color:#b42318}.top-card .top-why{font-size:13px;color:var(--soft);font-weight:400}
 .top-go{flex:none;background:none;border:0;padding:4px;font:inherit;font-weight:700;color:var(--soft);cursor:pointer}
 @media(max-width:600px){.top-card{gap:6px}.top-open{gap:10px}}
+.next>.todo{border-bottom:1px solid var(--line);padding:12px 0}.next-p{flex:none;background:#eff6ff;color:var(--blue);border-radius:99px;padding:2px 8px;font-size:12px;font-weight:700}
+.next-t{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.next-t b{font-size:14px}.next-t .soft{font-size:12px}.next .todo>.grip{margin-top:0;align-self:center}
+.next-do{flex:none;border:0;background:#eff6ff;color:var(--blue);border-radius:99px;padding:5px 11px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}.next-add{display:flex;gap:8px;margin-top:12px}.next-add input{flex:1;min-width:0;margin:0}
 .todo{display:flex;align-items:center;gap:12px;border-radius:12px}.todo.moving{background:#eff6ff}
 .grip{flex:none;width:18px;height:30px;border:0;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle,#8b93a3 2.2px,transparent 2.6px) 0 0/9px 10px}.moving .grip{cursor:grabbing}
 .todo-go{flex:1;width:100%;min-width:0;display:flex;align-items:center;gap:14px;background:none;border:0;padding:14px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.todo-go:hover b{color:var(--blue)}
@@ -440,8 +443,29 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .vchips{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.vchips .v{border:1px solid var(--line);border-radius:99px;padding:8px 15px;font-size:14px;font-weight:600}.vchips .v.on{background:#eff6ff;border-color:var(--blue);color:var(--blue)}
 .ts{display:flex;flex-direction:column;gap:12px}.ts .k{font-size:12px;color:#6a7282;display:block}.ts .t{font-size:13px;font-weight:500;color:#101828}
 .ts-src{display:inline-block;background:#eff6ff;color:var(--blue);border-radius:10px;padding:2px 8px;font-size:11px;font-weight:500}
-.overlay.drawer .modal.ts-panel{width:min(640px,100%)}.ts-panel h3{border-bottom:1px solid var(--line);padding-bottom:6px}.ts-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.ts-chips{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px}.ts-chips span{background:#f3f4f6;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:600}.ts-chips input{flex:1;min-width:120px;border:0;font:inherit;font-size:13px}
+.overlay.drawer .modal.ts-panel{width:min(680px,100%);padding:0;gap:0;overflow:hidden;display:flex;flex-direction:column}
+.ts-head{display:block;flex:none;padding:0 28px 18px;margin:0 -28px;border-bottom:1px solid var(--line)}.ts-title{display:flex;align-items:center;gap:12px}.ts-title h2{margin:0;font-size:20px}
+.ts-close{margin-left:auto;flex:none;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;background:#fff;color:#101828;cursor:pointer}
+.ts-sub{margin:12px 0;font-size:13px;color:#6a7282}.ts-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ts-chip{display:inline-flex;align-items:center;gap:4px;border-radius:10px;padding:3px 8px 3px 6px;font-size:11px;font-weight:500;background:#f3f4f6;color:#475467;white-space:nowrap}.ts-chip i{font-style:normal}.ts-chip.ai{background:#eff6ff;color:#155dfc}.ts-chip.you{background:#fff5e0;color:#b54708}
+.ts-chip .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ts-body{flex:1;min-height:0;overflow:auto;padding:24px 28px;display:flex;flex-direction:column;gap:28px}.ts-sec{display:flex;flex-direction:column;gap:16px;flex:none}.ts-sec h3{margin:0;font-size:14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.ts-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}@media(max-width:600px){.ts-two{grid-template-columns:minmax(0,1fr)}}
+.ts-f{display:flex;flex-direction:column;gap:6px;min-width:0}.ts-l{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:19px;font-size:12px;font-weight:600;color:#101828}.ts-hint{margin:0;font-size:11.5px;line-height:16px;color:#6a7282}
+.ts-panel textarea,.ts-panel select,.ts-panel input:not([type=checkbox]),.ts-box,.ts-lock,.ts-chips,.ts-step,.ts-dates{width:100%;margin:0;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:13px;color:#101828;min-height:40px}
+.ts-panel textarea,.ts-panel select,.ts-panel input:not([type=checkbox]),.ts-box,.ts-lock{padding:9px 12px}.ts-panel textarea{line-height:20px;field-sizing:content;resize:vertical}.ts-box,.ts-lock{background:#f9fafb;line-height:20px}.ts-lock{display:flex;justify-content:space-between;gap:8px}
+.ts-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px}.ts-chips>span{display:inline-flex;align-items:center;gap:6px;background:#f3f4f6;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:500}.ts-chips button{border:0;background:none;padding:0;color:#6a7282;cursor:pointer}.ts-chips em{font-style:normal;color:#6a7282;font-size:12px}
+.ts-chips>.ts-person{border-radius:14px;padding:3px 8px 3px 3px}.ts-person .avatar{width:20px;height:20px;font-size:9px}
+.ts-panel .ts-chips input{flex:1;min-width:70px;width:auto;min-height:26px;border:0;padding:2px 6px}.ts-chips input::placeholder{color:#155dfc;font-weight:600}
+.ts-bar{display:flex;gap:3px;height:12px}.ts-bar i,.ts-bar b{border-radius:6px;background:#d0d5dd}.ts-bar b{background:#155dfc}
+.ts-split{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;font-weight:500;color:#475467}.ts-split b{font-weight:500;color:#155dfc}
+.ts-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.ts-presets button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:500;color:#475467;cursor:pointer}.ts-presets button.on{background:#eff6ff;border-color:#155dfc;color:#155dfc}.ts-panel .ts-presets input{width:80px;min-height:28px;padding:3px 8px}
+.ts-seg{display:flex;gap:2px;padding:2px;background:#f3f4f6;border-radius:8px}.ts-seg button{flex:1;border:0;background:none;border-radius:6px;padding:9px;font-size:12px;font-weight:500;color:#475467;cursor:pointer}.ts-seg button.on{background:#155dfc;color:#fff}
+.ts-step{display:flex;align-items:center}.ts-step button{border:0;background:none;padding:0 14px;align-self:stretch;font-size:18px;cursor:pointer}.ts-step output{flex:1;text-align:center;font-weight:600}
+.ts-dates{display:flex;align-items:center;gap:8px;padding-right:10px;flex-wrap:wrap}.ts-panel .ts-dates input{width:auto;flex:1;border:0;min-height:38px}.ts-dates span{white-space:nowrap}
+.ts-tick{display:flex;gap:10px;align-items:flex-start;font-size:13px;font-weight:400}.ts-tick input{width:16px;height:16px;margin:2px 0 0;flex:none;accent-color:#155dfc}
+.ts-row{display:flex;gap:8px;align-items:center}.ts-addf{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;border:1px dashed #98a2b3;border-radius:8px;background:none;padding:12px;cursor:pointer;font-size:13px}.ts-addf b{color:#155dfc}.ts-addf span{color:#6a7282;font-size:12px}
+.ts-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 28px;border-top:1px solid var(--line)}
 .vname{display:flex;gap:8px;align-items:center}.wait-chip{background:#fff7ed;color:#c2410c}button.ds-thumb{display:flex;flex-direction:column;justify-content:flex-start;border:0;background:none;padding:0;text-align:left;pointer-events:auto}button.ds-thumb>div{pointer-events:none}
 </style>
 </head>
@@ -856,7 +880,7 @@ const needData=()=>real()&&S.role!=='admin'?`<div class="card col" style="align-
   ${busy?`<div style="width:240px" class="bar"><i style="width:${busy}%"></i></div><span class="small soft">Looking for friction…</span>`:hasData()?btn('Find my problems','analyze'):btn('Connect analytics','nav','connect')}</div>`;
 
 const V={};
-const CARDS=['perf','problems','say','todo'];
+const CARDS=['problems','todo','perf','say'];
 // yearly totals are from the data document; the split into months is made up for this prototype
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const split=(weights,total)=>{const sum=weights.reduce((a,b)=>a+b,0);return weights.map(w=>w/sum*total)};
@@ -971,11 +995,11 @@ function ownPerf(home){
   }
   return `<section class="card panel"><h2>${home?'Performance':'Sales and all KPIs'}</h2>${top}${score}</section>`;
 }
-const layout=()=>S.layout?.length===CARDS.length?S.layout:CARDS;
+const layout=()=>S.homeOrder?.length===CARDS.length?S.homeOrder:CARDS;
 function placeCard(from,to){
   if(!from||!to||from===to) return;
   const list=[...layout()], at=list.indexOf(to);
-  list.splice(list.indexOf(from),1); list.splice(at,0,from); S.layout=list; render();
+  list.splice(list.indexOf(from),1); list.splice(at,0,from); S.homeOrder=list; render();
 }
 V.home=()=>{
   countMentions();
@@ -987,10 +1011,10 @@ V.home=()=>{
       <p class="small soft top-why">Ranked by how much they hold back your KPIs.</p>
       ${topRows()}${mentionState()}</section>`],
     say:['What customers say',sayCard()],
-    todo:['Action items',todoCard()]};
-  const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='say'||k==='todo';
-  // the two small cards share a row only when they sit next to each other
-  const span=(k,i)=>half(k)&&(half(shown[i-1]||'')||half(shown[i+1]||''))?(k==='say'?'s3':'s2'):'s5';
+    todo:['What to do next',todoCard()]};
+  const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='problems'||k==='todo';
+  // problems and action items share a row when they sit next to each other
+  const span=(k,i)=>half(k)&&(half(shown[i-1]||'')||half(shown[i+1]||''))?(k==='problems'?'s3':'s2'):'s5';
   return homeHead([S.mode==='demo'?'Invented data pack · through Dec 21, 2026':'',updatedNote()].filter(Boolean).join(' · '),
     `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+
     `${edit?'<p class="small mid">Drag a card to a new spot, or use the arrows.</p>':''}
@@ -1029,16 +1053,22 @@ const mentionLine=m=>{const s=SOCIAL.find(x=>x[0]===m[0]);const tone={pos:['Happ
 // someone else's variant that is newer than anything I have approved. Variants are numbered in the order they were added
 const waiting=r=>{const me=meId(), mine=r.approvals[me]||[], num=id=>+String(id).slice(1), last=Math.max(0,...mine.map(num));
   return r.variants.filter(v=>v.by!==me&&num(v.id)>last).pop()};
+// what this person has to do: designs to approve, their tasks, and items they add themselves
+const myItems=()=>(S.myTodos||{})[meId()]||[];
 const todoList=()=>{
   const me=meId(), order=S.todoOrder||[], place=id=>{const i=order.indexOf(id);return i<0?-1:i};  // new ones go on top
-  return Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&waiting(r)&&!S.tasks.some(t=>t.pid===probOf(pid)))
-    .sort((x,y)=>place(x[0])-place(y[0])||y[1].at-x[1].at);
+  const reviews=may('approve')?Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&waiting(r)&&!S.tasks.some(t=>t.pid===probOf(pid)))
+    .sort((x,y)=>y[1].at-x[1].at).map(([pid,r])=>[pid,{t:'Approve: '+r.title,sub:'From '+who(waiting(r).by).name+' · '+r.variants.length+(r.variants.length===1?' variant':' variants'),verb:'Approve',go:'workspace/'+pid}]):[];
+  const tasks=can('tasks')?S.tasks.filter(t=>t.status!=='done'&&TEAM[t.who]?.n===me&&P(t.pid)).map(t=>['task'+t.id,{t:P(t.pid).t,sub:t.due?'Due '+dayText(t.due):'Your task',verb:t.status==='todo'?'Start':'Open',go:'tasks'}]):[];
+  return [...reviews,...tasks,...myItems().map(x=>[x.id,{t:x.t,sub:'Added by you',verb:'Done',own:true}])].sort((x,y)=>place(x[0])-place(y[0]));
 };
 const todoCard=()=>{
-  const items=may('approve')?todoList():[];
-  return items.length?`<div class="card"><div class="row between"><h2>Action items</h2><span class="small soft">${items.length} to approve</span></div>
-   ${items.map(([pid,r],i)=>`<div class="todo" data-pid="${esc(pid)}">${items.length>1?`<button type="button" class="grip" data-grip="${esc(pid)}" aria-label="Number ${i+1}: ${esc(r.title)}. Drag, or use the up and down arrow keys, to change it"></button>`:''}
-     <button type="button" class="todo-go" data-act="nav" data-arg="workspace/${esc(pid)}"><span class="top-num">${i+1}</span><span class="grow"><b>Approve: ${esc(r.title)}</b><span class="soft">From ${esc(who(waiting(r).by).name)} · ${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></span><span class="top-go" aria-hidden="true">›</span></button></div>`).join('')}</div>`:'';
+  const items=todoList();
+  return `<section class="card next" aria-label="What to do next"><div class="row between"><h2>What to do next</h2><span class="small soft">${items.length?items.length+' open':''}</span></div>
+   ${items.map(([id,x],i)=>`<div class="todo" data-pid="${esc(id)}">${items.length>1?`<button type="button" class="grip" data-grip="${esc(id)}" aria-label="Number ${i+1}: ${esc(x.t)}. Drag, or use the up and down arrow keys, to change it"></button>`:''}
+     <span class="next-p">P${i}</span><span class="grow next-t"><b>${esc(x.t)}</b><span class="soft">${esc(x.sub)}</span></span>
+     <button type="button" class="next-do" data-act="${x.own?'todoDone':'nav'}" data-arg="${esc(x.own?id:x.go)}">${x.verb}</button></div>`).join('')||'<p class="small mid">Nothing is waiting for you.</p>'}
+   <form class="next-add" data-form="todoAdd" novalidate><input name="t" maxlength="120" aria-label="New action item" placeholder="Add an action item"><button class="btn alt sm">Add</button></form></section>`;
 };
 // put one item where another is, and remember it in this browser
 function moveTodo(pid,to){
@@ -1351,10 +1381,12 @@ function defaultTest(p,arms){
   const sol=solsOf(p.id)[Number(solKey(p.id).split(',')[0])]||solsOf(p.id)[0]||{t:'this change'};
   const start=new Date();start.setDate(start.getDate()+7);while(start.getDay()!==1)start.setDate(start.getDate()+1);
   const pct=v=>/%/.test(String(v||'')), mde=pct(p.now)&&pct(p.goal)?String(Math.round(Math.abs(num(p.goal)-num(p.now))*100)/100):'';
-  return {hypothesis:`${sol.t}: we expect this to improve ${shortName(p.kpi)||'the result'}.`,problem:p.sum||p.t,audience:'All visitors to this page',devices:['Mobile','Desktop','Tablet'],
-    metric:shortName(p.kpi)||'',baseline:p.now?figure(p.now):'',secondary:[],guardrails:[],control:'',mde,down:mde!==''&&num(p.goal)<num(p.now),confidence:'95',power:'80',type:'Two-sided',unit:'Visitor (cookie)',
+  const metric=shortName(p.kpi)||'', down=mde!==''&&num(p.goal)<num(p.now);
+  const others=[...new Set(PROBLEMS.map(x=>shortName(x.kpi)).filter(x=>x&&x!==metric))].slice(0,2);
+  return {hypothesis:`${sol.t.replace(/\.$/,'')}. We expect ${metric?metric.toLowerCase():'the result'} to ${down?'fall':'rise'}${mde?' by at least '+mde+' pts':''}.`,problem:p.sum||p.t,audience:'All visitors to this page',devices:['Mobile','Desktop','Tablet'],
+    metric,baseline:p.now?figure(p.now):'',secondary:others,guardrails:['Conversion rate','Page load time'].filter(x=>!metric.toLowerCase().includes(x.toLowerCase().split(' ')[0])),control:'',mde,down,confidence:'95',power:'80',type:'Two-sided',unit:'Visitor (cookie)',
     start:isoDay(start),weeks:String(Math.max(4,2*(arms+1))),minDays:'14',criteria:`Ship the winner if ${shortName(p.kpi)||'the primary metric'} beats control at the chosen confidence and no guardrail metric is breached.`,
-    stopGuard:true,stopEarly:true,stopDate:false,risks:['Novelty effect in week 1','Overlap with other tests'],rationale:''};
+    stopGuard:true,stopEarly:true,stopDate:false,decide:'',extra:[],risks:['Novelty effect in week 1','Overlap with other tests'],rationale:''};
 }
 const testOf=(p,r)=>({...defaultTest(p,(r?.variants.length)||variantsOf(p).length),...((S.tests||{})[p.id+p.t]||r?.test||{})});
 function sampleSize(t){
@@ -1376,29 +1408,66 @@ function testCard(p,r,pid){
     ${row('Variants and traffic split',splitText(t,arms))}${row('Sample size',n?n.toLocaleString('en-US')+' visitors per variant':'')}${row('Test dates',datesText(t))}${r&&t.rationale?row('Rationale',t.rationale):''}
     <div><button type="button" class="link" data-act="tsOpen" data-arg="${esc(pid)}">${r&&!can('studio')?'View full test setup':'View and edit test setup'} →</button></div></div>`;
 }
-const TS_LISTS={devices:'Device type',secondary:'Secondary metrics',guardrails:'Guardrail metrics',risks:'Risks and assumptions'};
+const TS_SRC={ai:['✦','Suggested by kae.do'],data:['▤','From your data'],ga:['▥','Google Analytics'],goals:['◎','From Goals'],doc:['▤','Company doc'],set:['⚇','Settings'],calc:['fx','Calculated by kae.do'],you:['✎','Edited by you']};
+// only the demo has Google Analytics, Goals and a company document to point to
+const tsSrc=k=>shared()&&['ga','goals','doc'].includes(k)?'data':k;
+const tsChip=(k,short)=>{const [i,l]=TS_SRC[k];return `<span class="ts-chip ${k}" title="${l}"><i aria-hidden="true">${i}</i>${short?`<span class="sr">${l}</span>`:l}</span>`};
+const TS_AUDIENCE=['All visitors to this page','New visitors','Returning visitors','Phone visitors','Signed-in customers'];
 function testBox(){
-  const {p,key,t,edit}=S.ts, r=(S.reviews||{})[key], n=sampleSize(t), arms=r?r.variants.length:variantsOf(p).length, off=edit?'':'disabled';
-  const src=x=>`<span class="ts-src">${x}</span>`;
-  const f=(k,label,tag='✦ Suggested by kae.do',type='text')=>`<label class="f"><span class="row between">${label}${src(tag)}</span>${type==='area'?`<textarea rows="3" maxlength="600" data-change="tsF" data-key="${k}" id="ts-${k}" ${off}>${esc(t[k])}</textarea>`:`<input type="${type}" maxlength="200" data-change="tsF" data-key="${k}" id="ts-${k}" value="${esc(t[k])}" ${off}>`}</label>`;
-  const pick=(k,label,opts)=>`<label class="f">${label}<select data-change="tsF" data-key="${k}" id="ts-${k}" ${off}>${opts.map(o=>`<option value="${o}" ${String(t[k])===o?'selected':''}>${o}${k==='confidence'||k==='power'?'%':''}</option>`).join('')}</select></label>`;
-  const chips=k=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${TS_LISTS[k]}</span><div class="ts-chips">${t[k].map((x,i)=>`<span>${esc(x)}${edit?` <button type="button" data-act="tsDrop" data-arg="${k}|${i}" aria-label="Remove ${esc(x)}">✕</button>`:''}</span>`).join('')}${edit?`<input data-change="tsAdd" data-key="${k}" id="ts-add-${k}" maxlength="60" placeholder="+ Add, then press Return" aria-label="Add to ${TS_LISTS[k]}">`:''}</div></div>`;
-  const tick=(k,label)=>`<label class="row small"><input type="checkbox" data-change="tsTick" data-key="${k}" ${t[k]?'checked':''} ${off}>${label}</label>`;
-  const calc=(label,v)=>`<div class="col" style="gap:4px"><span class="row between small" style="font-weight:600">${label}${src('fx Calculated by kae.do')}</span><div class="box">${esc(v)}</div></div>`;
-  const g=r&&groupOf(r);
-  return `<div class="overlay drawer"><form class="card modal col ts-panel" role="dialog" aria-modal="true" aria-label="Test setup" data-form="tsSave" novalidate>
-    <div class="row between"><h2>Test setup</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>
-    <p class="small soft">${esc(p.t)}. ${arms===1?'Variant 1 is':arms+' variants are'} tested against the current page (control).</p>
-    <h3>1. Hypothesis</h3>${f('hypothesis','Hypothesis',undefined,'area')}${f('problem','Problem statement','From your data','area')}
-    <h3>2. Audience</h3>${f('audience','Target audience')}${chips('devices')}
-    <h3>3. Metrics</h3><div class="ts-two">${f('metric','Primary metric','From your data')}${f('baseline','Baseline','From your data')}</div>${chips('secondary')}${chips('guardrails')}<p class="small soft">If any guardrail is breached, the test stops.</p>
-    <h3>4. Test design</h3><p class="small">${esc(splitText(t,arms))}</p><div class="ts-two">${f('control','Control share (%), empty for an even split','Your choice')}${f('mde','Minimum detectable effect (points)')}${pick('confidence','Confidence level',['90','95','99'])}${pick('power','Statistical power',['80','90'])}${pick('type','Test type',['Two-sided','One-sided'])}${pick('unit','Randomization unit',['Visitor (cookie)','Signed-in customer','Session'])}
-      ${calc('Sample size per variant',n?n.toLocaleString('en-US')+' visitors':'Needs a % baseline and an effect')}${f('start','Start date',undefined,'date')}${f('weeks','Length in weeks')}${f('minDays','Minimum run time in days')}</div><p class="small soft">${esc(datesText(t))}. Check that your traffic can reach the sample size in this time.</p>
-    <h3>5. Decision</h3>${f('criteria','Success criteria',undefined,'area')}${tick('stopGuard','Stop early if a guardrail metric is more than 5% worse than control')}${tick('stopEarly','Do not call a winner before the sample size is reached')}${tick('stopDate','Stop if the sample size cannot be reached in time')}${chips('risks')}
-    <h3>6. People</h3><p class="small">Owner: <b>${esc(who(r?.creator||meId()).name)}</b> · Reviewers: <b>${g?g.members.filter(x=>x!==r.creator).map(x=>esc(who(x).name)).join(', ')||'none yet':'chosen when you save to a workspace'}</b></p>
-    <h3>7. Rationale and notes</h3>${f('rationale','Rationale','Your notes','area')}
-    <div class="row" style="justify-content:flex-end"><button type="button" class="btn alt" data-act="close">${edit?'Cancel':'Close'}</button>${edit?'<button class="btn">Save test setup</button>':''}</div></form></div>`;
+  const {p,key,t,edit,d}=S.ts, r=(S.reviews||{})[key], full=P(p.id)||p, n=sampleSize(t), arms=r?r.variants.length:variantsOf(p).length, off=edit?'':'disabled';
+  const changed=k=>JSON.stringify(t[k])!==JSON.stringify(d[k]);
+  const tag=(k,src,short)=>src?tsChip(changed(k)?'you':tsSrc(src),short):'';
+  const field=(k,label,src,body,hint,short)=>`<div class="ts-f"><div class="ts-l"><label for="ts-${k}">${label}</label>${tag(k,src,short)}</div>${body}${hint?`<p class="ts-hint">${esc(hint)}</p>`:''}</div>`;
+  const area=(k,label,src,ph='')=>field(k,label,src,`<textarea id="ts-${k}" rows="3" maxlength="600" placeholder="${ph}" data-change="tsF" data-key="${k}" ${off}>${esc(t[k])}</textarea>`);
+  const pick=(k,label,src,opts)=>field(k,label,src,`<select id="ts-${k}" data-change="tsF" data-key="${k}" ${off}>${[...new Set([...opts,t[k]])].filter(Boolean).map(o=>`<option ${t[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`);
+  const locked=v=>`<div class="ts-lock"><span>${esc(v)}</span><span aria-hidden="true">🔒</span></div>`;
+  const chips=(k,label,src,hint)=>field(k,label,src,`<div class="ts-chips">${t[k].map((x,i)=>`<span>${esc(x)}${edit?`<button type="button" data-act="tsDrop" data-arg="${k}|${i}" aria-label="Remove ${esc(x)}">✕</button>`:''}</span>`).join('')}${edit?`<input id="ts-add-${k}" data-change="tsAdd" data-key="${k}" maxlength="60" placeholder="+ Add" aria-label="Add to ${label}, then press Return">`:''}</div>`,hint);
+  const step=(k,label,src,text,by,hint,short)=>field(k,label,src,`<div class="ts-step"><button type="button" data-act="tsStep" data-arg="${k}|${-by}" aria-label="Lower ${label}" ${off}>−</button><output id="ts-${k}">${esc(text)}</output><button type="button" data-act="tsStep" data-arg="${k}|${by}" aria-label="Raise ${label}" ${off}>+</button></div>`,hint,short);
+  const seg=(k,v,text,on)=>`<button type="button" class="${on?'on':''}" aria-pressed="${on}" data-act="tsSet" data-arg="${k}|${v}" ${off}>${text}</button>`;
+  const date=(k,value,label)=>`<input type="date" id="ts-${k}" data-change="tsF" data-key="${k}" value="${esc(value)}" aria-label="${label}" ${off}>`;
+  const tick=(k,label)=>`<label class="ts-tick"><input type="checkbox" data-change="tsTick" data-key="${k}" ${t[k]?'checked':''} ${off}><span>${label}</span></label>`;
+  const section=(title,body)=>`<section class="ts-sec"><h3>${title}</h3>${body}</section>`;
+  const ctl=num(t.control)>0&&num(t.control)<100?Math.round(num(t.control)):Math.ceil(100/(arms+1)), each=Math.floor((100-ctl)/arms);
+  const preset=t.control===''?'even':['70','90'].includes(t.control)?t.control:'custom';
+  const end=t.start?plusDays(t.start,7*(+t.weeks||4)-1):'', decide=t.decide||(end?plusDays(end,4):'');
+  const rel=num(t.mde)&&num(t.baseline)?Math.round(num(t.mde)/num(t.baseline)*100)+'% relative '+(t.down?'fall':'rise'):'';
+  const owner=r?.creator||meId(), g=r&&groupOf(r), person=k=>`<span class="ts-person">${ava(who(k).name)}${esc(who(k).name)}</span>`;
+  const people=(label,list,none)=>`<div class="ts-f"><div class="ts-l"><span>${label}</span>${tsChip('set')}</div><div class="ts-chips">${list.length?list.map(person).join(''):`<em>${none}</em>`}</div></div>`;
+  const used=['ai',tsSrc('ga'),tsSrc('goals'),tsSrc('doc'),'set','calc','you'];
+  return `<div class="overlay drawer"><form class="card modal ts-panel" role="dialog" aria-modal="true" aria-label="Test setup" data-form="tsSave" novalidate>
+    <div class="ts-body"><header class="ts-head"><div class="ts-title"><h2>Test setup</h2><span class="ts-chip ai"><i aria-hidden="true">✦</i>${t.by?'Saved by '+esc(who(t.by).name.split(' ')[0]):'Generated by kae.do'}</span><button type="button" class="ts-close" data-act="close" aria-label="Close">✕</button></div>
+      <p class="ts-sub">${esc(shortName(full.t))}. ${arms===1?'Variant 1 is':arms+' variants are'} tested against the current page (control).</p>
+      <p class="ts-hint" style="font-weight:600">Where each field comes from</p><div class="ts-legend">${[...new Set(used)].map(k=>tsChip(k)).join('')}</div></header>
+    ${section('1. Hypothesis',area('hypothesis','Hypothesis','ai')+`<div class="ts-f"><div class="ts-l"><span>Problem statement</span>${tsChip(tsSrc('doc'))}</div><div class="ts-box">${esc(full.sum||full.t)}</div><p class="ts-hint">Taken from the problem you opened.</p></div>`)}
+    ${section('2. Audience',`<div class="ts-two">${pick('audience','Target audience','ga',TS_AUDIENCE)}${chips('devices','Device type','ga')}</div>`)}
+    ${section('3. Metrics',`<div class="ts-two">${pick('metric','Primary metric','goals',[d.metric,...PROBLEMS.map(x=>shortName(x.kpi))])}${
+      field('baseline','Baseline','ga',d.baseline?locked(t.baseline):`<input id="ts-baseline" data-change="tsF" data-key="baseline" value="${esc(t.baseline)}" placeholder="For example 2.1%" ${off}>`,d.baseline?'From the numbers behind this problem.':'No number yet. Type today’s value.')}</div>
+      ${chips('secondary','Secondary metrics','ai')}${chips('guardrails','Guardrail metrics','ai','If any guardrail is breached, the test stops.')}`)}
+    ${section('4. Test design',`<div class="ts-f"><div class="ts-l"><span>Variants and traffic split</span>${tag('control','ai')}</div>
+        <div class="ts-bar" aria-hidden="true"><i style="flex:${ctl}"></i>${Array.from({length:arms},()=>`<b style="flex:${each}"></b>`).join('')}</div>
+        <div class="ts-split"><span>Control (today's page) ${ctl}%</span>${Array.from({length:arms},(_,i)=>`<b>Variant ${i+1} ${each}%</b>`).join('')}</div>
+        <div class="ts-presets">${seg('control','',arms===1?'50 / 50':'Even',preset==='even')}${seg('control','70','70 / 30',preset==='70')}${seg('control','90','90 / 10',preset==='90')}${seg('control','custom','Custom',preset==='custom')}
+          ${preset==='custom'?`<input type="number" min="1" max="99" id="ts-control" data-change="tsF" data-key="control" value="${esc(t.control)}" aria-label="Control share in percent" ${off}>`:''}</div>
+        <p class="ts-hint">Each visitor always sees the same version.</p></div>
+      <div class="ts-two">${step('mde','Minimum detectable effect','ai',t.mde?(t.down?'−':'+')+t.mde+' pts':'Not set',.1,rel,true)}
+        <div class="ts-f"><div class="ts-l"><span>Statistical power</span>${tag('power','ai',true)}</div><div class="ts-seg">${seg('power','80','80%',t.power==='80')}${seg('power','90','90%',t.power==='90')}</div></div>
+        ${pick('type','Test type','ai',['Two-sided','One-sided'])}${pick('unit','Randomization unit','ai',['Visitor (cookie)','Signed-in customer','Session'])}
+        <div class="ts-f"><div class="ts-l"><span>Sample size per variant</span>${tsChip('calc')}</div>${locked(n?n.toLocaleString('en-US')+' visitors':'Needs a % baseline')}<p class="ts-hint">${n?(Math.ceil(n*100/Math.min(ctl,each)/100)*100).toLocaleString('en-US')+' visitors in total.':''}</p></div>
+        <div class="ts-f"><div class="ts-l"><label for="ts-start">Test dates</label>${tsChip('calc')}</div><div class="ts-dates">${date('start',t.start,'First day of the test')}<span>to ${esc(dayText(end,true))}</span></div>
+          <p class="ts-hint">${+t.weeks||4} weeks. ${edit?`<button type="button" class="link" data-act="tsStep" data-arg="weeks|-1">Shorter</button> <button type="button" class="link" data-act="tsStep" data-arg="weeks|1">Longer</button>`:''}</p></div>
+        ${step('minDays','Minimum run time','ai',t.minDays+' days',7,'Covers '+Math.floor(t.minDays/7)+' full weekly cycles.')}
+        ${field('decide','Decision date','ai',date('decide',decide,'Decision date'))}</div>`)}
+    ${section('5. Decision',area('criteria','Success criteria','ai')+`<div class="ts-f"><div class="ts-l"><span>Stopping rules</span>${tsChip('ai')}</div>${tick('stopGuard','Stop early if a guardrail metric is more than 5% worse than control')}${tick('stopEarly','Do not call a winner before the sample size is reached')}${tick('stopDate','Stop if the sample size cannot be reached by '+(esc(dayText(end))||'the end date'))}</div>`+chips('risks','Risks and assumptions','ai'))}
+    ${section('6. People',`<div class="ts-two">${people('Owner',[owner],'')}${people('Reviewers',g?g.members.filter(x=>x!==owner):[],'Chosen when you save to a workspace')}</div>`)}
+    ${section('7. Rationale and notes',area('rationale','Rationale','','Write why you believe this will work and what you checked. This shows on the iteration page.')
+      +t.extra.map((x,i)=>`<div class="ts-row"><input id="ts-extra${i}" data-change="tsExtra" data-key="${i}" value="${esc(x)}" maxlength="300" aria-label="Added field ${i+1}" placeholder="Budget, link to a document, a note" ${off}>${edit?`<button type="button" class="ts-close" data-act="tsDrop" data-arg="extra|${i}" aria-label="Remove field ${i+1}">✕</button>`:''}</div>`).join('')
+      +(edit&&t.extra.length<8?'<button type="button" class="ts-addf" data-act="tsField"><b>+ Add a field</b><span>Budget, link to a document, a note</span></button>':''))}
+    </div>
+    <footer class="ts-foot"><button type="button" class="btn alt" data-act="close">${edit?'Cancel':'Close'}</button>${edit?'<button class="btn">Save test setup</button>':''}</footer></form></div>`;
 }
+// redraw the panel after the browser has moved focus, and put it back where it was
+const tsRedraw=()=>setTimeout(()=>{if(!root.querySelector('.ts-panel'))return;const id=document.activeElement?.id, at=root.querySelector('.ts-body')?.scrollTop||0;
+  modal={type:'set',body:testBox()};render();const b=root.querySelector('.ts-body');if(b)b.scrollTop=at;if(id)root.querySelector('#'+id)?.focus({preventScroll:true})},0);
 
 // ---------- the problems open in Studio, one tab each ----------
 // your changes to a problem that nobody else has seen yet
@@ -2694,9 +2763,10 @@ root.addEventListener('input',e=>{const k=e.target.dataset.ws;if(!k)return;S.wsm
 root.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;
   if(c==='drCmp'){S.dr={k:'90',...S.dr,cmp:t.checked};render()}
   else if(c==='drDate'){if(t.value){S.dr={cmp:true,...S.dr,k:'custom',[t.dataset.key]:t.value};render()}}
-  else if(c==='tsF'){S.ts.t[t.dataset.key]=t.value.trim();rePop(testBox)}
-  else if(c==='tsTick'){S.ts.t[t.dataset.key]=t.checked}
-  else if(c==='tsAdd'){const v=t.value.trim();if(v){S.ts.t[t.dataset.key]=[...S.ts.t[t.dataset.key],v].slice(0,12);rePop(testBox);root.querySelector('#ts-add-'+t.dataset.key)?.focus()}}
+  else if(c==='tsF'){const k=t.dataset.key;S.ts.t[k]=t.value.trim();if(['control','start','decide','metric','audience','type','unit','baseline'].includes(k))tsRedraw()}
+  else if(c==='tsExtra'){S.ts.t.extra[+t.dataset.key]=t.value.trim()}
+  else if(c==='tsTick'){S.ts.t[t.dataset.key]=t.checked;tsRedraw()}
+  else if(c==='tsAdd'){const v=t.value.trim();if(v){S.ts.t[t.dataset.key]=[...S.ts.t[t.dataset.key],v].slice(0,12);t.value='';tsRedraw()}}
   else if(c==='wsSel'){S.wsm.sel=t.value;rePop(saveBox)}
   else if(c==='wsTeam'){const i=+t.value;S.wsm.teams=t.checked?[...S.wsm.teams,i]:S.wsm.teams.filter(x=>x!==i);S.wsm.gone=S.wsm.gone.filter(id=>activePeople().find(p=>idOf(p)===id)?.team!==i);rePop(createBox)}
   else if(c==='dsZoom'){dsState().zoom=+t.value;render()}
@@ -2771,7 +2841,8 @@ const ACT={
   anDownload, anCompare:()=>{S.anCompare=S.anCompare===false;render()},
   kpi:()=>{S.kpiOpen=!S.kpiOpen;render()}, moreSay:()=>{S.moreSay=!S.moreSay;render()},
   period:k=>{S.period=k;S.pick=null;render()},
-  editHome:()=>{S.editHome=!S.editHome;render()}, resetLayout:()=>{S.layout=null;render()},
+  editHome:()=>{S.editHome=!S.editHome;render()}, resetLayout:()=>{S.homeOrder=null;render()},
+  todoDone:id=>{S.myTodos[meId()]=myItems().filter(x=>x.id!==id);render();toast('Done')},
   moveCard:a=>{const [k,d]=a.split('|'),seen=[...root.querySelectorAll('[data-card]')].map(x=>x.dataset.card);placeCard(k,seen[seen.indexOf(k)+ +d]);
     const b=root.querySelector(`[data-arg="${a}"]:not([disabled])`)||root.querySelector(`[data-card="${k}"] button:not([disabled])`);b?.focus()},
   choose:a=>{const [id,i]=a.split('|');if(S.tasks.some(t=>t.pid===id))return toast('Already assigned. The decision is locked.');S.chosen[id]=+i;render()},
@@ -2801,8 +2872,13 @@ const ACT={
   wsDrop:id=>{S.wsm.gone.push(id);rePop(createBox)},
   wsPeek:a=>{const [pid,k]=a.split('|'),r=S.reviews[pid];pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Design"><div class="row between"><h2>Variant ${+k+1}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${dsBoard(isGift(r.title)?'gift':'rows',probOf(pid),r.variants[+k].style,{after:true,phone:true})}</div></div>`)},
   tsOpen:key=>{const p=P(probOf(key));if(!p)return;const r=(S.reviews||{})[key]||null;
-    S.ts={p:{id:p.id,t:p.t},key,t:JSON.parse(JSON.stringify(testOf(p,r))),edit:canDesign()&&can('studio')};pop(testBox())},
-  tsDrop:a=>{const [k,i]=a.split('|');S.ts.t[k]=S.ts.t[k].filter((x,n)=>n!==+i);rePop(testBox)},
+    S.ts={p:{id:p.id,t:p.t},key,t:JSON.parse(JSON.stringify(testOf(p,r))),d:defaultTest(p,r?r.variants.length:variantsOf(p).length),edit:canDesign()&&can('studio')};
+    modal={type:'set',body:testBox()};render()},
+  tsSet:a=>{const [k,v]=a.split('|'),t=S.ts.t;t[k]=v==='custom'?(t.control&&!['70','90'].includes(t.control)?t.control:'60'):v;tsRedraw()},
+  tsStep:a=>{const [k,by]=a.split('|'),t=S.ts.t,lim={mde:[.1,50],minDays:[7,56],weeks:[1,26]}[k];
+    t[k]=String(Math.round(Math.min(lim[1],Math.max(lim[0],(num(t[k])||0)+ +by))*100)/100);tsRedraw()},
+  tsField:()=>{S.ts.t.extra=[...S.ts.t.extra,''];tsRedraw();setTimeout(()=>root.querySelector('#ts-extra'+(S.ts.t.extra.length-1))?.focus(),20)},
+  tsDrop:a=>{const [k,i]=a.split('|');S.ts.t[k]=S.ts.t[k].filter((x,n)=>n!==+i);tsRedraw()},
   tabClose:id=>{const p=P(id);if(!p)return;if(!unsent(p))return ACT.tabGone(id);
     const n=S.dsTabs.indexOf(id)+1;pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Close tab ${n}?"><h2>Close tab ${n}?</h2><p class="mid">${tabName(p)} has changes that are not saved to a workspace. If you close this tab, they are lost.</p><div class="row" style="justify-content:flex-end"><button type="button" class="btn alt" data-act="close">Keep open</button><button type="button" class="btn" style="background:#d92d20;border-color:#d92d20" data-act="tabGone" data-arg="${id}">Close tab</button></div></div></div>`)},
   tabGone:id=>{const p=P(id);if(p){delete (S.drafts||{})[p.id+p.t];delete (S.tests||{})[p.id+p.t]}
@@ -3010,6 +3086,7 @@ root.addEventListener('submit',e=>{
   else if(f.dataset.form==='social'){const v=(d.url||'').trim();if(!/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v))return toast('Enter a page link, like instagram.com/yourbrand');S.social[f.dataset.id]=v;touch();render()}
   else if(f.dataset.form==='conn'){if(!d.v.trim())return void(document.getElementById('err').textContent='Enter a value to connect.');S.conn[modal.id]=1;touch();modal=null;toast('Connected, read-only (simulated)');render()}
   else if(f.dataset.form==='agent'){const v=(d.msg||'').trim();if(v)ask(v)}
+  else if(f.dataset.form==='todoAdd'){const v=(d.t||'').trim();if(!v)return;(S.myTodos=S.myTodos||{})[meId()]=[...myItems(),{id:'mine'+Date.now(),t:v.slice(0,120)}].slice(-30);render();root.querySelector('.next-add input')?.focus()}
   else if(f.dataset.form==='assign'){const id=f.dataset.id;S.tasks.push({id:Date.now(),pid:id,sol:S.chosen[id]??0,sols:picks(id),who:d.who,due:d.due,note:(S.notes[id]||'').trim(),status:'todo'});toast('Assigned to '+TEAM[d.who].n);go('tasks')}
 });
 ['dragover','dragleave','drop'].forEach(n=>document.addEventListener(n,e=>{

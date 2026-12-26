@@ -250,7 +250,7 @@ def clean_test(new, old, me):
         return old
     out = {}
     for k, x in list(new.items())[:30]:
-        out[str(k)[:20]] = x if isinstance(x, bool) else [str(y)[:60] for y in x[:12]] if isinstance(x, list) else str(x)[:600]
+        out[str(k)[:20]] = x if isinstance(x, bool) else [str(y)[:300] for y in x[:12]] if isinstance(x, list) else str(x)[:600]
     same = old and all(old.get(k) == v for k, v in out.items() if k != "by")
     if same:
         return old
