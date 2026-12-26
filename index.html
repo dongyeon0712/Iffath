@@ -367,7 +367,6 @@ form.modal{max-height:90vh;overflow:auto}
 .grip{flex:none;width:18px;height:30px;border:0;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle,#8b93a3 2.2px,transparent 2.6px) 0 0/9px 10px}.moving .grip{cursor:grabbing}
 .todo-go{flex:1;min-width:0;display:flex;align-items:center;gap:14px;background:none;border:0;padding:14px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.todo-go:hover b{color:var(--blue)}
 .todo-go>.grow{display:flex;flex-direction:column;gap:3px;min-width:0}.todo-go b{font-size:15px}.todo-go .soft{font-size:13px}
-.todo-p{flex:none;min-width:48px;text-align:center;background:#eff6ff;color:var(--blue);font-weight:700;font-size:13px;border-radius:99px;padding:8px 10px}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -904,8 +903,8 @@ const todoList=()=>{
 const todoCard=()=>{
   const items=todoList();
   return items.length?`<div class="card"><div class="row between"><h2>Action items</h2><span class="small soft">${items.length} to approve</span></div>
-   ${items.map(([pid,r],i)=>`<div class="todo" data-pid="${esc(pid)}"><button type="button" class="grip" data-grip="${esc(pid)}" aria-label="Priority P${i}: ${esc(r.title)}. Drag, or use the up and down arrow keys, to change it"></button>
-     <button type="button" class="todo-go" data-act="nav" data-arg="workspace/${esc(pid)}"><span class="todo-p">P${i}</span><span class="grow"><b>Approve: ${esc(r.title)}</b><span class="soft">From ${esc(who(r.creator).name)} · ${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></span><span class="top-go" aria-hidden="true">›</span></button></div>`).join('')}</div>`:'';
+   ${items.map(([pid,r],i)=>`<div class="todo" data-pid="${esc(pid)}">${items.length>1?`<button type="button" class="grip" data-grip="${esc(pid)}" aria-label="Number ${i+1}: ${esc(r.title)}. Drag, or use the up and down arrow keys, to change it"></button>`:''}
+     <button type="button" class="todo-go" data-act="nav" data-arg="workspace/${esc(pid)}"><span class="top-num">${i+1}</span><span class="grow"><b>Approve: ${esc(r.title)}</b><span class="soft">From ${esc(who(r.creator).name)} · ${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></span><span class="top-go" aria-hidden="true">›</span></button></div>`).join('')}</div>`:'';
 };
 // put one item where another is, and remember it in this browser
 function moveTodo(pid,to){
