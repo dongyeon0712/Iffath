@@ -377,8 +377,12 @@ form.modal{max-height:90vh;overflow:auto}
 .ns-card{display:flex;flex-wrap:wrap;gap:24px;align-items:center}.ns-card>.grow{flex:1 1 240px}.ns-card h2{margin:8px 0 4px}.ns-cell{display:flex;flex-direction:column;gap:3px}.ns-name{font-size:15px}
 .goal-add{display:flex;flex-direction:column;gap:12px;background:#eff6ff}.goal-zone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 16px;border:2px dashed #93b4f5;border-radius:14px;background:#fff}.goal-add.over .goal-zone{border-color:var(--blue);background:#dbeafe}
 .goal-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.goal-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;margin:0;font:inherit;color:inherit}button.goal-card{cursor:pointer}button.goal-card:hover{border-color:var(--blue)}.goal-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.goal-head h3{margin:0;font-size:15px}.goal-row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:8px;font-size:13px}.goal-row b{text-align:right}
-.team-roles td{vertical-align:middle}.team-roles td:last-child,.team-roles th:last-child{width:56px;text-align:right}.trash{border:0;background:none;cursor:pointer;width:36px;height:36px;border-radius:8px;color:#6a7282;display:inline-grid;place-items:center}.trash:hover{background:#fef2f2;color:#b42318}.trash svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.team-roles td{vertical-align:middle}.team-roles td:last-child,.team-roles th:last-child{width:1%;white-space:nowrap;text-align:right}.trash{border:0;background:none;cursor:pointer;width:36px;height:36px;border-radius:8px;color:#6a7282;display:inline-grid;place-items:center}.trash:hover{background:#fef2f2;color:#b42318}.trash svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.modal.ax-modal{width:min(640px,100%);overflow:hidden}.ax-modal h2{margin:0}.ax-body{overflow:auto;min-height:0;flex:1}
+.ax-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:0;border-bottom:1px solid var(--line);margin:0;padding:12px 0;min-width:0}.ax-row>div:first-of-type{display:flex;flex-direction:column;gap:2px;flex:1 1 200px}
+.ax-seg{display:flex;background:#f3f4f6;border-radius:10px;padding:4px;gap:2px}.ax-seg label{position:relative;cursor:pointer}.ax-seg input{position:absolute;opacity:0;width:1px;height:1px}.ax-seg span{display:block;padding:7px 12px;border:1px solid transparent;border-radius:8px;font-size:12px;color:#4b5563;white-space:nowrap}.ax-seg input:checked+span{background:#fff;border-color:var(--blue);color:var(--blue);font-weight:600}.ax-seg input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}.ax-seg input:disabled+span{opacity:.4;cursor:not-allowed}
+.ax-group{display:flex;flex-direction:column;padding-top:12px}.ax-check{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -1379,11 +1383,26 @@ const roleList=()=>({...ROLES,...S.customRoles});
 // each team starts with these roles, and an admin adds or deletes them
 const teamRoles=t=>(t?.roles||(isMarketing(t)?['Marketer','Designer','Data analyst']:['Product manager','Designer','Engineer','Data analyst','Experiment owner'])).filter(r=>roleList()[r]);
 let teamTabOn='';
+// what a role can open and do, edited in a popup from the team's list of roles
+const ACCESS_PAGES=[['home','Home','Goals, top problems and the to-do list.'],['problems','Problems','The full list of customer problems.'],['studio','Studio','Fixes and designs.'],['workspace','Workspace','Studio changes, iterations and reviews.'],['analytics','Analytics','Team tabs with KPIs and customer voice.'],['people','People','Add, remove and organise people and roles.'],['teams','Goals','North Star, KPIs and context for each team.'],['connect','Data sources','Tools, social pages and recordings.'],['roles','Roles and access','Roles and who can do what.']];
+function accessBox(i,r){
+  const a=access(r);
+  const seg=([page,label,about])=>`<fieldset class="ax-row"><legend class="sr">${label}</legend><div aria-hidden="true"><b>${label}</b><span class="small soft">${about}</span></div><div class="ax-seg">${[['none','No access'],['view','View only'],['edit','Can edit']].map(([v,t])=>{
+    const off=(page==='studio'&&v==='edit'&&!EDIT_ROLES.includes(r))||(page==='workspace'&&v==='none');
+    return `<label><input type="radio" name="p_${page}" value="${v}" ${a.pages[page]===v?'checked':''} ${off?'disabled':''}><span>${t}</span></label>`}).join('')}</div></fieldset>`;
+  pop(`<div class="overlay"><form class="card modal ax-modal" role="dialog" aria-modal="true" aria-label="Edit access: ${esc(r)}" data-form="roleaccess" novalidate><input type="hidden" name="role" value="${esc(r)}">
+    <div class="row between"><h2>Edit access: ${esc(r)}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>
+    <p class="small mid">${esc(S.teams[i].name)} team. Changes apply to everyone who holds this role, in any team.</p>
+    <nav class="tabs">${['Pages','Features'].map((t,n)=>`<button type="button" class="${n?'':'on'}" aria-pressed="${!n}" data-act="axTab" data-arg="${n}">${t}</button>`).join('')}</nav>
+    <div class="ax-body"><div data-ax="0">${ACCESS_PAGES.map(seg).join('')}</div>
+      <div data-ax="1" hidden>${FEATURE_GROUPS.map(g=>`<div class="ax-group"><span class="small soft">${g[0]}</span>${g[1].map(f=>`<label class="ax-check"><input type="checkbox" name="f_${f[0]}" ${a.features[f[0]]?'checked':''}><span class="grow">${f[1]}</span>${f[2]?pill('Sensitive'):''}</label>`).join('')}</div>`).join('')}</div></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn alt" data-act="close">Cancel</button><button class="btn">Save changes</button></div></form></div>`);
+}
 const roleCount=(i,r)=>S.people.filter(p=>p.team===i&&p.role===r).length;
 function teamRoleList(t,i){
   const list=teamRoles(t), edit=isAdmin();
   return `<div class="row between wrap"><b>${list.length} ${list.length===1?'role':'roles'} in this team</b>${edit?btn('+ Create role','teamRoleNew',i,'alt'):''}</div>
-    <div class="card" style="overflow-x:auto"><table class="team-roles"><tr><th>Role</th><th>People with this role</th>${edit?'<th><span class="sr">Delete</span></th>':''}</tr>${list.map(r=>`<tr><td><b>${esc(r)}</b></td><td class="mid">${roleCount(i,r)} ${roleCount(i,r)===1?'person':'people'}</td>${edit?`<td><button type="button" class="trash" data-act="teamRoleDel" data-arg="${i}|${esc(r)}" aria-label="Delete ${esc(r)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></td>`:''}</tr>`).join('')}</table></div>`;
+    <div class="card" style="overflow-x:auto"><table class="team-roles"><tr><th>Role</th><th>People with this role</th>${edit?'<th><span class="sr">Actions</span></th>':''}</tr>${list.map(r=>`<tr><td><b>${esc(r)}</b></td><td class="mid">${roleCount(i,r)} ${roleCount(i,r)===1?'person':'people'}</td>${edit?`<td><button type="button" class="btn alt sm" data-act="roleEdit" data-arg="${i}|${esc(r)}" aria-label="Edit access for ${esc(r)}">Edit access</button> <button type="button" class="trash" data-act="teamRoleDel" data-arg="${i}|${esc(r)}" aria-label="Delete ${esc(r)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button></td>`:''}</tr>`).join('')}</table></div>`;
 }
 const PAGES=[['home','Home','Overview, top problems and numbers'],['problems','Problems','The list of problems and their details'],['analytics','Analytics','The KPIs each team set up, with their data'],['studio','Studio','Fixes and designs'],['workspace','Workspace','Review and approve designs'],['connect','Data sources','Set up tools, social pages and recordings'],['tasks','Tasks','Assigned work'],['results','Results','What changed after a fix'],['people','People','Add and remove people'],['teams','Teams and goals','Seats, goals and team context'],['roles','Roles and access','Roles and who can do what']];
 const FEATURE_GROUPS=[['Home',[['sales','See sales numbers',1],['comments','See customer comments']]],['Problems',[['resolve','Mark a problem as resolved'],['assign','Assign a problem to a teammate'],['impact','See the sales impact in dollars',1]]],['Studio',[['design','Create fixes and designs'],['export','Export designs'],['publish','Publish changes']]],['Data',[['connect','Connect data sources'],['docs','Upload documents']]],['Admin',[['invite','Invite people'],['seats','Change seats'],['edit','Edit roles']]]];
@@ -2676,6 +2695,9 @@ Object.assign(ACT,{
   template:n=>{const a=document.createElement('a'),md=TEMPLATES[n].startsWith('#');a.href=URL.createObjectURL(new Blob([TEMPLATES[n]],{type:md?'text/markdown':'text/csv'}));a.download=n.replace(/[^\w ]/g,'').trim()+(md?'.md':'.csv');a.click();URL.revokeObjectURL(a.href)},
   createRole:()=>pop(popForm('newrole','Create a role',`${field('Role name','name','')}${pickOne('Start from','from',Object.keys(roleList()).filter(r=>r!=='Admin').map(r=>[r,r]),'Viewer')}`,'Create')),
   roleTab:t=>{S.roleTab=t;render()},
+  roleEdit:a=>{const [i,r]=a.split('|');if(isAdmin()&&r!=='Admin')accessBox(+i,r)},
+  axTab:n=>{root.querySelectorAll('[data-ax]').forEach(x=>x.hidden=x.dataset.ax!==n);
+    root.querySelectorAll('.ax-modal .tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.arg===n);b.setAttribute('aria-pressed',b.dataset.arg===n)})},
   teamRoleNew:i=>pop(popForm('teamrole','Create a role',`<input type="hidden" name="team" value="${+i}">${field('Role name','name','')}${pickOne('Same access as','from',Object.keys(roleList()).filter(r=>r!=='Admin').map(r=>[r,r]),'Viewer')}`,'Create')),
   teamRoleDel:a=>{const [i,r]=a.split('|'), t=S.teams[+i], n=roleCount(+i,r);
     if(!isAdmin()||!t) return;
@@ -2748,6 +2770,12 @@ const SETFORMS={
     if(teamRoles(t).includes(name)) return toast('This team already has that role');
     if(!roleList()[name]){S.customRoles={...S.customRoles,[name]:'Custom role'};const a=access(d.from);S.access[name]={pages:{...a.pages},features:{...a.features},scope:a.scope}}
     t.roles=[...teamRoles(t),name];modal=null;render()},
+  roleaccess:d=>{const r=d.role;
+    if(!isAdmin()||r==='Admin') return;
+    const o=S.access[r]={...S.access[r]};
+    o.pages={...o.pages,...Object.fromEntries(ACCESS_PAGES.filter(p=>d['p_'+p[0]]).map(p=>[p[0],d['p_'+p[0]]]))};
+    o.features={...o.features,...Object.fromEntries(FEATURES.map(f=>[f[0],!!d['f_'+f[0]]]))};
+    modal=null;render();toast('Access saved for '+r)},
   newrole:d=>{const n=d.name.trim();if(!/^[\w][\w ,&-]{1,30}$/.test(n))return toast('Enter a name of 2 to 30 letters');if(roleList()[n])return toast('That role already exists');
     S.customRoles={...S.customRoles,[n]:'Custom role'};const a=access(d.from);S.access[n]={pages:{...a.pages},features:{...a.features},scope:a.scope};modal=null;go('settings/roles/'+encodeURIComponent(n))},
 };
