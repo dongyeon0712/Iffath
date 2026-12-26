@@ -1106,17 +1106,22 @@ class Handler(SimpleHTTPRequestHandler):
             names, _ = prepare([f for f in body.get("files", []) if str(f.get("name", "")).lower().endswith(".csv")], folder)
             if not names:
                 return self.reply(400, {"error": "No CSV files to count in."})
-            with lock:
-                day = time.strftime("%Y-%m-%d")
-                if ideas_today[0] != day:
-                    ideas_today[:] = [day, 0]
-                if PUBLIC_HOST and ideas_today[1] >= DESIGN_LIMIT:
-                    return self.reply(429, {"error": "Today’s limit of AI messages is used up. Try again tomorrow."})
-                ideas_today[1] += 1
-            counting = [dict(p, match=w) for p, w in zip(problems, match_words(problems))]
-            count_mentions(folder, counting)
-            mood = count_comments(folder)
-            counts = {p["title"]: p["mentions"] for p in counting}
+            mood = count_comments(folder)  # no AI needed, so this is saved even if the next step fails
+            counts, warning = {}, ""
+            if any("mentions" not in p for p in problems):
+                try:
+                    with lock:
+                        day = time.strftime("%Y-%m-%d")
+                        if ideas_today[0] != day:
+                            ideas_today[:] = [day, 0]
+                        if PUBLIC_HOST and ideas_today[1] >= DESIGN_LIMIT:
+                            raise RuntimeError("Today’s limit of AI messages is used up.")
+                        ideas_today[1] += 1
+                    counting = [dict(p, match=w) for p, w in zip(problems, match_words(problems))]
+                    count_mentions(folder, counting)
+                    counts = {p["title"]: p["mentions"] for p in counting}
+                except Exception as e:
+                    warning = "Mentions for each problem are not counted yet. " + str(e)[:150]
             with db_lock:
                 db = load_db()
                 company = db["companies"][user["company"]]
@@ -1127,7 +1132,7 @@ class Handler(SimpleHTTPRequestHandler):
                     company["ws"]["findings"]["mood"] = mood
                 company["version"] += 1
                 save_db(db)
-                return self.reply(200, view(db, user))
+                return self.reply(200, dict(view(db, user), warning=warning))
         except Exception as e:
             return self.reply(502, {"error": str(e)[:200]})
         finally:

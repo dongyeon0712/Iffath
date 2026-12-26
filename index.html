@@ -849,7 +849,7 @@ const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
   const cards={
     perf:['Performance',real()?ownPerf()||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
     problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="top" aria-label="Top problems"><div class="row between"><h2>Top problems</h2><button type="button" class="top-all" data-act="nav" data-arg="problems" aria-label="See all problem details">›</button></div>
-      ${PROBLEMS.map(topCard).join('')}</section>`],
+      ${PROBLEMS.map(topCard).join('')}${mentionState()}</section>`],
     say:['What customers say',sayCard()],
     todo:['Action items',todoCard()]};
   const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='say'||k==='todo';
@@ -2202,16 +2202,38 @@ async function analyseReal(){
     go('home');
   }catch(e){JOB={error:e.message};render()}
 }
-// an analysis made before mentions were counted: count them from the files still in this browser, once
-let counted=null;
-async function countMentions(){
-  const list=S.findings?.problems||[], once=SESSION?.token+'|'+S.updated, files=FILES.filter(f=>/\.csv$/i.test(f.name));
-  if(!shared()||S.role!=='admin'||counted===once||!files.length||!(list.some(p=>p.mentions===undefined)||!S.findings.mood)) return;
-  counted=once;
+// an analysis made before comments were counted: count them from the files still in this browser
+let counted=null, counting=false, countError='';
+const csvFiles=()=>FILES.filter(f=>/\.csv$/i.test(f.name));
+const needsCount=()=>shared()&&S.role==='admin'&&!!S.findings&&(!S.findings.mood||(S.findings.problems||[]).some(p=>p.mentions===undefined));
+async function countMentions(again){
+  const once=SESSION?.token+'|'+S.updated;
+  if(counting||!needsCount()||!csvFiles().length||(!again&&counted===once)) return;
+  counting=true;counted=once;countError='';
   try{
-    const data=[];for(const f of files) data.push({name:f.name,data:await b64(f)});
-    const v=await call('/api/count',{files:data});VER=null;apply(v,true);
-  }catch(e){toast('Mentions could not be counted: '+e.message)}
+    const data=[];
+    for(const f of csvFiles()){  // only files with a column of comments are sent, which keeps the upload small
+      const head=(await f.slice(0,4000).text()).split(/\r?\n/)[0];
+      if(/text|comment|review|message|feedback|body|transcript|subject/i.test(head)) data.push({name:f.name,data:await b64(f)});
+    }
+    if(!data.length) throw new Error('None of the CSV files in this browser has a column of comments.');
+    const v=await call('/api/count',{files:data});countError=v.warning||'';VER=null;apply(v,true);
+  }catch(e){countError=e.message}
+  counting=false;render();
+}
+// shown under Top problems while their mention counts are missing
+function mentionState(){
+  if(!shared()||S.role!=='admin'||!(S.findings?.problems||[]).some(p=>p.mentions===undefined)) return '';
+  if(counting) return '<p class="small mid" role="status">Counting how often each problem was mentioned…</p>';
+  if(!csvFiles().length) return `<p class="small mid">To show how often each problem was mentioned, add your comment files in Data sources. ${btn('Add files','nav','connect','alt sm')}</p>`;
+  return `<p class="small ${countError?'joberr':'mid'}" role="status">${countError?esc(countError):'Mentions are not counted yet.'} ${btn(countError?'Try again':'Count now','countNow','','alt sm')}</p>`;
+}
+// what the comments card says before there is anything to count
+function countState(){
+  if(S.role!=='admin') return '<p class="mid">Your admin has not counted the comments yet.</p>';
+  if(counting) return '<p class="mid" role="status">Counting the comments in your files… this can take a minute.</p>';
+  if(!csvFiles().length) return `<p class="mid">No comment files are saved in this browser. Add your CSV files here to count them.</p><div>${btn('Add files','nav','connect','alt sm')}</div>`;
+  return `${countError?`<p class="joberr" role="alert">The comments could not be counted: ${esc(countError)}</p>`:'<p class="mid">The comments are not counted yet.</p>'}<div>${btn(countError?'Try again':'Count now','countNow','','alt sm')}</div>`;
 }
 const jobBox=()=>JOB?.running?`<p class="mid" role="status">${esc(JOB.note)}</p>`:JOB?.error?`<p class="joberr" role="alert">${esc(JOB.error)}</p>`:'';
 // real Google Analytics connection (read-only), kept by the server
@@ -2290,7 +2312,7 @@ function sayCard(){
   const range=dated([],x=>x,end), len=range.to-range.from+DAY;
   const sum=(from,to)=>vAdd(days.filter(([d])=>at(d)>=from&&at(d)<=to).map(x=>x[1]));
   const c=days.length?sum(range.from,range.to):(data?.undated||[0,0,0]), t=vSum(c);
-  if(!t) return head(days.length?dateMenu(range):'')+`<p class="mid">${data?(days.length?'No comments in this period.':'No customer comments in your files yet.'):S.role==='admin'?'Comments are not counted yet. Open Home in the browser that has your files, or add them again in Data sources.':'Your admin has not counted the comments yet.'}</p></section>`;
+  if(!t) return head(days.length?dateMenu(range):'')+(data?`<p class="mid">${days.length?'No comments in this period.':'No customer comments in your files yet.'}</p>`:countState())+'</section>';
   const pct=c.map(n=>Math.round(n/t*100)), was=sum(range.from-len,range.to-len), wt=vSum(was);
   const dr=S.dr||{k:'90',cmp:true}, period={'7':'the 7 days before','30':'the 30 days before','90':'the 90 days before','180':'the 6 months before'}[dr.k]||'the period before';
   const move=wt?pct[2]-Math.round(was[2]/wt*100):0;
@@ -2402,7 +2424,7 @@ const ACT={
     const list=variantsOf(p), k=list.findIndex(x=>x.id===vid&&x.by===meId()), saved=reviewOf(p)?.variants;if(k<0)return;
     const shown=saved?.some(x=>x.id===vid&&x.by===meId()), last=shown&&saved.length===1;S.wsm={...S.wsm,delV:vid};
     pop(modalBox('Remove variant '+(k+1)+'?',`<p>${shown?'It will be removed for everyone, with its approvals.':'It is not saved yet, so only you have seen it.'}</p><p class="mid">${last?'It is the only saved variant, so this design also leaves the workspace, with its comments. ':''}This cannot be undone.</p>`,'<button class="btn">Remove variant</button>','dsDel'))},
-  sayAll:()=>pop(sayList()),
+  sayAll:()=>pop(sayList()), countNow:()=>{countMentions(true);render()},
   drOpen:()=>{S.drOpen=!S.drOpen;render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   drPick:k=>{S.dr={cmp:true,...S.dr,k};S.drOpen=k==='custom';render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   dsOpen:a=>{const [pid,k]=a.split('|');dsState().v=+k;dsState().after=true;go('studio/'+pid);window.scrollTo(0,0)},
