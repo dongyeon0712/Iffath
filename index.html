@@ -719,11 +719,12 @@ const parentOf=()=>{const [page,sub,x]=location.hash.replace(/^#\/?/,'').split('
 const backTo=()=>{const [page,sub]=location.hash.replace(/^#\/?/,'').split('/');
   if(page==='problems'&&can('home')) return ['Home','home'];
   if(page==='problem') return ['Problems','problems'];
-  if(page==='studio'&&can('problems')) return ['Problems','problems'];
+  if(page==='studio'&&can('problems')){const id=sub||S.studio;  // back to where the solutions were picked
+    return P(id)?['solutions','problem/'+id,'solutions']:['Problems','problems'];}
   if(page==='workspace'&&can('studio')) return ['Studio',sub&&PROBLEMS.some(p=>p.id===sub)?'studio/'+sub:'studio'];
 };
 const backBar=()=>{if(/^#?\/?(home)?$/.test(location.hash)) return '';
-  const to=backTo(); if(to) return `<div><button class="back" data-act="nav" data-arg="${esc(to[1])}">← Back to ${to[0]}</button></div>`;
+  const to=backTo(); if(to) return `<div><button class="back" data-act="${to[2]||'nav'}" data-arg="${esc(to[1])}">← Back to ${to[0]}</button></div>`;
   return depth>0||parentOf()?'<div><button class="back" data-act="back">← Back</button></div>':''};
 const head=(t,sub,right='')=>`<header><div class="grow"><h1>${t}</h1><p class="soft">${sub}</p></div>${right}</header>`;
 // ----- company logo: the one an admin uploaded, else the icon on the company's own website -----
@@ -1059,7 +1060,7 @@ V.problem=id=>{
   const overview=`<div class="card"><h2>Why this is a problem</h2>${p.evidence.map(e=>`<div class="line">${tile(e[0])}<div class="grow">${e[2]}<div class="small soft">${[e[1],e[3]].filter(Boolean).join(' · ').replace(/files\/\d+-/g,'')}</div></div></div>`).join('')}${clips(id)}</div>
     <div class="card col"><h2>Likely causes</h2>${real()?p.causes.map(c=>`<div class="line">${c}</div>`).join(''):`<p class="small soft">Estimates for the prototype, not from your file.</p>${bars(p.causes)}`}</div>
     <div class="card col"><h2>Where people drop</h2>${p.funnel.length?bars(p.funnel):'<p class="mid">Your file has no step-by-step data for this problem.</p>'}</div>
-    <div class="card col"><div><h2>Suggested solutions</h2><p class="small soft">${task?'These are assigned, so the choice is locked.':'Pick one or more to go with. Then generate the design.'}</p></div>
+    <div class="card col" id="solutions"><div><h2>Suggested solutions</h2><p class="small soft">${task?'These are assigned, so the choice is locked.':'Pick one or more to go with. Then generate the design.'}</p></div>
       <div class="opts">${sols.map((x,i)=>`<label class="opt ${i===0?'best':''} ${sel.includes(i)?'on':''}"><input type="checkbox" name="sol-${id}" value="${i}" data-change="pick" data-id="${id}" ${sel.includes(i)?'checked':''} ${task||!canDesign()?'disabled':''}>
         <span class="col grow" style="gap:6px">${i===0?'<span><span class="recbadge">★ Recommended</span></span>':''}<b>${esc(x.t)}</b>
         <span style="font-size:15px">${esc(IMPACT[id][i]||x.pro)}</span>
@@ -1287,7 +1288,7 @@ V.studio=id=>{
   const persona=kind==='gift'&&!shared()?`<div class="card col"><h2>Who this is for</h2><p class="small"><span class="an-chip">Gift giver</span> <span class="mid">Like Linda, 52, a teacher</span></p>${[['Share of online revenue','26%'],['Shopping on a phone','73%'],['Spend per gift','$20 to $40'],['Comes from','Facebook and Instagram ads'],['Busiest','Nov, Dec and Mother’s Day']].map(x=>`<div class="row between small"><span class="mid">${x[0]}</span><b>${x[1]}</b></div>`).join('')}<p class="small soft">Sample data.</p></div>`:'';
   const engBox=`<details class="card" ${eFirst?'open':''}><summary><b>Notes for engineering</b></summary><div class="col" style="margin-top:12px">${eng}<div class="card col"><h2>Prompt for your coding tool</h2><div class="box">${esc(prompt)}</div><div>${btn('Copy prompt','copy','','alt sm')}</div></div></div></details>`;
   return `<header><div class="grow"><p class="small soft">Studio</p><h1>${p.t}</h1><p class="row wrap small">${p.sev?pill(esc(p.sev),p.sev==='High'?'#e5484d':''):''}<span class="mid">Impacts</span><span class="an-chip">${shortName(p.kpi)}${p.now?' · '+figure(p.now)+' → '+figure(p.goal):''}</span></p></div>
-    ${btn('See the problem','nav','problem/'+id,'alt')}${edit?`<button class="btn" data-act="dsSave" ${unsaved?'':'disabled'}>${unsaved?'Save to workspace':'Saved to workspace'}</button>`:''}</header>
+    ${edit?`<button class="btn" data-act="dsSave" ${unsaved?'':'disabled'}>${unsaved?'Save to workspace':'Saved to workspace'}</button>`:''}</header>
   ${eFirst?engBox:''}
   ${edit?`<section class="card col ds-sols" aria-label="Solutions">
     <div class="row between wrap"><span class="small soft">${mine.length>1?'Your '+mine.length+' picked solutions':'Your picked solution'}</span><a class="small" href="#problem/${id}">Change picks</a></div>
@@ -2505,6 +2506,7 @@ const ACT={
   signOut:()=>{S.out=true;S.bell=false;S.ob=obNew();location.hash='';render();window.scrollTo(0,0)},
   bell:()=>{S.bell=!S.bell;render()},
   back:()=>{S.bell=false;if(S.wiz?.step&&location.hash==='#/settings/add'){S.wiz.step--;return render()}if(depth>0)history.back();else go(parentOf()||'home')},
+  solutions:a=>{ACT.nav(a);setTimeout(()=>root.querySelector('#solutions')?.scrollIntoView(),60)},
   nav:a=>{S.editHome=false;S.bell=false;S.tab='Overview';if(a!=='settings/add')S.wiz=null;go(a);window.scrollTo(0,0)}, range:a=>{S.range=a;render()}, filter:a=>{S.filter=a;render()},
   openConn:a=>{modal={type:'conn',id:a};render();root.querySelector('.modal input').focus()},
   unconn:a=>{delete S.conn[a];render()}, unsocial:a=>{delete S.social[a];S.filter='All';render()},
