@@ -376,7 +376,8 @@ form.modal{max-height:90vh;overflow:auto}
 .top-go{flex:none;background:none;border:0;padding:4px;font:inherit;font-weight:700;color:var(--soft);cursor:pointer}
 @media(max-width:600px){.top-card{gap:6px}.top-open{gap:10px}}
 .next>.todo{align-items:flex-start;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0}.next>.todo:last-child{border-bottom:0;padding-bottom:0}.next-p{flex:none;background:#eff6ff;color:var(--blue);border-radius:99px;padding:2px 8px;font-size:12px;font-weight:700}
-.next-t{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.next-t b{font-size:14px}.next-t .soft{font-size:12px}.next .todo>.grip{margin-top:4px}
+.next-t{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.next-t b{font-size:14px}.next-t .soft{font-size:12px}.next .todo>.grip{width:20px;height:28px;margin:-3px -8px -3px -5px;padding:6px 5px;background:radial-gradient(circle,#98a2b3 1.3px,transparent 1.7px) 0 0/5px 5.33px content-box}
+.next>.todo.over{background:#eff6ff}.next>.todo.moving{opacity:.55}
 .next-do{flex:none;border:0;background:#eff6ff;color:var(--blue);border-radius:99px;padding:5px 11px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .todo{display:flex;align-items:center;gap:12px;border-radius:12px}.todo.moving{background:#eff6ff}
 .grip{flex:none;width:18px;height:30px;border:0;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle,#8b93a3 2.2px,transparent 2.6px) 0 0/9px 10px}.moving .grip{cursor:grabbing}
@@ -481,7 +482,11 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .prob-x{flex:none;width:28px;height:28px;margin:-3px -4px 0 0;border:0;border-radius:50%;background:none;color:#6a7282;cursor:pointer}.prob-x:hover{background:#f3f4f6;color:#101828}
 .prob .prob-impacts span{display:inline-block;margin-left:6px;background:#f3f4f6;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}
 .prob-foot{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:4px}.prob-foot>.grow{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:3px}.prob-foot b{font-size:13px}.prob .prob-seen{font-size:12px}
-.prob-view{flex:none;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:99px;padding:8px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.prob-view:hover{background:#eff6ff}
+.prob-go{flex:none;font-size:24px;line-height:1;color:var(--soft)}
+/* the title's button stretches over the card, and ✕ sits above it */
+.top>.prob{position:relative;cursor:pointer}.prob-title::after{content:'';position:absolute;inset:0;border-radius:14px}.prob-x{position:relative;z-index:1}
+.top>.prob:hover{border-color:var(--blue)}.prob:hover .prob-go,.prob:hover .prob-title{color:var(--blue)}.prob-title:focus-visible{outline:0}.prob-title:focus-visible::after{outline:2px solid var(--blue);outline-offset:1px}
+.prob-foot{align-items:center}
 </style>
 </head>
 <body>
@@ -867,17 +872,17 @@ const flagOf=p=>{
   const figures=p.now?figure(p.now)+(p.goal?' → goal '+figure(p.goal):''):'';
   return hit?`<span class="top-flag"><span class="top-kpi ${off?'off':''}">${esc(hit)}</span>${figures?`<span class="small soft">${esc(figures)}</span>`:''}</span>`:'';
 };
-// where the problem is, what it impacts, the number to move and why we think so. ✕ hides it from Home
+// where the problem is, what it impacts and the number to move. The whole card opens it; ✕ hides it from Home
 const topCard=p=>{
-  const kpi=shortName(p.kpi), where=isGift(p.t)?'Gift shopping › Gifts page':DESIGN[p.id]?.screen||'', why=sentence(p.impact||p.sum), seen=(p.seen||[]).join(', ');
+  const kpi=shortName(p.kpi), where=isGift(p.t)?'Gift shopping › Gifts page':DESIGN[p.id]?.screen||'', seen=(p.seen||[]).join(', ');
   const num=v=>parseFloat(figure(v).replace(/[^0-9.]/g,'')), now=num(p.now), goal=num(p.goal), diff=now&&isFinite(goal)?Math.round((goal-now)/now*100):0;
   const move=kpi&&p.now?kpi+', '+figure(p.now)+(p.goal?' to a goal of '+figure(p.goal)+(diff?' ('+(diff>0?'+':'−')+Math.abs(diff)+'%)':''):''):'';
   return `<article class="prob"><div class="prob-head"><button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>
     ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':''}">${esc(p.sev)}</span>`:''}<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">✕</button></div>
     ${where?`<p class="prob-where">${where}</p>`:''}
     ${kpi?`<p class="prob-impacts">Impacts <span>${/revenue per visit/i.test(kpi)?'North Star':'KPI'} · ${esc(kpi)}</span></p>`:''}
-    <div class="prob-foot"><div class="grow">${move?`<b>${esc(move)}</b>`:''}${why?`<p class="clamp2">${why}</p>`:''}${seen?`<p class="prob-seen">Seen in: ${esc(seen)}</p>`:''}</div>
-    <button type="button" class="prob-view" data-act="nav" data-arg="problem/${p.id}">View solution</button></div></article>`};
+    <div class="prob-foot"><div class="grow">${move?`<b>${esc(move)}</b>`:''}${seen?`<p class="prob-seen">Seen in: ${esc(seen)}</p>`:''}</div>
+    <span class="prob-go" aria-hidden="true">›</span></div></article>`};
 // hidden problems are left out of the card, and can always be brought back
 function topRows(){
   const gone=S.dismissed||[], shown=PROBLEMS.filter(p=>!gone.includes(p.t)), n=PROBLEMS.length-shown.length;
@@ -1097,7 +1102,10 @@ root.addEventListener('keydown',e=>{const pid=e.target.dataset?.grip, step={Arro
 root.addEventListener('pointerdown',e=>{
   const pid=e.target.dataset?.grip; if(!pid) return;
   e.preventDefault();e.target.closest('.todo').classList.add('moving');
-  const up=ev=>{window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+  const mark=ev=>{const over=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.todo');
+    root.querySelectorAll('.todo').forEach(x=>x.classList.toggle('over',x===over&&!x.classList.contains('moving')))};
+  window.addEventListener('pointermove',mark);
+  const up=ev=>{window.removeEventListener('pointermove',mark);root.querySelectorAll('.todo.over').forEach(x=>x.classList.remove('over'));window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
     root.querySelector('.todo.moving')?.classList.remove('moving');
     const over=ev.type==='pointerup'&&document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.todo');
     if(over) moveTodo(pid,todoList().findIndex(x=>x[0]===over.dataset.pid))};
