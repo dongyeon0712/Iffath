@@ -991,16 +991,19 @@ function dateMenu(r){
 const mentionLine=m=>{const s=SOCIAL.find(x=>x[0]===m[0]);const tone={pos:['Happy','#10a85c'],neg:['Frustrated','#e5484d'],neu:['Asking','#f08a24']}[m[3]];
   return `<div class="line">${tile(s[2],s[3])}<div class="grow">“${m[1]}”<div class="small soft">${s[1]} · ${m[2]}</div></div>${pill(tone[0],tone[1])}</div>`};
 // designs waiting for this person's approval, in the order they chose. With none, the card is left out
+// someone else's variant that is newer than anything I have approved. Variants are numbered in the order they were added
+const waiting=r=>{const me=meId(), mine=r.approvals[me]||[], num=id=>+String(id).slice(1), last=Math.max(0,...mine.map(num));
+  return r.variants.filter(v=>v.by!==me&&num(v.id)>last).pop()};
 const todoList=()=>{
   const me=meId(), order=S.todoOrder||[], place=id=>{const i=order.indexOf(id);return i<0?-1:i};  // new ones go on top
-  return Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&r.creator!==me&&!r.approvals[me]?.length&&!S.tasks.some(t=>t.pid===pid))
+  return Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&waiting(r)&&!S.tasks.some(t=>t.pid===pid))
     .sort((x,y)=>place(x[0])-place(y[0])||y[1].at-x[1].at);
 };
 const todoCard=()=>{
   const items=may('approve')?todoList():[];
   return items.length?`<div class="card"><div class="row between"><h2>Action items</h2><span class="small soft">${items.length} to approve</span></div>
    ${items.map(([pid,r],i)=>`<div class="todo" data-pid="${esc(pid)}">${items.length>1?`<button type="button" class="grip" data-grip="${esc(pid)}" aria-label="Number ${i+1}: ${esc(r.title)}. Drag, or use the up and down arrow keys, to change it"></button>`:''}
-     <button type="button" class="todo-go" data-act="nav" data-arg="workspace/${esc(pid)}"><span class="top-num">${i+1}</span><span class="grow"><b>Approve: ${esc(r.title)}</b><span class="soft">From ${esc(who(r.creator).name)} · ${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></span><span class="top-go" aria-hidden="true">›</span></button></div>`).join('')}</div>`:'';
+     <button type="button" class="todo-go" data-act="nav" data-arg="workspace/${esc(pid)}"><span class="top-num">${i+1}</span><span class="grow"><b>Approve: ${esc(r.title)}</b><span class="soft">From ${esc(who(waiting(r).by).name)} · ${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></span><span class="top-go" aria-hidden="true">›</span></button></div>`).join('')}</div>`:'';
 };
 // put one item where another is, and remember it in this browser
 function moveTodo(pid,to){
@@ -1336,7 +1339,7 @@ V.studio=id=>{
       <div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-4).map((m,k,all)=>`<p class="ds-you">${esc(m[0])}</p>${busy&&k===all.length-1?thinking:m[1]?`<p class="ds-ai">${esc(m[1])}</p>`:''}`).join('')}</div>
       ${(busy?[]:ideas).map((o,k)=>`<div class="ds-idea"><b class="small">${esc(o.name)}</b><p class="small mid">${esc(o.what)}</p><button type="button" class="btn alt sm" data-act="dsIdea" data-arg="${k}" aria-label="Use ${esc(o.name)}">Use this</button></div>`).join('')}
       <form data-form="dsChat" class="row"><input name="msg" id="ds-msg" aria-label="Message the AI" placeholder="Message the AI" maxlength="400" ${busy?'disabled':''} style="flex:1;min-width:0"><button class="btn sm" aria-label="Send" ${busy?'disabled':''}>→</button></form></div>`
-    :saved?`<div class="card col"><h2>Your review</h2><p class="small mid">Variant ${i+1} by ${esc(byline(v.by))}</p>${me===saved.creator?'<p class="small soft">You created this, so others approve it.</span>':!member?'<p class="small soft">Only people in this workspace can approve.</p>':!may('approve')?'<p class="small soft">Your role cannot approve changes.</p>':isSaved?`<button class="btn ${okd.includes(v.id)?'':'alt'}" aria-pressed="${okd.includes(v.id)}" data-act="dsApprove" data-arg="${id}|${v.id}">${okd.includes(v.id)?'✓ Approved':'Approve this variant'}</button>`:''}</div>${commentsCard(id,saved)}`
+    :saved?`<div class="card col"><h2>Your review</h2><p class="small mid">Variant ${i+1} by ${esc(byline(v.by))}</p>${v.by===me?'<p class="small soft">You made this variant, so others approve it.</p>':!member?'<p class="small soft">Only people in this workspace can approve.</p>':!may('approve')?'<p class="small soft">Your role cannot approve changes.</p>':isSaved?`<button class="btn ${okd.includes(v.id)?'':'alt'}" aria-pressed="${okd.includes(v.id)}" data-act="dsApprove" data-arg="${id}|${v.id}">${okd.includes(v.id)?'✓ Approved':'Approve this variant'}</button>`:''}</div>${commentsCard(id,saved)}`
     :'<div class="card col"><h2>Your review</h2><p class="small mid">You can comment and approve once someone saves a design to a workspace you are in.</p></div>'}
   </div></div>
   ${eFirst?'':engBox}`;
@@ -1365,7 +1368,7 @@ V.workspace=id=>{
       <div class="col grow" style="gap:8px"><div class="row wrap"><h3>Variant ${k+1}</h3>${lead?'<span class="an-chip good">Selected · most approvals</span>':score.length&&!most&&k===0?'<span class="an-chip good">Best score</span>':''}</div>
       <p class="small mid">Designed by <b>${esc(byline(v.by))}</b></p>${score[k]?bar('UX rating',score[k][0],'#155dfc')+bar('Business impact',score[k][1],'#047857')+`<p class="small soft">Online revenue per visit, ${score[k][2]}. Sample scores.</p>`:''}
       <p class="small soft">${names.length?'Approved by '+names.map(x=>esc(who(x).name)).join(', '):'Approved by no one yet'}</p>
-      <div class="row wrap"><button class="btn alt sm" data-act="${live&&can('studio')?'dsOpen':'wsPeek'}" data-arg="${id}|${k}">Open</button>${me===r.creator?'<span class="small soft">You created this, so others approve it.</span>':!member?'<span class="small soft">Only people in this workspace can approve.</span>':!may('approve')?'':`<button class="btn sm ${ok?'':'alt'}" aria-pressed="${ok}" data-act="dsApprove" data-arg="${id}|${v.id}">${ok?'✓ Approved':'Approve'}</button>`}</div></div></div>`}).join('')}</div>
+      <div class="row wrap"><button class="btn alt sm" data-act="${live&&can('studio')?'dsOpen':'wsPeek'}" data-arg="${id}|${k}">Open</button>${v.by===me?'<span class="small soft">You made this, so others approve it.</span>':!member?'<span class="small soft">Only people in this workspace can approve.</span>':!may('approve')?'':`<button class="btn sm ${ok?'':'alt'}" aria-pressed="${ok}" data-act="dsApprove" data-arg="${id}|${v.id}">${ok?'✓ Approved':'Approve'}</button>`}</div></div></div>`}).join('')}</div>
   <div class="col"><div class="card col"><h2>Reviewers</h2><p class="small soft">Each person can approve any variant. The variant with the most approvals is selected.</p>${person(r.creator,'<span class="small soft">Creator</span>')}${a.others.map(k=>person(k,`<span class="an-chip ${r.approvals[k]?.length?'good':''}">${r.approvals[k]?.length?'Approved':'Waiting'}</span>`)).join('')}${a.others.length?'':'<p class="small mid">Add people to this workspace so someone can review.</p>'}</div>
     <div class="card col"><h2>Decisions</h2>${FIELDS.map(([k,label])=>editor?`<label class="f">${label}<input data-change="dsDecide" data-pid="${id}" data-key="${k}" id="ds-${k}" maxlength="200" value="${esc(r.decisions[k]||'')}" placeholder="Not decided yet"></label>`:`<div><div class="small soft">${label}</div><b class="small">${esc(r.decisions[k]||'Not decided yet')}</b></div>`).join('')}</div>
     ${commentsCard(id,r)}
@@ -2655,7 +2658,7 @@ const ACT={
     const n=Object.values(S.reviews||{}).filter(r=>r.group===id).length;S.wsm={...S.wsm,del:id};
     pop(modalBox('Delete workspace?',`<p><b>${esc(g.name)}</b> will be removed for its ${peopleCount(g.members.length)}.</p><p class="mid">${n?`${n===1?'The design saved in it is':'The '+n+' designs saved in it are'} deleted too, with all approvals and comments. `:''}This cannot be undone.</p>`,'<button class="btn">Delete workspace</button>','wsDelete'))},
   wsCopy:pid=>{if(!may('tickets'))return;const t=ticketOf(pid,S.reviews[pid]);navigator.clipboard?.writeText(t).then(()=>toast('Ticket prompt copied'),()=>toast('Copy is blocked in this browser'))},
-  dsApprove:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid],me=meId(),had=(r.approvals[me]||[]).includes(vid);if(me===r.creator||!may('approve'))return;
+  dsApprove:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid],me=meId(),had=(r.approvals[me]||[]).includes(vid);if(r.variants.find(x=>x.id===vid)?.by===me||!may('approve'))return;
     r.approvals[me]=had?r.approvals[me].filter(x=>x!==vid):[...(r.approvals[me]||[]),vid];render();if(shared())send({op:'approve',pid,variant:vid,on:!had})},
   tab:a=>{S.tab=a;render();window.scrollTo(0,0)},
   clip:a=>{if(!S.recs.some(r=>r.name===RECS[a].name))return toast('That sample recording was removed');S.tab='Overview';history.pushState(null,'','#/problem/'+RECS[a].problem);render();const d=document.getElementById('clip');if(d){d.open=true;d.scrollIntoView({block:'center'})}},

@@ -338,7 +338,7 @@ def change(db, user, body):
                 del reviews[pid]  # nothing left to review
         elif op == "decide" and r and not viewer and (admin or me == r["creator"]) and body.get("key") in ("who", "for", "run", "keep", "stop"):
             r["decisions"][body["key"]] = str(body.get("text", ""))[:200]
-        elif op == "approve" and r and member_of(r.get("group")) and me != r["creator"] and any(v["id"] == body.get("variant") for v in r["variants"]):
+        elif op == "approve" and r and member_of(r.get("group")) and any(v["id"] == body.get("variant") and v["by"] != me for v in r["variants"]):
             ids = [i for i in r["approvals"].get(me, []) if i != body["variant"]]
             r["approvals"][me] = ids + ([body["variant"]] if body.get("on") else [])
         elif op == "comment" and r and str(body.get("text", "")).strip():
