@@ -362,7 +362,7 @@ form.modal{max-height:90vh;overflow:auto}
 .top-card .top-from{font-size:12px;color:#4b5563;font-weight:600}
 .top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
 .top-card .top-eyebrow{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4b5563}.top-card .top-eyebrow.high{color:var(--blue)}
-.top-flag{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.top-card .top-kpi{background:#f3f4f6;color:#374151;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}.top-card .top-kpi.off{background:#fef2f2;color:#b42318}.top-card .top-why{font-size:13px;color:var(--soft);font-weight:400}
+.top-flag{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.top-card .top-kpi,.pcard .top-kpi{background:#f3f4f6;color:#374151;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}.top-card .top-kpi.off,.pcard .top-kpi.off{background:#fef2f2;color:#b42318}.top-card .top-why{font-size:13px;color:var(--soft);font-weight:400}
 .top-go{flex:none;background:none;border:0;padding:4px;font:inherit;font-weight:700;color:var(--soft);cursor:pointer}
 @media(max-width:600px){.top-card{gap:6px}.top-open{gap:10px}}
 .todo{display:flex;align-items:center;gap:12px;border-radius:12px}.todo.moving{background:#eff6ff}
@@ -386,6 +386,9 @@ form.modal{max-height:90vh;overflow:auto}
 .ax-switch{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;position:relative}.ax-switch .grow{display:flex;flex-direction:column;gap:2px}
 .ax-switch input{position:absolute;opacity:0;width:1px;height:1px}.ax-switch i{flex:none;width:44px;height:24px;border-radius:99px;background:#d1d5db;position:relative;transition:background .15s}.ax-switch i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
 .ax-state{width:26px;text-align:right;font-size:13px;color:var(--soft)}.ax-state::after{content:"Off"}.ax-switch input:checked~.ax-state{color:var(--blue)}.ax-switch input:checked~.ax-state::after{content:"On"}.ax-switch input:checked~i{background:var(--blue)}.ax-switch input:checked~i::after{left:22px}.ax-switch input:focus-visible~i{outline:2px solid var(--blue);outline-offset:2px}.ax-switch input:disabled~i{opacity:.5}.ax-switch:has(input:disabled){cursor:not-allowed}
+.pcards{display:flex;flex-direction:column;gap:10px}.pcard{display:flex;align-items:center;gap:16px;width:100%;margin:0;text-align:left;font:inherit;color:inherit;cursor:pointer}.pcard:hover{border-color:var(--blue)}
+.pcard-main{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:1;min-width:0}.pcard-main>b{font-size:15px}.pcard-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:45%}.ptag{background:#f3f4f6;color:#4b5563;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;white-space:nowrap}.pcard-go{flex:none;font-weight:700;color:var(--soft)}
+@media(max-width:700px){.pcard{flex-wrap:wrap;gap:10px}.pcard-main{flex:1 1 calc(100% - 60px)}.pcard-tags{max-width:none;justify-content:flex-start;flex:1}}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -782,14 +785,18 @@ const sentence=v=>String(v||'').split(/(?<=[.!?])\s|;/)[0];
 // Home: the KPI each problem holds back, and where it was seen. Without a KPI, how often it came up
 const SEEN={data:'Analytics data',comment:'Customer feedback',recording:'Session recordings',check:'Website'};
 const times=n=>n.toLocaleString('en-US')+(n===1?' time':' times');
-const topCard=(p,i)=>{const n=+p.mentions||0, r=+p.struggles||0, count=n?'Mentioned '+times(n):r?'Trouble seen '+times(r)+' in recordings':'';
+const flagOf=p=>{
   // "High return rate", "Low phone conversion": the direction that is wrong for this KPI, unless the goal is already met
   const name=shortName(p.kpi).replace(/\s*\(.*$/,'').replace(/^online /i,''), now=parseFloat(figure(p.now).replace(/[^0-9.]/g,'')), goal=parseFloat(figure(p.goal).replace(/[^0-9.]/g,'')), low=LOWER.test(name);
   const off=!(isFinite(now)&&isFinite(goal))||(low?now>goal:now<goal), word=/load|speed|time/i.test(name)?'Slow':/^searches/i.test(name)?'Many':low?'High':'Low';
   const hit=name?(off?word+' '+name.charAt(0).toLowerCase()+name.slice(1):name.charAt(0).toUpperCase()+name.slice(1)):'';
   const figures=p.now?figure(p.now)+(p.goal?' → goal '+figure(p.goal):''):'';
+  return hit?`<span class="top-flag"><span class="top-kpi ${off?'off':''}">${esc(hit)}</span>${figures?`<span class="small soft">${esc(figures)}</span>`:''}</span>`:'';
+};
+const topCard=(p,i)=>{const n=+p.mentions||0, r=+p.struggles||0, count=n?'Mentioned '+times(n):r?'Trouble seen '+times(r)+' in recordings':'';
+  const flag=flagOf(p);
   return `<div class="top-card"><button type="button" class="top-open" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
-  <span class="grow">${hit?`<span class="top-flag"><span class="top-kpi ${off?'off':''}">${esc(hit)}</span>${figures?`<span class="small soft">${esc(figures)}</span>`:''}</span>`:count?`<span class="top-eyebrow ${p.sev==='High'?'high':''}">${count}</span>`:''}<b>${p.t}</b>${p.sum?`<span class="top-why clamp2">${sentence(p.sum)}</span>`:''}<span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
+  <span class="grow">${flag?flag:count?`<span class="top-eyebrow ${p.sev==='High'?'high':''}">${count}</span>`:''}<b>${p.t}</b>${p.sum?`<span class="top-why clamp2">${sentence(p.sum)}</span>`:''}<span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
   </button>
   <span class="top-more"><button type="button" class="top-x" data-act="topMore" data-arg="${p.id}" aria-expanded="${topMenu===p.id}" aria-label="More options: ${esc(p.t)}">⋯</button>${topMenu===p.id?`<span class="top-menu"><button type="button" data-act="topDismiss" data-arg="${p.id}">Hide from my Home</button></span>`:''}</span><button type="button" class="top-go" data-act="nav" data-arg="problem/${p.id}" tabindex="-1" aria-hidden="true">›</button></div>`};
 let topMenu=null;  // the problem whose ⋯ menu is open
@@ -804,10 +811,10 @@ function topRows(){
   const gone=S.dismissed||[], shown=PROBLEMS.filter(p=>!gone.includes(p.t)), n=PROBLEMS.length-shown.length;
   return shown.map(topCard).join('')+(n?`<p class="small mid" role="status">${n} ${n===1?'problem':'problems'} hidden. <button type="button" class="link" data-act="topRestore">Show again</button></p>`:'');
 }
-const probRow=(p,i)=>`<button class="prow" data-act="nav" data-arg="problem/${p.id}"><span class="num">${i+1}</span>
-  <span><h3 style="font-size:15px">${p.t}</h3><span class="small soft clamp1">${sentence(p.sum)}</span><span class="small clamp1"><span class="soft">Proposed:</span> ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</span></span>
-  <span class="small"><span class="soft">${shortName(p.kpi)}</span><br>${figure(p.now)} → <span class="mark">${figure(p.goal)}</span></span>
-  <span class="row wrap">${pill(p.sev,sevC(p.sev))}<span class="small mid clamp2">${sentence(p.impact)}</span></span></button>`;
+const probRow=(p,i)=>{const task=S.tasks.find(t=>t.pid===p.id), count=+p.mentions||0;
+  return `<button type="button" class="card pcard" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
+  <span class="pcard-main">${flagOf(p)||(count?`<span class="small soft">Mentioned ${times(count)}</span>`:'')}<b>${p.t}</b>${p.sum?`<span class="small soft clamp2">${sentence(p.sum)}</span>`:''}</span>
+  <span class="pcard-tags">${task?pill(STAT[task.status][0],task.status==='done'?'#10a85c':'wait'):''}${(p.seen||[]).map(x=>`<span class="ptag">${esc(x)}</span>`).join('')}</span><span class="pcard-go" aria-hidden="true">›</span></button>`};
 
 const needData=()=>real()&&S.role!=='admin'?`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>Nothing to show yet</h2><p class="mid">Your admin has not run an analysis.</p></div>`:real()?`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>Add your files</h2><p class="mid">Claude reads them and finds the top problems.</p>${jobBox()}${btn('Add files','nav','connect')}</div>`:`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>${hasData()?'Ready when you are':'Nothing to look at yet'}</h2>
   <p class="mid">${hasData()?'Run an analysis to find your top 3 problems.':'Connect analytics, add a social page or upload a recording first.'}</p>
@@ -1056,12 +1063,14 @@ V.connect=V.social=V.recordings=()=>{
 };
 
 V.problems=()=>{
-  if(!S.analyzed) return head('Top 3 problems','Ranked by how much they hold back your KPIs.')+needData();
-  if(!PROBLEMS.length) return head('Top 3 problems','Ranked by how much they hold back your KPIs.')+`<div class="card col"><p class="mid">The last analysis did not find a clear problem. Add more analytics, comments or screenshots and run it again.</p><div>${btn('Add files','nav','connect')}</div></div>`;
-  const n=PROBLEMS.length-openProblems().length;
-  return head(n?'Problems to work on':'Top 3 problems','Ranked by how much they hold back your KPIs.')+
-   (openProblems().length?`<div class="plist">${PROBLEMS.map((p,i)=>started(p)?'':probRow(p,i)).join('')}</div>`:'<p class="mid">Work has started on all of your top problems.</p>')+
-   (n?`<div class="row wrap"><span class="small mid">${n} ${n===1?'problem is':'problems are'} already being worked on or shipped.</span>${can('tasks')?btn('View tasks','nav','tasks','alt sm'):''}</div>`:'');
+  const sub='Ranked by how much they hold back your KPIs.';
+  if(!S.analyzed) return head('Problems',sub)+needData();
+  if(!PROBLEMS.length) return head('Problems',sub)+`<div class="card col"><p class="mid">The last analysis did not find a clear problem. Add more analytics, comments or screenshots and run it again.</p><div>${btn('Add files','nav','connect')}</div></div>`;
+  // one filter for each place problems were seen
+  const places=[...new Set(PROBLEMS.flatMap(p=>p.seen||[]))], on=places.includes(S.probSrc)?S.probSrc:'';
+  const chip=(v,label,n)=>`<button type="button" class="chip ${on===v?'on':''}" aria-pressed="${on===v}" data-act="probSrc" data-arg="${esc(v)}">${esc(label)} ${n}</button>`;
+  return head('Problems',sub)+`<div class="row wrap" role="group" aria-label="Filter by where it was seen">${chip('','All',PROBLEMS.length)}${places.map(x=>chip(x,x,PROBLEMS.filter(p=>p.seen?.includes(x)).length)).join('')}</div>
+    <div class="pcards">${PROBLEMS.map((p,i)=>!on||p.seen?.includes(on)?probRow(p,i):'').join('')}</div>`;
 };
 
 const bars=(rows,color)=>rows.map(r=>`<div><div class="row between"><span>${r[0]}</span><b>${r[1]}%</b></div><div class="bar" style="margin-top:5px"><i style="width:${r[1]}%"></i></div></div>`).join('');
@@ -2707,6 +2716,7 @@ Object.assign(ACT,{
   template:n=>{const a=document.createElement('a'),md=TEMPLATES[n].startsWith('#');a.href=URL.createObjectURL(new Blob([TEMPLATES[n]],{type:md?'text/markdown':'text/csv'}));a.download=n.replace(/[^\w ]/g,'').trim()+(md?'.md':'.csv');a.click();URL.revokeObjectURL(a.href)},
   createRole:()=>pop(popForm('newrole','Create a role',`${field('Role name','name','')}${pickOne('Start from','from',Object.keys(roleList()).filter(r=>r!=='Admin').map(r=>[r,r]),'Viewer')}`,'Create')),
   roleTab:t=>{S.roleTab=t;render()},
+  probSrc:v=>{S.probSrc=v;render()},
   roleEdit:a=>{const [i,r]=a.split('|');if(isAdmin()&&r!=='Admin')accessBox(+i,r)},
   axTab:n=>{root.querySelectorAll('[data-ax]').forEach(x=>x.hidden=x.dataset.ax!==n);
     root.querySelectorAll('.ax-modal .tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.arg===n);b.setAttribute('aria-pressed',b.dataset.arg===n)})},
