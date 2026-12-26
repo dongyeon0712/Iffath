@@ -372,6 +372,7 @@ form.modal{max-height:90vh;overflow:auto}
 .goal-bar{height:8px;border-radius:99px;background:#eef0f3;overflow:hidden}.goal-bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
 .north-goal{display:flex;flex-direction:column;gap:6px;margin-top:10px}.behind-h{margin:0;font-size:14px}.behind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.behind>div{display:flex;flex-direction:column;gap:6px}.behind b{font:600 22px "Bricolage Grotesque",sans-serif}.behind .gap{font-weight:600;color:#b42318}.behind-foot{border-top:1px solid var(--line);padding-top:14px}
 @media(max-width:700px){.behind{grid-template-columns:minmax(0,1fr)}}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.team-box{display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);border-radius:14px;padding:16px}.team-box h3{margin:0;font-size:15px}.team-box>div{display:flex;flex-direction:column;gap:5px}.team-box>div>.row{gap:10px;align-items:baseline;flex-wrap:nowrap}.team-box .gap{font-weight:600;color:#b42318}.team-all{margin-top:auto;align-self:flex-start}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -811,10 +812,39 @@ function gapWords(k){
 const goalBar=k=>`<div class="goal-bar" role="img" aria-label="${Math.round(goalState(k).done)}% of the way to the goal"><i style="width:${goalState(k).done}%"></i></div>`;
 const northGoal=(now,target,when)=>{const k={name:'revenue per visit',unit:'USD',now,goal:target};
   return `<div class="north-goal">${goalBar(k)}<div class="small mid">Goal ${amount('USD',target)}${when} · <b>${gapWords(k)}</b></div></div>`};
-// the three furthest from their goals, and a way to the rest
+// one card for each team that has KPIs in its goals. A guardrail is listed only when it is broken
+const read=v=>{const t=String(v||''), m=t.match(/\d[\d,]*(\.\d+)?/);
+  return {n:m?+m[0].replace(/,/g,''):NaN,unit:t.includes('$')?'USD':t.includes('%')?'percent':/\d\s*(s|sec|seconds)\b/i.test(t)?'seconds':''}};
+function teamKpi(k){
+  const file=(S.findings?.kpis||[]).find(f=>f.name.toLowerCase().startsWith(k.name.toLowerCase())), years=file?Object.keys(file.years).sort():[];
+  const given=read(k.now), goal=read(k.target), has=isFinite(given.n), now=has?given.n:years.length?+file.years[years[years.length-1]]:NaN;
+  const unit=(has?given.unit:'')||goal.unit||(file?.unit==='USD'||file?.unit==='percent'||file?.unit==='seconds'?file.unit:'');
+  return {name:k.name,unit,now,goal:isFinite(goal.n)?goal.n:0};
+}
+function teamRow(k){
+  const x=teamKpi(k), value=isFinite(x.now)?amount(x.unit,x.now):'No data yet';
+  if(k.kind==='Guardrail'){
+    const over=/no more|at most|under|below|max/i.test(k.target), under=/at least|no less|above|min/i.test(k.target);
+    if(!((over&&x.now>x.goal)||(under&&x.now<x.goal))) return null;
+    return {far:9,html:`<div><div class="row between small"><span>${esc(k.name)}</span><b>${value}</b></div><span class="small gap">Guardrail broken · ${esc(k.target)}</span></div>`};
+  }
+  const state=x.goal&&isFinite(x.now)?goalState(x):null;
+  return {far:state?state.far:-9,html:`<div><div class="row between small"><span>${esc(x.name)}</span><b>${value}</b></div>${state?goalBar(x):''}<span class="small ${state&&!state.met?'gap':'soft'}">${x.goal?'Goal '+amount(x.unit,x.goal)+(state?' · '+gapWords(x):''):'No goal set'}</span></div>`};
+}
+function teamCards(){
+  seedGoals();
+  const teams=anTeams().filter(([t])=>(t.kpis||[]).some(k=>k.name));
+  return teams.length?`<div class="teams">${teams.map(([t,i])=>{
+    const rows=t.kpis.filter(k=>k.name&&k.kind!=='Metric').map(teamRow).filter(Boolean).sort((a,b)=>b.far-a.far), lead=S.people.find(p=>p.team===i);
+    return `<section class="team-box" aria-label="${esc(t.name)}"><div><h3>${esc(t.name)}</h3>${lead?`<span class="small soft">Lead: ${esc(lead.name)}</span>`:''}</div>
+      ${rows.slice(0,3).map(r=>r.html).join('')||'<span class="small soft">No KPIs yet</span>'}
+      ${can('analytics')?`<button type="button" class="link team-all" data-act="nav" data-arg="analytics/${i}" aria-label="See everything for ${esc(t.name)}">See all →</button>`:''}</section>`}).join('')}</div>`:'';
+}
+// the teams, or failing that the three furthest from their goals, and a way to the rest
 function behind(list,flagged,total,year){
   const worst=list.filter(k=>k.goal&&isFinite(k.now)&&!goalState(k).met).sort((a,b)=>goalState(b).far-goalState(a).far).slice(0,3);
-  return (worst.length?`<div class="col"><h3 class="behind-h">Furthest from goal <span class="small soft">${year}</span></h3><div class="behind">${worst.map(k=>`<div><span class="small mid">${esc(k.name)}</span><span><b>${amount(k.unit,k.now)}</b> <span class="small soft">goal ${amount(k.unit,k.goal)}</span></span>${goalBar(k)}<span class="small gap">${gapWords(k)}</span></div>`).join('')}</div></div>`:'')+
+  const teams=teamCards();
+  return (teams?teams:worst.length?`<div class="col"><h3 class="behind-h">Furthest from goal <span class="small soft">${year}</span></h3><div class="behind">${worst.map(k=>`<div><span class="small mid">${esc(k.name)}</span><span><b>${amount(k.unit,k.now)}</b> <span class="small soft">goal ${amount(k.unit,k.goal)}</span></span>${goalBar(k)}<span class="small gap">${gapWords(k)}</span></div>`).join('')}</div></div>${isAdmin()&&real()?`<p class="small mid">To see these by team, add KPIs to each team. ${btn('Add team KPIs','nav','settings/goals','alt sm')}</p>`:''}`:'')+
     (total?`<div class="row between wrap behind-foot">${pill(flagged+' of '+total+' KPIs need attention','#e5484d')}${can('analytics')?'<button type="button" class="link" data-act="nav" data-arg="analytics">See all →</button>':''}</div>`:'');
 }
 function perf(home){
