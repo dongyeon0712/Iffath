@@ -357,19 +357,13 @@ form.modal{max-height:90vh;overflow:auto}
 .sr-done{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .top{display:flex;flex-direction:column}.top>.row:first-child{margin-bottom:6px}.top>p,.top>div:not(.row){margin-top:10px}.top-all{background:none;border:0;font-size:26px;line-height:1;color:var(--soft);cursor:pointer;padding:0 8px}
 .top-card{display:flex;align-items:center;gap:16px;width:100%;padding:16px 0;background:none;border:0;border-top:1px solid var(--line);font:inherit;color:inherit;text-align:left}.top>.top-why{margin:0}.top>.top-why+.top-card{border-top:0}
-.top>.top-card{margin-top:0}.top-acts{display:flex;align-items:center;gap:10px;flex:none}.top-x{width:36px;height:36px;border:0;border-radius:50%;background:none;color:#4b5563;font-size:15px;cursor:pointer}.top-x:hover{background:#f3f4f6}.top-btn{background:none;border:1.5px solid #d0d5dd;border-radius:99px;padding:9px 18px;font:inherit;font-size:13px;font-weight:600;color:#4b5563;cursor:pointer;white-space:nowrap}.top-btn.go{border-color:var(--blue);color:var(--blue)}.top-btn.go:hover{background:#eff6ff}
+.top>.top-card{margin-top:0}.top-open{flex:1;min-width:0;display:flex;align-items:center;gap:16px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.top-open>.grow{display:flex;flex-direction:column;gap:4px;min-width:0}.top-open>.top-num{align-self:flex-start}.top-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:none;color:#4b5563;font-size:20px;cursor:pointer}.top-x:hover{background:#f3f4f6}.top-more{position:relative;flex:none}.top-menu{position:absolute;right:0;top:100%;z-index:5;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(16,24,40,.12);padding:6px}.top-menu button{background:none;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-size:13px;color:inherit;white-space:nowrap;cursor:pointer}.top-menu button:hover{background:#f3f4f6}
 .top-card>.grow{display:flex;flex-direction:column;gap:4px;min-width:0}.top-card b{font-size:15px}.top-card .soft{font-size:13px}
 .top-card .top-from{font-size:12px;color:#4b5563;font-weight:600}
-.top-card>.top-num{align-self:flex-start}.top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
+.top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
 .top-card .top-eyebrow{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4b5563}.top-card .top-eyebrow.high{color:var(--blue)}
-.top-go{flex:none;font-weight:700;color:var(--soft)}
-@media(max-width:600px){.top-card{flex-wrap:wrap;gap:10px;padding:14px 0}.top-card>.grow{flex:1 1 calc(100% - 50px)}.top-acts{width:100%;padding-left:44px;flex-wrap:wrap}}
-@media(min-width:601px) and (max-width:900px){.top-card{flex-wrap:wrap}.top-card>.grow{flex:1 1 calc(100% - 50px)}.top-acts{margin-left:auto}}
-.todo{display:flex;align-items:center;gap:12px;border-radius:12px}.todo.moving{background:#eff6ff}
-.grip{flex:none;width:18px;height:30px;border:0;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle,#8b93a3 2.2px,transparent 2.6px) 0 0/9px 10px}.moving .grip{cursor:grabbing}
-.todo-go{flex:1;min-width:0;display:flex;align-items:center;gap:14px;background:none;border:0;padding:14px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.todo-go:hover b{color:var(--blue)}
-.todo-go b{line-height:22px}.todo-go>.top-num,.todo>.grip{align-self:flex-start}.todo-go>.top-num{margin-top:-6px}.todo>.grip{margin-top:10px}
-.todo-go>.grow{display:flex;flex-direction:column;gap:3px;min-width:0}.todo-go b{font-size:15px}.todo-go .soft{font-size:13px}
+.top-go{flex:none;background:none;border:0;padding:4px;font:inherit;font-weight:700;color:var(--soft);cursor:pointer}
+@media(max-width:600px){.top-card{gap:6px}.top-open{gap:10px}}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -757,13 +751,21 @@ const sentence=v=>String(v||'').split(/(?<=[.!?])\s|;/)[0];
 const SEEN={data:'Analytics data',comment:'Customer feedback',recording:'Session recordings',check:'Website'};
 const times=n=>n.toLocaleString('en-US')+(n===1?' time':' times');
 const topCard=(p,i)=>{const n=+p.mentions||0, r=+p.struggles||0, count=n?'Mentioned '+times(n):r?'Trouble seen '+times(r)+' in recordings':'';
-  return `<div class="top-card"><span class="top-num">${i+1}</span>
+  return `<div class="top-card"><button type="button" class="top-open" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
   <span class="grow">${count?`<span class="top-eyebrow ${p.sev==='High'?'high':''}">${count}</span>`:''}<b>${p.t}</b><span class="top-from">${esc((p.seen||[]).join(' · '))}</span></span>
-  <span class="top-acts"><button type="button" class="top-btn go" data-act="nav" data-arg="problem/${p.id}" aria-label="View solution: ${esc(p.t)}">View solution</button><button type="button" class="top-x" data-act="topDismiss" data-arg="${p.id}" aria-label="Dismiss: ${esc(p.t)}" title="Dismiss">✕</button></span></div>`};
-// dismissed problems are left out of the card, and can always be brought back
+  </button>
+  <span class="top-more"><button type="button" class="top-x" data-act="topMore" data-arg="${p.id}" aria-expanded="${topMenu===p.id}" aria-label="More options: ${esc(p.t)}">⋯</button>${topMenu===p.id?`<span class="top-menu"><button type="button" data-act="topDismiss" data-arg="${p.id}">Hide from my Home</button></span>`:''}</span><button type="button" class="top-go" data-act="nav" data-arg="problem/${p.id}" tabindex="-1" aria-hidden="true">›</button></div>`};
+let topMenu=null;  // the problem whose ⋯ menu is open
+function closeTopMenu(refocus){
+  const id=topMenu;if(!id) return;topMenu=null;render();
+  if(refocus) root.querySelector(`[data-act=topMore][data-arg="${id}"]`)?.focus({preventScroll:true});
+}
+window.addEventListener('click',e=>{if(!e.target.closest?.('.top-more'))closeTopMenu()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeTopMenu(true)});
+// hidden problems are left out of the card, and can always be brought back
 function topRows(){
   const gone=S.dismissed||[], shown=PROBLEMS.filter(p=>!gone.includes(p.t)), n=PROBLEMS.length-shown.length;
-  return shown.map(topCard).join('')+(n?`<p class="small mid" role="status">${n} ${n===1?'problem':'problems'} dismissed. <button type="button" class="link" data-act="topRestore">Show again</button></p>`:'');
+  return shown.map(topCard).join('')+(n?`<p class="small mid" role="status">${n} ${n===1?'problem':'problems'} hidden. <button type="button" class="link" data-act="topRestore">Show again</button></p>`:'');
 }
 const probRow=(p,i)=>`<button class="prow" data-act="nav" data-arg="problem/${p.id}"><span class="num">${i+1}</span>
   <span><h3 style="font-size:15px">${p.t}</h3><span class="small soft clamp1">${sentence(p.sum)}</span><span class="small clamp1"><span class="soft">Proposed:</span> ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</span></span>
@@ -2463,7 +2465,8 @@ const ACT={
     const shown=saved?.some(x=>x.id===vid&&x.by===meId()), last=shown&&saved.length===1;S.wsm={...S.wsm,delV:vid};
     pop(modalBox('Remove variant '+(k+1)+'?',`<p>${shown?'It will be removed for everyone, with its approvals.':'It is not saved yet, so only you have seen it.'}</p><p class="mid">${last?'It is the only saved variant, so this design also leaves the workspace, with its comments. ':''}This cannot be undone.</p>`,'<button class="btn">Remove variant</button>','dsDel'))},
   sayAll:()=>pop(sayList()),
-  topDismiss:id=>{const p=PROBLEMS.find(x=>x.id===id);if(p){S.dismissed=[...(S.dismissed||[]),p.t];render();root.querySelector('[data-act=topRestore]')?.focus({preventScroll:true})}},
+  topMore:id=>{topMenu=topMenu===id?null:id;render();root.querySelector(topMenu?'.top-menu button':`[data-act=topMore][data-arg="${id}"]`)?.focus({preventScroll:true})},
+  topDismiss:id=>{const p=PROBLEMS.find(x=>x.id===id);if(p){topMenu=null;S.dismissed=[...(S.dismissed||[]),p.t];render();root.querySelector('[data-act=topRestore]')?.focus({preventScroll:true})}},
   topRestore:()=>{S.dismissed=[];render()}, countNow:()=>{countMentions(true);render()},
   drOpen:()=>{S.drOpen=!S.drOpen;render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   drPick:k=>{S.dr={cmp:true,...S.dr,k};S.drOpen=k==='custom';render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
