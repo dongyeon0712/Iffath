@@ -835,21 +835,23 @@ def count_mentions(folder, problems):
     for p in problems:
         words = [re.escape(w.strip()) for w in p.get("match") or [] if len(w.strip()) >= 3]
         patterns.append(re.compile(r"(?<!\w)(?:%s)(?!\w)" % "|".join(words), re.I) if words else None)
-    counts = [0] * len(problems)
+    found = [{} for _ in problems]  # for each problem, the file and how many of its rows
     for path in glob.glob(os.path.join(glob.escape(folder), "files", "*.csv")):
         try:
             with open(path, newline="", encoding="utf-8-sig", errors="replace") as f:
                 rows = csv.DictReader(f)
+                name = re.sub(r"^\d+-", "", os.path.basename(path))
                 cols = [c for c in rows.fieldnames or [] if re.search("text|comment|review|message|feedback|body|transcript|subject", c, re.I)]
                 for r in rows if cols else []:
                     said = " \n ".join(v for v in (r.get(c) for c in cols) if v and " " in v.strip())  # words, not ids or scores
                     for i, pattern in enumerate(patterns):
                         if said and pattern and pattern.search(said):
-                            counts[i] += 1
+                            found[i][name] = found[i].get(name, 0) + 1
         except (OSError, csv.Error):
             continue
-    for p, n in zip(problems, counts):
-        p["mentions"] = n
+    for p, files in zip(problems, found):
+        p["mentions"] = sum(files.values())
+        p["sources"] = [{"name": k, "count": n} for k, n in sorted(files.items(), key=lambda x: -x[1])]
 
 
 def analyse(job_id, folder, context, cid):

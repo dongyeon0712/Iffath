@@ -355,6 +355,7 @@ form.modal{max-height:90vh;overflow:auto}
 .top{display:flex;flex-direction:column;gap:12px}.top-all{background:none;border:0;font-size:26px;line-height:1;color:var(--soft);cursor:pointer;padding:0 8px}
 .top-card{display:flex;align-items:center;gap:16px;width:100%;padding:18px 20px;background:#fff;border:1.5px solid var(--line);border-radius:18px;font:inherit;color:inherit;text-align:left;cursor:pointer}.top-card:hover{border-color:#b9c8f5}
 .top-card>.grow{display:flex;flex-direction:column;gap:4px;min-width:0}.top-card b{font-size:15px}.top-card .soft{font-size:13px}
+.top-card .top-from{font-size:12px;color:#4b5563;font-weight:600}
 .top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
 .top-tag{flex:none;background:#f3f4f6;color:#4b5563;border-radius:12px;padding:10px 14px;font-size:12px;font-weight:600;white-space:nowrap}.top-tag.high{background:#eff6ff;color:var(--blue)}
 .top-go{flex:none;font-weight:700;color:var(--soft)}
@@ -468,7 +469,7 @@ let TEAM = {
   raj:{n:'Victor Chen',r:'Engineer',c:'#2f6bff'},
 };
 let PROBLEMS = [
- {id:'size',mentions:1691,t:'Product pages do not show dimensions',e:'📏',c:'#2a2925',sev:'High',kpi:'Return rate',now:'6.3%',goal:'5.5%',impact:'43% of returned value: “different from expected”',users:'',
+ {id:'size',mentions:1691,topic:['Product sizes'],t:'Product pages do not show dimensions',e:'📏',c:'#2a2925',sev:'High',kpi:'Return rate',now:'6.3%',goal:'5.5%',impact:'43% of returned value: “different from expected”',users:'',
   sum:'Shoppers cannot tell if a shower curtain or caddy will fit.',
   funnel:[],
   evidence:[['📊','Shopify returns','43% of returned value says “different from expected”','2025'],['📊','Shopify','Online return rate is 6.3%, target 5.5%','2026 to Dec 21'],['💬','Instagram and YouTube','About 8% of comments ask about size','data pack'],['🎥','Recording','Shopper zoomed the photo 4 times, then left','illustrative, not in your file']],
@@ -476,7 +477,7 @@ let PROBLEMS = [
   sols:[{t:'Show a size line under the product name',lift:'−0.8 pt returns',days:3,eff:'Low',cost:'$',conf:'High',pro:'Fast, visible before add to cart',con:'Needs size data for 38 products',who:'Engineer'},
         {t:'Add a size guide with scale photos',lift:'−1.1 pt returns',days:10,eff:'Medium',cost:'$$',conf:'Medium',pro:'Answers “will it fit” visually',con:'Needs a photo shoot',who:'Designer'},
         {t:'“Will it fit?” calculator',lift:'−1.3 pt returns',days:25,eff:'High',cost:'$$$',conf:'Low',pro:'Most personal answer',con:'Slow to build, untested',who:'Engineer'}]},
- {id:'gift',mentions:395,t:'Gift wrap and delivery date show up too late',e:'🎁',c:'#2a2925',sev:'High',kpi:'Checkout completion',now:'47.1%',goal:'52%',impact:'52.9% of started checkouts do not finish',users:'',
+ {id:'gift',mentions:395,topic:['Gifting',2],t:'Gift wrap and delivery date show up too late',e:'🎁',c:'#2a2925',sev:'High',kpi:'Checkout completion',now:'47.1%',goal:'52%',impact:'52.9% of started checkouts do not finish',users:'',
   sum:'They only appear on the last step of checkout.',
   funnel:[['Checkout started',100],['Order placed',47.1]],
   evidence:[['📊','Shopify','Checkout completion is 47.1%, target 52%','2026 to Dec 21'],['💬','Instagram and YouTube','Some comments ask about shipping and gifts','data pack'],['🎥','Recording','Shopper left payment to look for a delivery date','illustrative, not in your file']],
@@ -742,10 +743,20 @@ const homeHead=(sub,right='')=>`<header class="home-head">${logoMark('big')}<div
 const shortName=v=>String(v||'').split(/[;(]/)[0].trim();
 const figure=v=>(String(v||'').match(/[$€£]?\d[\d,.]*(?:\s?(?:%|sec\b|min\b|pts?\b|days?\b))?/)||[shortName(v)])[0];
 const sentence=v=>String(v||'').split(/(?<=[.!?])\s|;/)[0];
+// where a problem was found, with a count for each place when there is one
+const sourceName=v=>{const t=String(v||'').replace(/^(files\/)?(\d+-)?/,'').replace(/\.(csv|txt|pdf|docx?|png|jpe?g)\b/gi,'').replace(/[_-]+/g,' ').trim();return t?t[0].toUpperCase()+t.slice(1):''};
+function originOf(p){
+  let list=(p.sources||[]).map(x=>[sourceName(x.name),+x.count||0]);
+  if(p.topic){const [name,mood]=p.topic, t=V_TOPICS.findIndex(x=>x[0]===name);  // demo: the Analytics page's own figures
+    list=Object.entries(V_SRC).map(([k,label])=>[label,Math.round(V_SF.reduce((n,f,i)=>f[0]!==k?n:n+(mood===undefined?vSum(cube()[i][t]):cube()[i][t][mood]),0))])}
+  list=list.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  const places=list.length?list.map(([n,c])=>n+' ('+c.toLocaleString('en-US')+')'):[...new Set((p.evidence||[]).filter(e=>!/not in your file/.test(e[3]||'')).map(e=>sourceName(e[1])))].filter(Boolean);
+  return places.length?'From '+places.slice(0,3).join(' · ')+(places.length>3?' · '+(places.length-3)+' more':''):'';
+}
 // Home: why each problem ranks where it does, and how often people raised it
 const topCard=(p,i)=>{const n=+p.mentions||0;
   return `<button type="button" class="top-card" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
-  <span class="grow"><b>${p.t}</b><span class="soft">${esc(String(p.why||p.impact||p.sum||''))}</span></span>
+  <span class="grow"><b>${p.t}</b><span class="soft">${esc(String(p.why||p.impact||p.sum||''))}</span><span class="top-from">${esc(originOf(p))}</span></span>
   <span class="top-tag ${p.sev==='High'?'high':''}"><span class="sr-done">${esc(p.sev||'')} priority. </span>${n?'Mentioned '+n.toLocaleString('en-US')+(n===1?' time':' times'):esc(p.sev||'')}</span><span class="top-go" aria-hidden="true">›</span></button>`};
 const probRow=(p,i)=>`<button class="prow" data-act="nav" data-arg="problem/${p.id}"><span class="num">${i+1}</span>
   <span><h3 style="font-size:15px">${p.t}</h3><span class="small soft clamp1">${sentence(p.sum)}</span><span class="small clamp1"><span class="soft">Proposed:</span> ${esc(solsOf(p.id)[S.chosen[p.id]??0].t)}</span></span>
@@ -2115,7 +2126,7 @@ function useData(){
   (S.findings?.problems||[]).slice(0,3).forEach((p,n)=>{
     const id='p'+(n+1), sols=p.solutions.filter(x=>x.title).slice(0,3), first=sols[0];
     if(!first) return;
-    PROBLEMS.push({id,why:p.why,mentions:p.mentions,t:p.title,e:'🧩',c:'#2a2925',sev:p.severity,kpi:p.kpi,now:p.now,goal:p.goal,impact:p.impact,users:'',sum:p.summary,
+    PROBLEMS.push({id,why:p.why,mentions:p.mentions,sources:p.sources,t:p.title,e:'🧩',c:'#2a2925',sev:p.severity,kpi:p.kpi,now:p.now,goal:p.goal,impact:p.impact,users:'',sum:p.summary,
       funnel:p.funnel.map(f=>[f.step,Math.max(0,Math.min(100,Math.round(f.percent*10)/10))]),
       evidence:p.evidence.map(e=>[icon[e.type]||'🔍',e.source,e.text,'']),causes:p.causes,
       sols:sols.map(x=>({t:x.title,lift:x.expected||'—',eff:x.effort,conf:x.confidence,pro:x.upside,con:x.tradeoff,who:x.owner}))});
