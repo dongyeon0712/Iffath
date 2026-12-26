@@ -356,13 +356,18 @@ form.modal{max-height:90vh;overflow:auto}
 .more-step{display:flex;align-items:center;gap:12px;background:none;border:0;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.more-step i{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid #8b93a1;display:grid;place-items:center;font-style:normal;font-size:13px}.more-step.done i{background:var(--blue);border-color:var(--blue);color:#fff}
 .sr-done{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .top{display:flex;flex-direction:column}.top>.row:first-child{margin-bottom:6px}.top>p,.top>div:not(.row){margin-top:10px}.top-all{background:none;border:0;font-size:26px;line-height:1;color:var(--soft);cursor:pointer;padding:0 8px}
-.top-card{display:flex;align-items:center;gap:16px;width:100%;padding:16px 0;background:none;border:0;border-top:1px solid var(--line);font:inherit;color:inherit;text-align:left;cursor:pointer}.top>.row+.top-card{border-top:0}.top-card:hover b{color:var(--blue)}
+.top-card{display:flex;align-items:center;gap:16px;width:100%;padding:16px 0;background:none;border:0;border-top:1px solid var(--line);font:inherit;color:inherit;text-align:left;cursor:pointer}.top>.top-why{margin:0}.top>.top-why+.top-card{border-top:0}.top-card:hover b{color:var(--blue)}
 .top-card>.grow{display:flex;flex-direction:column;gap:4px;min-width:0}.top-card b{font-size:15px}.top-card .soft{font-size:13px}
 .top-card .top-from{font-size:12px;color:#4b5563;font-weight:600}
 .top-num{width:34px;height:34px;flex:none;border-radius:50%;background:#eff6ff;color:var(--blue);font-weight:700;display:grid;place-items:center}
 .top-tag{flex:none;background:#f3f4f6;color:#4b5563;border-radius:12px;padding:10px 14px;font-size:12px;font-weight:600;white-space:nowrap}.top-tag.high{background:#eff6ff;color:var(--blue)}
 .top-go{flex:none;font-weight:700;color:var(--soft)}
 @media(max-width:600px){.top-card{flex-wrap:wrap;gap:10px;padding:14px 0}.top-card>.grow{flex:1 1 calc(100% - 50px)}.top-tag{margin-left:44px}.top-go{margin-left:auto}}
+.todo{display:flex;align-items:center;gap:12px;border-radius:12px}.todo.moving{background:#eff6ff}
+.grip{flex:none;width:18px;height:30px;border:0;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle,#8b93a3 2.2px,transparent 2.6px) 0 0/9px 10px}.moving .grip{cursor:grabbing}
+.todo-go{flex:1;min-width:0;display:flex;align-items:center;gap:14px;background:none;border:0;padding:14px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}.todo-go:hover b{color:var(--blue)}
+.todo-go>.grow{display:flex;flex-direction:column;gap:3px;min-width:0}.todo-go b{font-size:15px}.todo-go .soft{font-size:13px}
+.todo-p{flex:none;min-width:48px;text-align:center;background:#eff6ff;color:var(--blue);font-weight:700;font-size:13px;border-radius:99px;padding:8px 10px}
 .upd{white-space:nowrap}.home-head .eyebrow{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ai-star{width:22px;height:22px;flex:none}
 .ds-think{align-self:flex-start;display:flex;gap:5px;background:#f3f4f6;border-radius:12px;padding:12px 14px}
@@ -849,6 +854,7 @@ const attention=k=>{const num=v=>parseFloat(v.replace(/[^0-9.]/g,''));
   const cards={
     perf:['Performance',real()?ownPerf()||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
     problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="card top" aria-label="Top problems"><div class="row between"><h2>Top problems</h2><button type="button" class="top-all" data-act="nav" data-arg="problems" aria-label="See all problem details">›</button></div>
+      <p class="small soft top-why">Ranked by how much they hold back your KPIs.</p>
       ${PROBLEMS.map(topCard).join('')}${mentionState()}</section>`],
     say:['What customers say',sayCard()],
     todo:['Action items',todoCard()]};
@@ -889,12 +895,37 @@ function dateMenu(r){
 }
 const mentionLine=m=>{const s=SOCIAL.find(x=>x[0]===m[0]);const tone={pos:['Happy','#10a85c'],neg:['Frustrated','#e5484d'],neu:['Asking','#f08a24']}[m[3]];
   return `<div class="line">${tile(s[2],s[3])}<div class="grow">“${m[1]}”<div class="small soft">${s[1]} · ${m[2]}</div></div>${pill(tone[0],tone[1])}</div>`};
-// designs waiting for this person's approval. With none, the card is left out
-const todoCard=()=>{
-  const me=meId(), items=Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&r.creator!==me&&!r.approvals[me]?.length&&!S.tasks.some(t=>t.pid===pid)).sort((x,y)=>y[1].at-x[1].at);
-  return items.length?`<div class="card"><div class="row between"><h2>Action items</h2><span class="small soft">${items.length} to approve</span></div>
-   ${items.map(([pid,r])=>`<button class="line" data-act="nav" data-arg="workspace/${esc(pid)}"><span class="soft" aria-hidden="true">○</span><span class="grow"><b>Approve: ${esc(r.title)}</b><br><span class="small soft">${esc(groupOf(r).name)} · from ${esc(who(r.creator).name)} · ${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></span>${r.sev?pill(esc(r.sev)):''}<span class="soft">›</span></button>`).join('')}</div>`:'';
+// designs waiting for this person's approval, in the order they chose. With none, the card is left out
+const todoList=()=>{
+  const me=meId(), order=S.todoOrder||[], place=id=>{const i=order.indexOf(id);return i<0?-1:i};  // new ones go on top
+  return Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&r.creator!==me&&!r.approvals[me]?.length&&!S.tasks.some(t=>t.pid===pid))
+    .sort((x,y)=>place(x[0])-place(y[0])||y[1].at-x[1].at);
 };
+const todoCard=()=>{
+  const items=todoList();
+  return items.length?`<div class="card"><div class="row between"><h2>Action items</h2><span class="small soft">${items.length} to approve</span></div>
+   ${items.map(([pid,r],i)=>`<div class="todo" data-pid="${esc(pid)}"><button type="button" class="grip" data-grip="${esc(pid)}" aria-label="Priority P${i}: ${esc(r.title)}. Drag, or use the up and down arrow keys, to change it"></button>
+     <button type="button" class="todo-go" data-act="nav" data-arg="workspace/${esc(pid)}"><span class="todo-p">P${i}</span><span class="grow"><b>Approve: ${esc(r.title)}</b><span class="soft">From ${esc(who(r.creator).name)} · ${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></span><span class="top-go" aria-hidden="true">›</span></button></div>`).join('')}</div>`:'';
+};
+// put one item where another is, and remember it in this browser
+function moveTodo(pid,to){
+  const ids=todoList().map(x=>x[0]), from=ids.indexOf(pid);
+  if(from<0||to<0||to>=ids.length||to===from) return;
+  ids.splice(to,0,ids.splice(from,1)[0]);S.todoOrder=ids;render();
+  [...root.querySelectorAll('[data-grip]')].find(g=>g.dataset.grip===pid)?.focus({preventScroll:true});
+}
+root.addEventListener('keydown',e=>{const pid=e.target.dataset?.grip, step={ArrowUp:-1,ArrowDown:1}[e.key];
+  if(pid&&step){e.preventDefault();moveTodo(pid,todoList().findIndex(x=>x[0]===pid)+step)}});
+// pointer events, so dragging works with a mouse and with a finger
+root.addEventListener('pointerdown',e=>{
+  const pid=e.target.dataset?.grip; if(!pid) return;
+  e.preventDefault();e.target.closest('.todo').classList.add('moving');
+  const up=ev=>{window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+    root.querySelector('.todo.moving')?.classList.remove('moving');
+    const over=ev.type==='pointerup'&&document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.todo');
+    if(over) moveTodo(pid,todoList().findIndex(x=>x[0]===over.dataset.pid))};
+  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+});
 
 const mentionsCard=n=>{
   const all=mentions(), themes={};all.forEach(m=>themes[m[2]]=(themes[m[2]]||0)+1);
@@ -2205,7 +2236,7 @@ async function analyseReal(){
 // an analysis made before comments were counted: count them from the files still in this browser
 let counted=null, counting=false, countError='';
 const csvFiles=()=>FILES.filter(f=>/\.csv$/i.test(f.name));
-const needsCount=()=>shared()&&S.role==='admin'&&!!S.findings&&(!S.findings.mood||(S.findings.problems||[]).some(p=>p.mentions===undefined));
+const needsCount=()=>shared()&&S.role==='admin'&&!!S.findings&&(S.findings.counted!==2||(S.findings.problems||[]).some(p=>p.mentions===undefined));
 async function countMentions(again){
   const once=SESSION?.token+'|'+S.updated;
   if(counting||!needsCount()||!csvFiles().length||(!again&&counted===once)) return;

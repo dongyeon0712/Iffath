@@ -885,7 +885,7 @@ def summarise_table(path):
                 add(by[i].setdefault(r[i], [0] * (len(shown) + 1)), r)
         if text:
             said = " | ".join(r[i] for i in text if i < len(r) and r[i])
-            if not said:
+            if not said or own_reply(dict(zip(head, r))):
                 continue
             if said in repeated or len(repeated) < 20000:
                 repeated[said] = repeated.get(said, 0) + 1
@@ -1022,6 +1022,13 @@ def mood_of(row, said):
     return 0 if score > 0 else 2 if score < 0 else 1
 
 
+def own_reply(row):
+    """A reply the company itself posted, such as from_hearth=true. It is not something a customer said."""
+    return any(name and str(value or "").strip().lower() in ("true", "1", "yes")
+               and re.fullmatch(r"from_\w+|is_(brand|company|owner|official|staff|seller)(_reply)?", name, re.I)
+               for name, value in row.items())
+
+
 def day_of(row):
     for name, value in row.items():
         if name and re.search("date|time|created|posted", name, re.I):
@@ -1046,6 +1053,8 @@ def count_comments(folder):
                 rows = csv.DictReader(f)
                 cols = [c for c in rows.fieldnames or [] if re.search("text|comment|review|message|feedback|body", c, re.I)]
                 for r in rows if cols else []:
+                    if own_reply(r):
+                        continue
                     said = " \n ".join(v for v in (r.get(c) for c in cols) if v and " " in v.strip())
                     if said:
                         day = day_of(r)
@@ -1069,6 +1078,8 @@ def count_mentions(folder, problems):
                 name = re.sub(r"^\d+-", "", os.path.basename(path))
                 cols = [c for c in rows.fieldnames or [] if re.search("text|comment|review|message|feedback|body|transcript|subject", c, re.I)]
                 for r in rows if cols else []:
+                    if own_reply(r):
+                        continue
                     said = " \n ".join(v for v in (r.get(c) for c in cols) if v and " " in v.strip())  # words, not ids or scores
                     for i, pattern in enumerate(patterns):
                         if said and pattern and pattern.search(said):
@@ -1131,6 +1142,7 @@ def analyse(job_id, folder, context, cid):
         result.update(chart_data(folder))
         count_mentions(folder, result.get("problems") or [])
         result["mood"] = count_comments(folder)
+        result["counted"] = 2  # raise this when the way of counting changes, so saved counts are redone
         with db_lock:
             db = load_db()
             db["companies"][cid]["ws"].update(findings=result, chosen={}, picks={}, notes={}, tasks=[], updated=int(time.time() * 1000),
@@ -1260,7 +1272,8 @@ class Handler(SimpleHTTPRequestHandler):
         with db_lock:
             db = load_db()
             user = who_is(self.headers.get("X-Kaedo-Session", ""), db)
-            problems = (db["companies"][user["company"]]["ws"].get("findings") or {}).get("problems") if user else None
+            findings = (db["companies"][user["company"]]["ws"].get("findings") or {}) if user else {}
+            problems, old = findings.get("problems"), findings.get("counted") != 2
         if not user:
             return self.reply(401, {"error": "Please sign in again."})
         if user["role"] != "Admin" or not problems:
@@ -1279,7 +1292,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.reply(400, {"error": "No CSV files to count in."})
             mood = count_comments(folder)  # no AI needed, so this is saved even if the next step fails
             counts, warning = {}, ""
-            if any("mentions" not in p for p in problems):
+            if old or any("mentions" not in p for p in problems):
                 try:
                     with lock:
                         day = time.strftime("%Y-%m-%d")
@@ -1301,6 +1314,8 @@ class Handler(SimpleHTTPRequestHandler):
                         p["mentions"] = counts[p["title"]]
                 if company["ws"].get("findings"):
                     company["ws"]["findings"]["mood"] = mood
+                    if not warning:
+                        company["ws"]["findings"]["counted"] = 2
                 company["version"] += 1
                 save_db(db)
                 return self.reply(200, dict(view(db, user), warning=warning))
