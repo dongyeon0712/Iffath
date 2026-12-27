@@ -592,6 +592,7 @@ button.plus1{min-width:61px;border-radius:17px;padding:4px 13px;font-size:13px;f
 .bar,.guard-bar,.an-bar .t,.an-fun .t,.goal-bar,.job-bar{height:6px;border-radius:3px;background:var(--surface)}.bar i,.guard-bar i,.an-bar .t i,.an-fun .t i,.goal-bar i,.job-bar i{border-radius:3px}
 .job-banner .job-bar{background:var(--white)}
 .menu>div,.vf>div,.dr-menu,.top-menu,.ob-list,.notes{border:1px solid var(--border);border-radius:14px;padding:8px;box-shadow:var(--shadow-pop)}
+.notes,.card.notes{padding:18px 20px}
 .modal{box-shadow:var(--shadow-pop)}.toast,.fin-bar{box-shadow:var(--shadow-raised)}.fab{box-shadow:var(--shadow-raised)}
 .ds-var.picked{box-shadow:0 0 0 2px var(--blue)}.ds-var{border-radius:16px}.opt.on{box-shadow:0 0 0 2px var(--blue)}
 .avatar{font-size:11px;font-weight:600}
@@ -1187,7 +1188,7 @@ V.home=()=>{
       <p class="small soft top-why">Ranked by how much they hold back your KPIs.</p>
       ${topRows()}${mentionState()}</section>`],
     say:['What customers say',sayCard()],
-    todo:['What to do next',todoCard()]};
+    todo:['Action items',todoCard()]};
   const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='problems'||k==='perf';
   // two packed columns: analytics on one side, everything else stacked on the other, both ending level
   const side=shown.includes('perf')?'perf':'say', main=shown.filter(k=>k!==side);
@@ -1242,10 +1243,11 @@ const todoList=()=>{
 };
 const todoCard=()=>{
   const items=todoList();
-  return `<section class="card next" aria-label="What to do next"><div class="row between"><h2>What to do next</h2><span class="small soft">${items.length?items.length+' open':''}</span></div>
+  if(!items.length) return ''; // nothing waiting, so Home leaves the card out
+  return `<section class="card next" aria-label="Action items"><div class="row between"><h2>Action items</h2><span class="small soft">${items.length} open</span></div>
    ${items.map(([id,x],i)=>`<div class="todo" data-pid="${esc(id)}"><button type="button" class="grip" data-grip="${esc(id)}" aria-label="Number ${i+1}: ${esc(x.t)}. Drag, or use the up and down arrow keys, to change it"></button>
      <span class="next-p">P${i}</span><div class="next-t"><button type="button" class="next-title" data-act="nav" data-arg="${esc(x.go)}">${esc(x.t)}</button><span class="soft">${esc(x.sub)}</span>${x.note?`<p class="next-note">${x.note}</p>`:''}</div>
-     <button type="button" class="next-do" data-act="nav" data-arg="${esc(x.go)}">${x.verb}</button><span class="next-go" aria-hidden="true">›</span></div>`).join('')||'<p class="small mid">Nothing is waiting for you.</p>'}</section>`;
+     <button type="button" class="next-do" data-act="nav" data-arg="${esc(x.go)}">${x.verb}</button><span class="next-go" aria-hidden="true">›</span></div>`).join('')}</section>`;
 };
 // put one item where another is, and remember it in this browser
 function moveTodo(pid,to){
