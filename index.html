@@ -557,9 +557,8 @@ button.btn[data-act="bell"][data-act]{width:40px;height:40px;min-height:40px;bor
 
 /* ---------- components ---------- */
 .impact{display:inline-block;max-width:100%;background:var(--impact-bg);color:var(--impact-label);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:400;line-height:18px}.impact b{margin-left:6px;font-size:14px;color:var(--impact-value)}
-.prob .prob-title{flex:none;width:100%}.prob p.prob-lost{color:var(--danger-text);font-size:13px;line-height:18px}.prob p.prob-proof{margin-top:-4px;font-size:12px;line-height:16px;color:var(--gray)}
-.est{display:flex;flex-direction:column;gap:4px}.est-flag{font-size:12px;line-height:16px;color:var(--warning-text);background:var(--warning-bg);border-radius:8px;padding:8px 10px}.est-eye{position:relative;display:inline-flex;flex:none}.est-eye button{display:grid;place-items:center;width:28px;height:28px;border-radius:999px;color:var(--gray)}.est-eye button:hover,.est-eye button:focus-visible{background:var(--surface);color:var(--blue)}.est-eye svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}
-.est-tip{display:none;position:absolute;right:0;bottom:calc(100% + 6px);z-index:30;width:min(280px,70vw);background:var(--ink);color:var(--white);border-radius:12px;padding:10px 12px;font-size:12px;font-weight:400;line-height:17px;text-align:left;box-shadow:var(--shadow-pop)}.est-eye:hover .est-tip,.est-eye:focus-within .est-tip{display:block}.prob-kpi{font-size:13px;font-weight:600;line-height:18px;color:var(--gray)}.prob-end{display:flex;align-items:center;gap:12px}.prob .prob-head{align-items:center;min-height:28px}.prob .prob-x{margin:-10px -6px -10px 0}.prob-head .grow{min-width:0}
+.prob .prob-title{flex:none;width:100%}.prob p.prob-nums{font-size:13px;line-height:18px;color:var(--gray);font-variant-numeric:tabular-nums}
+.prob-end{display:flex;align-items:center;gap:12px}.prob .prob-head{align-items:flex-start;min-height:28px}.prob .prob-x{margin:-10px -6px -10px 0}.prob-head .grow{min-width:0}
 body{font:400 14px/20px var(--font);color:var(--ink);background:var(--white);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 h1,h2,h3,h4,.big,.logo,.num,.stats b{font-family:var(--font);letter-spacing:0}
 b,strong,th{font-weight:600}
@@ -710,7 +709,7 @@ let TEAM = {
   raj:{n:'Victor Chen',r:'Engineer',c:'#2f6bff'},
 };
 let PROBLEMS = [
- {id:'size',mentions:1691,seen:['Website','Customer feedback'],t:'Product pages do not show dimensions',e:'📏',c:'#2a2925',sev:'High',kpi:'Return rate',now:'6.3%',goal:'5.5%',impact:'43% of returned value: “different from expected”',users:'',
+ {id:'size',mentions:1691,seen:['Website','Customer feedback'],t:'Shoppers can’t see product dimensions, so they return the wrong size',e:'📏',c:'#2a2925',sev:'High',kpi:'Return rate',now:'6.3%',goal:'5.5%',impact:'43% of returned value: “different from expected”',users:'',
   sum:'Shoppers cannot tell if a shower curtain or caddy will fit.',
   funnel:[],
   evidence:[['📊','Shopify returns','43% of returned value says “different from expected”','2025'],['📊','Shopify','Online return rate is 6.3%, target 5.5%','2026 to Dec 21'],['💬','Instagram and YouTube','About 8% of comments ask about size','data pack'],['🎥','Recording','Shopper zoomed the photo 4 times, then left','illustrative, not in your file']],
@@ -718,7 +717,7 @@ let PROBLEMS = [
   sols:[{t:'Show a size line under the product name',lift:'−0.8 pt returns',days:3,eff:'Low',cost:'$',conf:'High',pro:'Fast, visible before add to cart',con:'Needs size data for 38 products',who:'Engineer'},
         {t:'Add a size guide with scale photos',lift:'−1.1 pt returns',days:10,eff:'Medium',cost:'$$',conf:'Medium',pro:'Answers “will it fit” visually',con:'Needs a photo shoot',who:'Designer'},
         {t:'“Will it fit?” calculator',lift:'−1.3 pt returns',days:25,eff:'High',cost:'$$$',conf:'Low',pro:'Most personal answer',con:'Slow to build, untested',who:'Engineer'}]},
- {id:'gift',mentions:395,seen:['Website','Customer feedback'],t:'Gift wrap and delivery date show up too late',e:'🎁',c:'#2a2925',sev:'High',kpi:'Checkout completion',now:'47.1%',goal:'52%',impact:'52.9% of started checkouts do not finish',users:'',
+ {id:'gift',mentions:395,seen:['Website','Customer feedback'],t:'Gift shoppers see wrap and delivery dates too late, so they leave checkout',e:'🎁',c:'#2a2925',sev:'High',kpi:'Checkout completion',now:'47.1%',goal:'52%',impact:'52.9% of started checkouts do not finish',users:'',
   sum:'They only appear on the last step of checkout.',
   funnel:[['Checkout started',100],['Order placed',47.1]],
   evidence:[['📊','Shopify','Checkout completion is 47.1%, target 52%','2026 to Dec 21'],['💬','Instagram and YouTube','Some comments ask about shipping and gifts','data pack'],['🎥','Recording','Shopper left payment to look for a delivery date','illustrative, not in your file']],
@@ -726,7 +725,7 @@ let PROBLEMS = [
   sols:[{t:'Show delivery date and gift wrap in the cart',lift:'+4 pt completion',days:5,eff:'Low',cost:'$',conf:'High',pro:'Reaches every buyer before checkout',con:'Date is an estimate until address',who:'Engineer'},
         {t:'Redesign checkout into one page',lift:'+6 pt completion',days:20,eff:'High',cost:'$$$',conf:'Medium',pro:'Removes all late surprises',con:'Large change with more risk',who:'Designer'},
         {t:'Announcement banner about gift wrap',lift:'+1 pt completion',days:1,eff:'Low',cost:'$',conf:'Low',pro:'Ships today',con:'Easy to ignore',who:'Designer'}]},
- {id:'btn',struggles:2,seen:['Website'],t:'Terracotta buttons are hard to read',e:'🎨',c:'#2a2925',sev:'Medium',kpi:'Phone conversion',now:'1.62%',goal:'2.1%',impact:'Phone conversion 1.62%, target 2.1%',users:'',
+ {id:'btn',struggles:2,seen:['Website'],t:'Phone shoppers can’t read the terracotta buttons, so they don’t buy',e:'🎨',c:'#2a2925',sev:'Medium',kpi:'Phone conversion',now:'1.62%',goal:'2.1%',impact:'Phone conversion 1.62%, target 2.1%',users:'',
   sum:'The button text fails the contrast check on many pages.',
   funnel:[['Phone visits',100],['Purchased',1.62]],
   evidence:[['📊','Shopify','Phone conversion is 1.62%, target 2.1%','2026 to Dec 21'],['🔍','Accessibility check','Button text contrast is too low','illustrative, not in your file'],['🎥','Recording','Repeated taps beside the button','illustrative, not in your file']],
@@ -1036,11 +1035,11 @@ const TYPICAL={Small:.10,Medium:.25,Big:.40}, EST_LEVELS=['Low','Medium','High']
 const CEILING=.6, BUY_Q=.5, NO_EVIDENCE=.5, SLOW_WEEKS=8;
 // the demo's numbers are made up to show how this works
 const DEMO_SIZE={
-  size:{noun:'orders',what:'are returned',page:'product pages',window_days:28,arrivals:10000,affected:630,reference_rate:3.5,reference_source:'categories that already list sizes (sample)',
+  size:{short:'returns',orders:9370,aov:48.28,noun:'orders',what:'are returned',page:'product pages',window_days:28,arrivals:10000,affected:630,reference_rate:3.5,reference_source:'categories that already list sizes (sample)',
     sols:[['Small','3',null,70,'70% of the causes are the missing size line'],['Medium','3',null,90,'90% of the causes are missing size or scale'],['Big','4',null,null,'']]},
-  gift:{noun:'shoppers',what:'leave checkout without ordering',page:'checkout',window_days:28,arrivals:10000,affected:5290,reference_rate:40,reference_source:'checkouts that are not gifts (sample)',orders:4710,aov:48.28,
+  gift:{short:'lost checkouts',noun:'shoppers',what:'leave checkout without ordering',page:'checkout',window_days:28,arrivals:10000,affected:5290,reference_rate:40,reference_source:'checkouts that are not gifts (sample)',orders:4710,aov:48.28,
     sols:[['Medium','2',30,null,'A similar past test closed 30% of the gap'],['Big','3',null,90,'90% of the reasons people leave are late costs and dates'],['Small','1',12,null,'The same change was tested before and closed 12% of the gap']]},
-  btn:{noun:'phone visitors',what:'leave without buying',page:'product pages on a phone',window_days:28,arrivals:10000,affected:9838,reference_rate:96,reference_source:'the same pages on a computer (sample)',orders:162,aov:48.28,
+  btn:{short:'phone visitors lost',noun:'phone visitors',what:'leave without buying',page:'product pages on a phone',window_days:28,arrivals:10000,affected:9838,reference_rate:96,reference_source:'the same pages on a computer (sample)',orders:162,aov:48.28,
     sols:[['Small','3',null,75,'75% of the causes are the light button color'],['Medium','3',null,90,'90% of the causes are color or text size'],['Small','2',8,null,'A similar color test closed 8% of the gap']]}};
 const numIn=v=>{const t=String(v??'').replace(/[,$%\s]/g,'');return /^\d+(\.\d+)?$/.test(t)?+t:NaN};
 const count=n=>Math.round(n).toLocaleString('en-US'), usd=n=>'$'+count(n), pc=x=>(x*100).toFixed(1)+'%';
@@ -1078,42 +1077,49 @@ function estimateOf(p,x,i){
   const money=n=>k.each===null?null:Math.round(n*k.each);
   const pulled=Math.round(expected*100)<Math.round(evidence*100);
   const reason=`${note&&(type==='1'||type==='2')?note:type==='3'&&note?'By reasoning, '+note:'With no evidence, we assume '+Math.round(evidence*100)+'% of the gap'}. ${pulled?`We pulled that down to ${Math.round(expected*100)}% to stay close to what changes of this size usually do. `:''}${Math.round(expected*100)}% of the ${count(k.G)} we can win back is ${count(mid)}, so ${count(k.A)} becomes ${count(k.A-mid)}.`;
-  return {size,type,conf,why,expected,k,recovered:{worst,expected:mid,best},after:{best:k.A-best,expected:k.A-mid,worst:k.A-worst},value:k.each===null?null:{worst:money(worst),expected:money(mid),best:money(best)},weeks,slow:weeks>SLOW_WEEKS,reason,assumptions,
+  return {size,type,conf,why,expected,evidence,pulled,note,k,recovered:{worst,expected:mid,best},after:{best:k.A-best,expected:k.A-mid,worst:k.A-worst},value:k.each===null?null:{worst:money(worst),expected:money(mid),best:money(best)},weeks,slow:weeks>SLOW_WEEKS,reason,assumptions,
     steps:`Gap ${count(k.G)} = ${count(k.A)} − ${count(k.normal)}. Share ${pc(expected)} (evidence ${pc(evidence)}, typical ${pc(typical)}, weight ${w}).`};
 }
 // PART 4: two solutions on one problem are never simply added
 const togetherOf=(p,picked)=>{const e=picked.map(i=>estimateOf(p,solsOf(p.id)[i],i)).filter(Boolean); if(e.length<2) return '';
   const share=1-e.reduce((left,x)=>left*(1-x.expected),1), k=e[0].k;
   return `Together: ${count(k.A)} becomes about ${count(k.A-Math.round(k.G*share))}. Estimate. To be confirmed by the A/B test.`};
+const ICON={info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',money:'<path d="M12 3v18M16.5 7H10a2.5 2.5 0 000 5h4a2.5 2.5 0 010 5H7"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',warn:'<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>'};
+const icon=n=>`<svg class="est-ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const confBars=level=>`<span class="est-bars ${level}" aria-hidden="true"><i></i><i></i><i></i></span>`;
 const estimateRows=(p,x,i)=>{const e=estimateOf(p,x,i);
-  if(!e){const k=sizeOf(p);return `<span class="est"><span class="small mid">Estimate</span><span class="small soft">${k?.missing?'Missing: '+esc(k.missing.join(', '))+'.':k?'No problem compared with a healthy page.':'Not sized yet. Run the analysis again.'}</span></span>`}
-  const k=e.k, row=(a,b)=>`<span class="row between"><span class="small mid">${a}</span><span class="small">${b}</span></span>`;
-  const why=`<b>How this was estimated</b><br>${esc(e.reason)}<br>${esc(e.steps)}<br>Confidence ${e.conf}: ${esc(e.why.join(', '))}.<br>Assumptions: ${esc(e.assumptions.join('; '))}.<br>Healthy rate ${pc(k.ref)} comes from ${esc(k.z.reference_source||'a comparison')}.${S.mode==='demo'?'<br>These are sample numbers for the demo.':''}<br>Estimate. To be confirmed by the A/B test.`;
-  return `<span class="est"><span class="row between"><span class="small mid">${esc((k.z.noun||'people').replace(/^./,c=>c.toUpperCase()))}, per ${k.days} days</span><span class="est-eye"><button type="button" aria-label="How this was estimated" aria-describedby="est-${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><span class="est-tip" role="tooltip" id="est-${i}">${why}</span></span></span>
-    <span class="row between"><b>${count(k.A)} becomes ${count(e.after.expected)}</b><span class="pill">Estimate</span></span>
-    ${row('Best to worst',count(e.after.best)+' to '+count(e.after.worst))}${e.value?row('Value',usd(e.value.expected)+' ('+usd(e.value.worst)+' to '+usd(e.value.best)+')'):''}${row('To measure',isFinite(e.weeks)?(e.weeks<100?e.weeks.toFixed(1):'100+')+' weeks':'Cannot be measured')}
-    ${row('Confidence',pill(e.conf,e.conf==='High'?'#10a85c':e.conf==='Low'?'#e5484d':'wait'))}${e.slow?'<span class="est-flag">Too small to prove with an A/B test on this page alone. Ship it without a test, or combine it with another change.</span>':''}</span>`;
+  if(!e){const k=sizeOf(p);return `<span class="est"><span class="small soft">${k?.missing?'No estimate. Missing: '+esc(k.missing.join(', '))+'.':k?'No problem compared with a healthy page.':'Not sized yet. Run the analysis again.'}</span></span>`}
+  const k=e.k, what=k.z.short||k.z.noun||'people', weeks=!isFinite(e.weeks)?'—':e.weeks<100?Math.ceil(e.weeks)+' wk':'100+ wk';
+  const at=v=>Math.max(0,Math.min(100,(v-k.normal)/(k.G||1)*100)), from=at(e.after.best), to=at(e.after.worst);
+  const line=(a,b)=>`<span class="tip-row"><span>${a}</span><span>${b}</span></span>`;
+  const why=`<b>How this was estimated</b>`+line('Evidence',esc(e.note||'None'))
+    +line('Share of gap',pc(e.evidence)+(e.pulled?' → '+pc(e.expected):''))
+    +line('Math',`${count(k.G)} gap × ${pc(e.expected)} = ${count(e.recovered.expected)}`)
+    +line('Range',`±${Math.round((1-SPAN[e.conf][0])*100)}%, ${e.conf.toLowerCase()} confidence`)
+    +line('Healthy',`${pc(k.ref)}, ${esc(k.z.reference_source||'a comparison')}`)
+    +(e.value?line('Value',usd(e.value.worst)+' to '+usd(e.value.best)):'')
+    +(e.slow?line('A/B test','Over 8 weeks. Ship without it, or combine changes.'):'')
+    +`<span class="tip-foot">Estimate until A/B tested.${S.mode==='demo'?' Sample numbers.':''}</span>`;
+  return `<span class="est">
+    <span class="est-top"><span class="grow"><b class="est-big">${count(k.A)} → ${count(e.after.expected)}</b><span class="small mid">${esc(what)} · ${k.days} days</span></span><span class="est-eye"><button type="button" aria-label="How this was estimated" aria-describedby="est-${i}">${icon('info')}</button><span class="est-tip" role="tooltip" id="est-${i}">${why}</span></span></span>
+    <span class="est-range" role="img" aria-label="Estimated range ${count(e.after.best)} to ${count(e.after.worst)}. Healthy is ${count(k.normal)}, today is ${count(k.A)}."><span class="est-track"><i style="left:${from}%;width:${Math.max(2,to-from)}%"></i><em style="left:${at(e.after.expected)}%"></em></span>
+      <span class="est-scale"><span>${count(k.normal)} healthy</span><b>${count(e.after.best)}–${count(e.after.worst)}</b><span>${count(k.A)} today</span></span></span>
+    <span class="est-chips">${e.value?`<span class="est-chip" title="Estimated value per ${k.days} days">${icon('money')}${count(e.value.expected)}</span>`:''}<span class="est-chip" title="Time an A/B test needs">${icon('clock')}${weeks}</span><span class="est-chip" title="Confidence">${confBars(e.conf)}${e.conf}</span>${e.slow?`<span class="est-chip warn" title="Too small to prove with an A/B test on this page alone">${icon('warn')}Hard to test</span>`:''}</span></span>`;
 };
-// what is being lost, in a line, with the figure behind it and where that figure came from
-const lossOf=p=>{
-  const k=sizeOf(p);
-  if(k&&!k.missing&&k.G>0) return `<p class="prob-lost"><b>Losing now:</b> ${count(k.A)} of ${count(k.N)} ${esc(k.z.noun||'visitors')} (${pc(k.r)}) ${esc(k.z.what||'drop off')}</p><p class="prob-proof">Healthy: about ${count(k.normal)} · Up to ${count(k.G)} to win back${k.atStake===null?'':', worth up to '+usd(k.atStake)} · last ${k.days} days</p>`;
-  let lost=/\d/.test(p.impact||'')?p.impact:''; if(!lost) return '';
-  const kpi=shortName(p.kpi), now=p.now?figure(p.now):'', goal=p.goal?figure(p.goal):'', n=v=>parseFloat(v.replace(/[^0-9.]/g,''));
-  const repeats=now&&lost.includes(now); // the summary only restates the figure, so say how far off it is
-  if(repeats&&goal&&now.includes('%')&&isFinite(n(goal)-n(now))) lost=`${Math.round(Math.abs(n(goal)-n(now))*100)/100} points off the ${kpi.toLowerCase()} goal`;
-  const source=(p.evidence||[]).find(e=>e[0]==='📊'&&e[1])?.[1].replace(/files\/\d+-/g,'')||'';
-  const proof=[kpi&&now?kpi+' '+now+(goal?', goal '+goal:''):'',source].filter(Boolean).join(' · ');
-  return `<p class="prob-lost"><b>Losing now:</b> ${esc(lost)}</p>${proof?`<p class="prob-proof">${esc(proof)}</p>`:''}`;
+// one line of figures: how often it came up, how many it affects, and what could be won back
+const figuresOf=p=>{
+  const said=+p.mentions||0, seen=+p.struggles||0, k=sizeOf(p);
+  const out=[said?'Mentioned '+times(said):seen?'Found in '+seen+(seen===1?' recording':' recordings'):''];
+  if(k&&!k.missing&&k.G>0) out.push(count(k.A)+' '+(k.z.short||(k.z.noun||'visitors')+' affected')+' ('+pc(k.r)+')', k.atStake===null?'':usd(k.atStake)+' recoverable', k.days+' days');
+  else if(/\d/.test(p.impact||'')) out.push(p.impact.replace(/[.]$/,''));
+  return out.filter(Boolean).join(', ');
 };
 const topCard=p=>{
-  // how often customers raised it, or else how many recordings show it; nothing when neither is known
-  const said=+p.mentions||0, seen=+p.struggles||0, note=said?'Mentioned '+times(said):seen?'Found in '+seen+(seen===1?' recording':' recordings'):'';
-  const chip=note?`<span class="prob-kpi">${note}</span>`:'', where=whereOf(p);
-  return `<article class="prob"><div class="prob-head"><span class="grow">${chip}</span>
+  const nums=figuresOf(p), where=whereOf(p);
+  return `<article class="prob"><div class="prob-head"><span class="grow"><button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button></span>
     ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':''}">${esc(p.sev)}</span>`:''}<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">✕</button></div>
-    <button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>
-    ${lossOf(p)}
+    ${nums?`<p class="prob-nums">${esc(nums)}</p>`:''}
     <div class="prob-end"><p class="prob-where grow">${esc(where)}</p><span class="prob-go" aria-hidden="true">›</span></div>
     </article>`};
 // hidden problems are left out of the card, and can always be brought back
