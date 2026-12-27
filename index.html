@@ -342,6 +342,8 @@ form.modal{max-height:90vh;overflow:auto}
 .ds-review{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
 button.ws-trash{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:999px;background:#fff;color:#6b7280;cursor:pointer}
 button.ws-trash:hover{color:#d92d20;border-color:#d92d20}.ws-trash svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button.plus1{display:inline-flex;align-items:center;gap:8px;min-width:76px;height:40px;justify-content:center;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:#6b7280;font:inherit;font-size:16px;cursor:pointer}
+button.plus1 span{font-size:19px;line-height:1}button.plus1:hover:not(:disabled){border-color:var(--blue)}button.plus1.on{border-color:var(--blue);background:#eff6ff;color:var(--blue)}button.plus1:disabled{cursor:default}
 @media(max-width:1000px){.ds-studio,.ds-review{grid-template-columns:minmax(0,1fr)}}
 .card.ds-canvas{padding:28px 32px}
 @media(max-width:600px){.card.ds-canvas{padding:20px 18px}}
@@ -1436,6 +1438,9 @@ function iteration(pid,r){
     <div class="ds-facts">${[['Who it is for',r.decisions.who],['Location',r.where],['KPI',r.decisions.for],['Run',r.test?.start?dayText(r.test.start)+' to '+dayText(plusDays(r.test.start,7*(+r.test.weeks||4)-1),true):r.decisions.run]].map(x=>`<div><span class="small soft">${x[0]}</span><br><span class="small">${esc(x[1]||'Not decided yet')}</span></div>`).join('')}</div>
     <div class="row between wrap"><span class="row">${faces(a.others)}<span class="small soft">${c.done} of ${c.of} approved</span></span><span class="small soft">${esc(who(r.creator).name)}${r.at?' · '+new Date(+r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}</span></div></div></a>`;
 }
+// +1 on a variant is its approval; people who cannot give one still see the count
+const plusOne=(r,key,v,n,can)=>{const on=(r.approvals[meId()]||[]).includes(v.id),c=tally(r,v.id).length;
+  return `<button type="button" class="plus1 ${on?'on':''}" aria-pressed="${on}" aria-label="+1 variant ${n}, ${c} so far" title="${can?(on?'Take back your +1':'+1 to approve'):'You cannot +1 this variant'}" data-act="dsApprove" data-arg="${esc(key)}|${esc(v.id)}" ${can?'':'disabled'}><span aria-hidden="true">👍</span>${c}</button>`};
 const designsIn=gid=>Object.entries(S.reviews||{}).filter(x=>x[1].group===gid).sort((a,b)=>b[1].at-a[1].at);
 const canTrash=g=>myRole()==='Admin'||g.by===meId();
 const delBtn=g=>canTrash(g)?`<button type="button" class="ws-trash" data-act="wsDelAsk" data-arg="${esc(g.id)}" aria-label="Trash workspace ${esc(g.name)}" title="Trash workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>`:'';
@@ -1625,7 +1630,7 @@ V.studio=id=>{
       <div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-4).map((m,k,all)=>`<p class="ds-you">${esc(m[0])}</p>${busy&&k===all.length-1?thinking:m[1]?`<p class="ds-ai">${esc(m[1])}</p>`:''}`).join('')}</div>
       ${(busy?[]:ideas).map((o,k)=>`<div class="ds-idea"><b class="small">${esc(o.name)}</b><p class="small mid">${esc(o.what)}</p><button type="button" class="btn alt sm" data-act="dsIdea" data-arg="${k}" aria-label="Use ${esc(o.name)}">Use this</button></div>`).join('')}
       <form data-form="dsChat" class="row"><input name="msg" id="ds-msg" aria-label="Message the AI" placeholder="Message the AI" maxlength="400" ${busy?'disabled':''} style="flex:1;min-width:0"><button class="btn sm" aria-label="Send" ${busy?'disabled':''}>→</button></form></div>`
-    :saved?`<div class="card col"><h2>Your review</h2><p class="small mid">Variant ${i+1} by ${esc(byline(v.by))}</p>${v.by===me?'<p class="small soft">You made this variant, so others approve it.</p>':!member?'<p class="small soft">Only people in this workspace can approve.</p>':!may('approve')?'<p class="small soft">Your role cannot approve changes.</p>':isSaved?`<button class="btn ${okd.includes(v.id)?'':'alt'}" aria-pressed="${okd.includes(v.id)}" data-act="dsApprove" data-arg="${id}|${v.id}">${okd.includes(v.id)?'✓ Approved':'Approve this variant'}</button>`:''}</div>${commentsCard(id,saved)}`
+    :saved?`<div class="card col"><h2>Your review</h2><p class="small mid">Variant ${i+1} by ${esc(byline(v.by))}</p>${v.by===me?'<p class="small soft">You made this variant, so others approve it.</p>':!member?'<p class="small soft">Only people in this workspace can approve.</p>':!may('approve')?'<p class="small soft">Your role cannot approve changes.</p>':''}${isSaved?`<div class="row">${plusOne(saved,keyOf(p)||id,v,i+1,v.by!==me&&member&&may('approve'))}</div>`:''}</div>${commentsCard(id,saved)}`
     :'<div class="card col"><h2>Your review</h2><p class="small mid">You can comment and approve once someone saves a design to a workspace you are in.</p></div>'}
   </div></div>
   `;
@@ -1655,9 +1660,9 @@ V.workspace=id=>{
       <div class="col grow" style="gap:8px"><div class="vname"><h3>Variant ${k+1}</h3>${lead?'<span class="an-chip good">Selected · most approvals</span>':score.length&&!most&&k===0?'<span class="an-chip good">Best score</span>':''}</div>
       <p class="row small mid">${ava(who(v.by).name)}${esc(who(v.by).name)}</p>${score[k]?bar('UX rating',score[k][0],'#155dfc')+bar('Business impact',score[k][1],'#047857')+`<p class="small soft">Online revenue per visit, ${score[k][2]}. Sample scores.</p>`:''}
       <p class="small soft">${names.length?'Approved by '+names.map(x=>esc(who(x).name)).join(', ')+' ('+names.length+' of '+a.of+')':'Approved by no one yet'}</p>
-      <div class="row wrap">${v.by===me?'':!member?'<span class="small soft">Only people in this workspace can approve.</span>':!may('approve')?'':`<button class="btn sm ${ok?'':'alt'}" aria-pressed="${ok}" data-act="dsApprove" data-arg="${id}|${v.id}">${ok?'✓ Approved':'Approve'}</button>`}${v.by===me&&canDesign()?`<button type="button" class="btn alt sm" data-act="wsDropAsk" data-arg="${esc(id)}|${esc(v.id)}">Delete</button><span class="small soft">Others approve yours.</span>`:''}</div></div></div>`}).join('')}</div>
+      <div class="row wrap">${plusOne(r,id,v,k+1,v.by!==me&&member&&may('approve'))}${v.by!==me&&!member?'<span class="small soft">Only people in this workspace can approve.</span>':''}${v.by===me&&canDesign()?`<button type="button" class="btn alt sm" data-act="wsDropAsk" data-arg="${esc(id)}|${esc(v.id)}">Delete</button><span class="small soft">Others approve yours.</span>`:''}</div></div></div>`}).join('')}</div>
   <div class="col">${ready&&may('tickets')?prompt('Ticket prompt','wsCopy',id,ticketOf(id,r))+prompt('Code prompt for Variant '+(top+1),'wsCode',id,codeOf(id,r)):''}
-    <div class="card col"><h2>Reviewers</h2><p class="small soft">Each person can approve any variant. The variant with the most approvals is selected. To ask for a change, leave a comment.</p>${team.map(k=>person(k,voted(k))).join('')}</div>
+    <div class="card col"><h2>Reviewers</h2><p class="small soft">Give a 👍 to any variant you approve. The variant with the most is selected. To ask for a change, leave a comment.</p>${team.map(k=>person(k,voted(k))).join('')}</div>
     ${p&&live?testCard(p,r,id):''}
     ${commentsCard(id,r)}
     ${send}</div></div>`;
