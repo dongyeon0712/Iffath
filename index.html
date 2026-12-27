@@ -553,6 +553,8 @@ button.btn[data-act="bell"][data-act]{width:40px;height:40px;min-height:40px;bor
 .rv-body>div:first-child{flex:none}
 
 /* ---------- components ---------- */
+.impact{display:inline-block;max-width:100%;background:var(--impact-bg);color:var(--impact-label);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:400;line-height:18px}.impact b{margin-left:6px;font-size:14px;color:var(--impact-value)}
+.prob .prob-title{flex:none;width:100%}.prob-head .grow{min-width:0}
 body{font:400 14px/20px var(--font);color:var(--ink);background:var(--white);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 h1,h2,h3,h4,.big,.logo,.num,.stats b{font-family:var(--font);letter-spacing:0}
 b,strong,th{font-weight:600}
@@ -1009,24 +1011,28 @@ const sentence=v=>String(v||'').split(/(?<=[.!?])\s|;/)[0];
 // Home: the KPI each problem holds back, and where it was seen. Without a KPI, how often it came up
 const SEEN={data:'Analytics data',comment:'Customer feedback',recording:'Session recordings',check:'Website'};
 const times=n=>n.toLocaleString('en-US')+(n===1?' time':' times');
-const flagOf=p=>{
-  // "High return rate", "Low phone conversion": the direction that is wrong for this KPI, unless the goal is already met
-  const name=shortName(p.kpi).replace(/\s*\(.*$/,'').replace(/^online /i,''), now=parseFloat(figure(p.now).replace(/[^0-9.]/g,'')), goal=parseFloat(figure(p.goal).replace(/[^0-9.]/g,'')), low=LOWER.test(name);
-  const off=!(isFinite(now)&&isFinite(goal))||(low?now>goal:now<goal), word=/load|speed|time/i.test(name)?'Slow':/^searches/i.test(name)?'Many':low?'High':'Low';
-  const hit=name?(off?word+' '+name.charAt(0).toLowerCase()+name.slice(1):name.charAt(0).toUpperCase()+name.slice(1)):'';
-  const figures=p.now?figure(p.now)+(p.goal?' → goal '+figure(p.goal):''):'';
-  return hit?`<span class="top-flag"><span class="top-kpi ${off?'off':''}">${esc(hit)}</span>${figures?`<span class="small soft">${esc(figures)}</span>`:''}</span>`:'';
+// the KPI a problem holds back, from today's figure to the goal
+const impactChip=p=>{
+  const kpi=shortName(p.kpi); if(!kpi) return '';
+  const num=v=>parseFloat(figure(v).replace(/[^0-9.]/g,'')), now=num(p.now), goal=num(p.goal), diff=now&&isFinite(goal)?Math.round((goal-now)/now*100):0;
+  const move=p.now?figure(p.now)+(p.goal?' to '+figure(p.goal)+(diff?' ('+(diff>0?'+':'−')+Math.abs(diff)+'%)':''):''):'';
+  return `<span class="impact">${esc(kpi)}${move?` <b>${esc(move)}</b>`:''}</span>`;
+};
+// where in the shopper's flow it happens: the stage, then the screen
+const STAGES=[[/cart|checkout|payment|shipping/i,'Checkout'],[/search/i,'Search'],[/sign|log ?in|account/i,'Account'],[/category|collection|listing|home/i,'Browsing'],[/product/i,'Shopping']];
+const whereOf=p=>{
+  if(isGift(p.t)) return 'Gift shopping › Gifts page';
+  const screen=DESIGN[p.id]?.screen||'', stage=STAGES.find(x=>x[0].test(screen))?.[1];
+  return stage&&screen?stage+' › '+screen:screen;
 };
 // where the problem is, what it impacts and the number to move. The whole card opens it; ✕ hides it from Home
 const topCard=p=>{
-  const kpi=shortName(p.kpi), where=isGift(p.t)?'Gift shopping › Gifts page':DESIGN[p.id]?.screen||'', seen=(p.seen||[]).join(', ');
-  const num=v=>parseFloat(figure(v).replace(/[^0-9.]/g,'')), now=num(p.now), goal=num(p.goal), diff=now&&isFinite(goal)?Math.round((goal-now)/now*100):0;
-  const move=kpi&&p.now?kpi+', '+figure(p.now)+(p.goal?' to a goal of '+figure(p.goal)+(diff?' ('+(diff>0?'+':'−')+Math.abs(diff)+'%)':''):''):'';
-  return `<article class="prob"><div class="prob-head"><button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>
+  const chip=impactChip(p), where=whereOf(p), seen=(p.seen||[]).join(', ');
+  return `<article class="prob"><div class="prob-head"><span class="grow">${chip}</span>
     ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':''}">${esc(p.sev)}</span>`:''}<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">✕</button></div>
-    ${where?`<p class="prob-where">${where}</p>`:''}
-    ${kpi?`<p class="prob-impacts">Impacts <span>${/revenue per visit/i.test(kpi)?'North Star':'KPI'} · ${esc(kpi)}</span></p>`:''}
-    <div class="prob-foot"><div class="grow">${move?`<b>${esc(move)}</b>`:''}${seen?`<p class="prob-seen">Seen in: ${esc(seen)}</p>`:''}</div>
+    <button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>
+    ${where?`<p class="prob-where">${esc(where)}</p>`:''}
+    <div class="prob-foot"><div class="grow">${seen?`<p class="prob-seen">Seen in: ${esc(seen)}</p>`:''}</div>
     <span class="prob-go" aria-hidden="true">›</span></div></article>`};
 // hidden problems are left out of the card, and can always be brought back
 function topRows(){
@@ -1035,7 +1041,7 @@ function topRows(){
 }
 const probRow=(p,i)=>{const task=S.tasks.find(t=>t.pid===p.id), count=+p.mentions||0;
   return `<button type="button" class="card pcard" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
-  <span class="pcard-main">${flagOf(p)||(count?`<span class="small soft">Mentioned ${times(count)}</span>`:'')}<b>${p.t}</b>${p.sum?`<span class="small soft clamp2">${sentence(p.sum)}</span>`:''}</span>
+  <span class="pcard-main">${impactChip(p)||(count?`<span class="small soft">Mentioned ${times(count)}</span>`:'')}<b>${p.t}</b>${whereOf(p)?`<span class="small soft">${esc(whereOf(p))}</span>`:''}</span>
   <span class="pcard-tags">${task?pill(STAT[task.status][0],task.status==='done'?'#10a85c':'wait'):''}${(p.seen||[]).map(x=>`<span class="ptag">${esc(x)}</span>`).join('')}</span><span class="pcard-go" aria-hidden="true">›</span></button>`};
 
 const needData=()=>real()&&S.role!=='admin'?`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>Nothing to show yet</h2><p class="mid">Your admin has not run an analysis.</p></div>`:real()?`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>Add your files</h2><p class="mid">Claude reads them and finds the top problems.</p>${jobBox()}${btn('Add files','nav','connect')}</div>`:`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>${hasData()?'Ready when you are':'Nothing to look at yet'}</h2>
