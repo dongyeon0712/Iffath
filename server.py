@@ -735,10 +735,12 @@ arr = lambda item: {"type": "array", "items": item}
 level = lambda *v: {"type": "string", "enum": list(v)}
 ROW = obj({"label": S, "text": S, "kind": level("plain", "button", "new", "missing")})
 SOLUTION = obj({
-    "title": S, "impact_sentence": S, "expected": S, "range": S, "basis": S, "effort": level("Low", "Medium", "High"),
+    "title": S, "impact_sentence": S, "expected": S, "size_class": level("Small", "Medium", "Big"), "evidence_type": level("1", "2", "3", "4"), "share": S, "coverage": S, "evidence_note": S, "effort": level("Low", "Medium", "High"),
     "confidence": level("High", "Medium", "Low"), "upside": S, "tradeoff": S, "owner": level("Designer", "Engineer"),
     "after": arr(ROW), "after_note": S, "where": S, "changes": arr(S), "checks": arr(S), "guardrails": arr(S)})
 PROBLEM = obj({
+    "sizing": obj({"page": S, "noun": S, "what": S, "window_days": S, "arrivals": S, "affected": S, "reference_rate": S,
+                   "reference_source": S, "orders": S, "aov": S, "total_visits": S}),
     "title": S, "summary": S, "severity": level("High", "Medium", "Low"), "kpi": S, "now": S, "goal": S, "impact": S,
     "match": arr(S),
     "seen": arr(level("Website", "App", "Customer feedback", "Session recordings", "Analytics data")),
@@ -770,10 +772,19 @@ Honesty rules, which matter more than completeness:
   support it, otherwise people, orders or the share lost. How often it happens counts too.
 - funnel is empty unless the files give step-by-step figures (percent of the first step).
 - expected is a short estimate only if the files support one, otherwise "—".
-- range is where this solution could move the kpi, as a range from low to high in the kpi's unit, such as "5.4% to 5.7%".
-  It is a prediction, so keep it cautious, and write "—" unless the files give today's figure and something to reason from.
-- basis is one or two plain sentences saying how the range was reached: which figures from the files it starts from and
-  what you assumed. Name the assumption as an assumption. "—" when range is "—".
+- sizing holds the counts that size the problem. kae.do does all the arithmetic, so give only figures found in the files,
+  and "—" for any that is not there. All must cover the same page, the same people and the same days.
+  page: the page or step. noun: who is counted, such as "visitors". what: what happens to them, such as "leave without
+  viewing a product". window_days: length of the period. arrivals: how many reached it. affected: how many of them
+  dropped off or hit the problem. reference_rate: the percent expected on a healthy page, taken from a better comparable
+  page, else the site average for this type of page, else this page in a better earlier period; reference_source says
+  which. orders: orders by people who reached the page. aov: average order value in dollars. total_visits: all site visits.
+- For each solution: size_class is Small (text, label or copy), Medium (a new element or filter) or Big (a redesign or new
+  flow). evidence_type is "1" if the files show a test of this same change on this page, "2" for a test of a similar change
+  or a named outside source with a link, "3" for reasoning from counts in the files, "4" for nothing. share is the percent
+  of the gap that test closed (types 1 and 2), else "—". coverage is the percent of the reasons people leave that this
+  solution deals with, from counts in the files (type 3), else "—". evidence_note is one short plain sentence naming the
+  evidence and its counts.
 - causes are likely explanations in plain words.
 - match: 3 to 8 words or short phrases, as customers write them, that pick out comments about this problem and no other.
 - seen: every place the files show this problem.
