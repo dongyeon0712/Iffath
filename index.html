@@ -232,6 +232,9 @@ td select{width:auto}
 .src{flex-wrap:wrap}.src .srcname{min-width:160px}.src input{width:260px;max-width:100%}
 .panel .src:first-child{border-top:0}
 .srcdrop{display:flex;flex-wrap:wrap;align-items:center;gap:12px;text-align:left;padding:16px}
+.filedrop{padding:28px 20px;gap:6px}.filedrop-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:999px;background:var(--blue-tint);color:var(--blue)}.filedrop-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.filedrop-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
+.filelist{display:flex;flex-direction:column;gap:8px}.filelist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.filelist li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.filelist .grow{display:flex;flex-direction:column;min-width:0}.filename{overflow-wrap:anywhere;font-weight:500}
+.filekind{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:var(--surface);font-size:11px;font-weight:600;color:var(--gray)}.filex{flex:none;width:32px;height:32px;border-radius:999px;color:var(--gray)}.filex:hover,.filex:focus-visible{background:var(--surface);color:var(--ink)}
 .task{cursor:grab}.lane{min-height:220px;align-self:stretch;border-radius:12px}.lane.over{outline:2px dashed var(--blue);outline-offset:4px;background:var(--blue-tint)}
 .bell-wrap .notes{width:min(340px,calc(100vw - 24px))}@media(max-width:780px){.bell-wrap .notes{position:fixed;left:12px;right:12px;top:64px;width:auto;max-height:70vh}}
 .ob-split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:100vh;background:var(--white)}
@@ -3092,13 +3095,17 @@ function sizeWarning(){
 }
 function filesCard(){
   const size=f=>f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.ceil(f.size/1024)+' KB';
-  return `<section class="card panel"><h2>Your files</h2>
+  const again=!!S.findings&&S.role==='admin', ready=(FILES.length||gaReady())&&!tooBig().length;
+  return `<section class="card panel"><div class="row wrap between"><h2>Your files</h2>${again&&!JOB?.running?`<button type="button" class="btn alt sm" data-act="runAgain" ${ready?'':'disabled'}>↻ Run again</button>`:''}</div>
+    ${again&&!ready&&!FILES.length?'<p class="small soft">Add your files to run the analysis again.</p>':''}
     <p class="small mid">Analytics exports (CSV or PDF), business documents, customer comments or reviews, screenshots and session recordings.</p>
-    <div class="drop srcdrop" data-drop><span class="grow"><b>Drop files or a folder here</b><br><span class="small soft">CSV, PDF, Word, text, images, MP4 or WebM. Save Excel files as CSV.</span></span><label class="btn sm">Choose files<input type="file" multiple hidden data-change="own"></label><label class="btn sm alt">Choose folder<input type="file" webkitdirectory multiple hidden data-change="own"></label></div>
-    ${FILES.map((f,i)=>`<div class="line"><span class="grow">${esc(f.name)}</span><span class="small soft">${size(f)}${video.test(f.name)?' · still frames are sent':''}</span>${btn('✕','rmOwn',i,'alt sm')}</div>`).join('')}
+    <div class="drop filedrop" data-drop><span class="filedrop-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg></span>
+      <b>Drop files or a folder here</b><span class="small soft">CSV, PDF, Word, text, images, MP4 or WebM. Save Excel files as CSV.</span>
+      <span class="filedrop-btns"><label class="btn sm">Choose files<input type="file" multiple hidden data-change="own"></label><label class="btn sm alt">Choose folder<input type="file" webkitdirectory multiple hidden data-change="own"></label></span></div>
+    ${FILES.length?`<div class="filelist"><p class="small mid">${FILES.length} ${FILES.length===1?'file':'files'} · ${size({size:FILES.reduce((t,f)=>t+f.size,0)})}</p><ul>${FILES.map((f,i)=>`<li><span class="filekind" aria-hidden="true">${esc((f.name.includes('.')?f.name.split('.').pop():'file').slice(0,4).toUpperCase())}</span><span class="grow"><span class="filename">${esc(f.name)}</span><span class="small soft">${size(f)}${video.test(f.name)?' · still frames are sent':''}</span></span><button type="button" class="filex" data-act="rmOwn" data-arg="${i}" aria-label="Remove ${esc(f.name)}" title="Remove">✕</button></li>`).join('')}</ul></div>`:''}
     <label class="f">What are you trying to improve? <span class="soft">(optional)</span><textarea rows="2" data-goal placeholder="Example: more people finishing checkout on phones">${esc(S.goalText||'')}</textarea></label>
     <p class="small soft">Your files stay listed in this browser until you remove them. Copies are sent to Claude to be analyzed, then deleted once the analysis finishes. Remove anything private about your customers first.</p>
-    ${sizeWarning()||jobBox()}<div>${S.role!=='admin'?'<span class="small soft">Only your admin can run an analysis.</span>':JOB?.running?'':`<button class="btn" data-act="analyze" ${(FILES.length||gaReady())&&!tooBig().length?'':'disabled'}>Find my problems</button>`}</div></section>`;
+    ${sizeWarning()||jobBox()}<div>${S.role!=='admin'?'<span class="small soft">Only your admin can run an analysis.</span>':JOB?.running||again?'':`<button class="btn" data-act="analyze" ${(FILES.length||gaReady())&&!tooBig().length?'':'disabled'}>Find my problems</button>`}</div></section>`;
 }
 function ownSources(){
   const last=S.findings?.files||[];
@@ -3240,6 +3247,7 @@ const ACT={
   openConn:a=>{modal={type:'conn',id:a};render();root.querySelector('.modal input').focus()},
   unconn:a=>{delete S.conn[a];render()}, unsocial:a=>{delete S.social[a];S.filter='All';render()},
   close:()=>{const back=S.tsBack;S.tsBack=false;modal=null;back?rePop(reviewBox):render()}, analyze,  // back to the review if the setup was opened from it
+  runAgain:()=>pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Run the analysis again?"><h2>Run the analysis again?</h2><p class="mid">The new results replace your current problems. Chosen solutions, notes and tasks are cleared.</p><div class="row wrap" style="justify-content:flex-end">${btn('Cancel','close','','alt')}${btn('Run again','runNow')}</div></div></div>`), runNow:()=>{modal=null;analyze()},
   rec:a=>{S.rec=+a;render()}, rmOwn:i=>{FILES.splice(+i,1);keepFiles();JOB=null;render()}, trimOwn:()=>{const big=tooBig();FILES=FILES.filter(f=>!big.includes(f));keepFiles();JOB=null;render()}, delrec:a=>{S.recs.splice(+a,1);S.rec=0;render()},
   mark:a=>{const [pc,label]=a.split('|');const v=root.querySelector('video');if(v&&v.duration)v.currentTime=v.duration*pc/100;toast(label)},
   show:a=>{const [id,i]=a.split('|');if(!S.tasks.some(t=>t.pid===id))S.chosen[id]=+i;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
