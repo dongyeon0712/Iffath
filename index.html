@@ -554,7 +554,9 @@ button.btn[data-act="bell"][data-act]{width:40px;height:40px;min-height:40px;bor
 
 /* ---------- components ---------- */
 .impact{display:inline-block;max-width:100%;background:var(--impact-bg);color:var(--impact-label);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:400;line-height:18px}.impact b{margin-left:6px;font-size:14px;color:var(--impact-value)}
-.prob .prob-title{flex:none;width:100%}.prob-kpi{font-size:13px;font-weight:600;line-height:18px;color:var(--gray)}.prob-end{display:flex;align-items:center;gap:12px}.prob .prob-head{align-items:center;min-height:28px}.prob .prob-x{margin:-10px -6px -10px 0}.prob-head .grow{min-width:0}
+.prob .prob-title{flex:none;width:100%}.prob p.prob-lost{color:var(--danger-text);font-size:13px;line-height:18px}
+.est{display:flex;flex-direction:column;gap:4px}.est-eye{position:relative;display:inline-flex;flex:none}.est-eye button{display:grid;place-items:center;width:28px;height:28px;border-radius:999px;color:var(--gray)}.est-eye button:hover,.est-eye button:focus-visible{background:var(--surface);color:var(--blue)}.est-eye svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8}
+.est-tip{display:none;position:absolute;right:0;bottom:calc(100% + 6px);z-index:30;width:min(280px,70vw);background:var(--ink);color:var(--white);border-radius:12px;padding:10px 12px;font-size:12px;font-weight:400;line-height:17px;text-align:left;box-shadow:var(--shadow-pop)}.est-eye:hover .est-tip,.est-eye:focus-within .est-tip{display:block}.prob-kpi{font-size:13px;font-weight:600;line-height:18px;color:var(--gray)}.prob-end{display:flex;align-items:center;gap:12px}.prob .prob-head{align-items:center;min-height:28px}.prob .prob-x{margin:-10px -6px -10px 0}.prob-head .grow{min-width:0}
 body{font:400 14px/20px var(--font);color:var(--ink);background:var(--white);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 h1,h2,h3,h4,.big,.logo,.num,.stats b{font-family:var(--font);letter-spacing:0}
 b,strong,th{font-weight:600}
@@ -1026,6 +1028,21 @@ const whereOf=p=>{
   return stage&&screen?stage+' › '+screen:screen;
 };
 // where the problem is, what it impacts and the number to move. The whole card opens it; ✕ hides it from Home
+// where a solution could move the problem's number: always a range, always marked as an estimate, with its reasoning
+const estimateOf=(p,x)=>{
+  const kpi=shortName(p.kpi)||'the KPI';
+  if(x.range&&x.range!=='—') return {kpi,range:x.range,why:x.basis&&x.basis!=='—'?x.basis:'The analysis did not record how it reached this.'};
+  const now=parseFloat(String(figure(p.now)).replace(/[^0-9.]/g,'')), m=String(x.lift||'').match(/^\s*([+−-])\s*(\d+(?:\.\d+)?)\s*pt/);
+  if(!m||!/%/.test(figure(p.now))||!isFinite(now)) return x.lift&&x.lift!=='—'?{kpi,range:x.lift,why:'This is the analysis’s own short estimate. It did not record how it reached it. Run the analysis again to see the reasoning.'}:null;
+  const step=(m[1]==='+'?1:-1)*+m[2], spread={High:.25,Medium:.4,Low:.6}[x.conf]||.4, at=k=>Math.max(0,Math.round((now+step*k)*10)/10);
+  const ends=[at(1-spread),at(1+spread)].sort((a,b)=>a-b);
+  return {kpi,range:ends[0]+'% to '+ends[1]+'%',why:`Starts from today’s ${figure(p.now)}. Assumes this fix moves it by about ${x.lift.replace(/\s*pt.*$/,'')} points${S.mode==='demo'?' (a sample figure for the demo, not measured)':''}. Because confidence is ${String(x.conf).toLowerCase()}, the range allows ${Math.round(spread*100)}% more or less than that. An A/B test will show the real effect.`};
+};
+const estimateRows=(p,x,i)=>{const e=estimateOf(p,x);
+  if(!e) return '<span class="row between"><span class="small mid">Estimated result</span><span class="small soft">Not enough data to estimate</span></span>';
+  return `<span class="est"><span class="row between"><span class="small mid">${esc(e.kpi)} could reach</span><span class="est-eye"><button type="button" aria-label="How this was estimated" aria-describedby="est-${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><span class="est-tip" role="tooltip" id="est-${i}"><b>How this was estimated</b><br>${esc(e.why)}</span></span></span>
+    <span class="row between"><b>${esc(e.range)}</b><span class="pill">Estimate</span></span></span>`;
+};
 const topCard=p=>{
   // how often customers raised it, or else how many recordings show it; nothing when neither is known
   const said=+p.mentions||0, seen=+p.struggles||0, note=said?'Mentioned '+times(said):seen?'Found in '+seen+(seen===1?' recording':' recordings'):'';
@@ -1033,6 +1050,7 @@ const topCard=p=>{
   return `<article class="prob"><div class="prob-head"><span class="grow">${chip}</span>
     ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':''}">${esc(p.sev)}</span>`:''}<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">✕</button></div>
     <button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>
+    ${/\d/.test(p.impact||'')?`<p class="prob-lost"><b>Losing now:</b> ${esc(p.impact)}</p>`:''}
     <div class="prob-end"><p class="prob-where grow">${esc(where)}</p><span class="prob-go" aria-hidden="true">›</span></div>
     </article>`};
 // hidden problems are left out of the card, and can always be brought back
@@ -1352,7 +1370,7 @@ V.problem=id=>{
         <span class="col grow" style="gap:6px">${i===0?'<span><span class="recbadge">★ Recommended</span></span>':''}<b>${esc(x.t)}</b>
         <span style="font-size:15px">${esc(IMPACT[id][i]||x.pro)}</span>
         <span class="col" style="gap:6px;margin-top:auto;width:100%;border-top:1px solid var(--line);padding-top:10px">
-          <span class="row between"><span class="small mid">Est. business impact</span><b>${esc(x.lift)}</b></span>
+          ${estimateRows(p,x,i)}
           <span class="row between"><span class="small mid">Confidence</span>${pill(x.conf,x.conf==='High'?'#10a85c':x.conf==='Low'?'#e5484d':'wait')}</span></span></span></label>`).join('')}</div>
       ${task||real()?'':`<div>${btn('+ Suggest another solution','chat',id,'alt sm')}</div>`}
       <div class="row wrap" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px"><span class="small mid" role="status">${sel.length} selected</span>${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel.length||!canDesign()?'':'disabled'}>${task||!canDesign()?'Open in Studio →':'Generate + open in Studio →'}</button>`:'<span class="small soft">Your role cannot open Studio.</span>'}</div></div>`;
@@ -2827,7 +2845,7 @@ function useData(){
     PROBLEMS.push({id,mentions:p.mentions,struggles:p.struggle_count,seen:p.seen?.length?[...new Set(p.seen)]:[...new Set(p.evidence.map(e=>SEEN[e.type]).filter(Boolean))],t:p.title,e:'🧩',c:'#2a2925',sev:p.severity,kpi:p.kpi,now:p.now,goal:p.goal,impact:p.impact,users:'',sum:p.summary,
       funnel:p.funnel.map(f=>[f.step,Math.max(0,Math.min(100,Math.round(f.percent*10)/10))]),
       evidence:p.evidence.map(e=>[icon[e.type]||'🔍',e.source,e.text,'']),causes:p.causes,
-      sols:sols.map(x=>({t:x.title,lift:x.expected||'—',eff:x.effort,conf:x.confidence,pro:x.upside,con:x.tradeoff,who:x.owner}))});
+      sols:sols.map(x=>({t:x.title,lift:x.expected||'—',eff:x.effort,conf:x.confidence,pro:x.upside,con:x.tradeoff,who:x.owner,range:x.range,basis:x.basis}))});
     IMPACT[id]=sols.map(x=>x.impact_sentence);
     TECH[id]=sols.map(x=>({where:x.where,changes:x.changes,checks:x.checks,guard:x.guardrails}));
     DESIGN[id]={title:first.title,screen:p.screen,before:rows(p.before),after:rows(first.after),notes:[p.before_note,first.after_note],why:p.evidence.slice(0,3).map(e=>e.text)};

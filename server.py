@@ -735,7 +735,7 @@ arr = lambda item: {"type": "array", "items": item}
 level = lambda *v: {"type": "string", "enum": list(v)}
 ROW = obj({"label": S, "text": S, "kind": level("plain", "button", "new", "missing")})
 SOLUTION = obj({
-    "title": S, "impact_sentence": S, "expected": S, "effort": level("Low", "Medium", "High"),
+    "title": S, "impact_sentence": S, "expected": S, "range": S, "basis": S, "effort": level("Low", "Medium", "High"),
     "confidence": level("High", "Medium", "Low"), "upside": S, "tradeoff": S, "owner": level("Designer", "Engineer"),
     "after": arr(ROW), "after_note": S, "where": S, "changes": arr(S), "checks": arr(S), "guardrails": arr(S)})
 PROBLEM = obj({
@@ -765,9 +765,15 @@ Honesty rules, which matter more than completeness:
 - Never invent numbers, quotes or sources. If a number is not in the files, write "—" (kpi values, goal, expected).
 - Every evidence item names the file it came from. Quotes are copied word for word from the files.
 - quotes: give up to 40, spread across the dates the files cover. date is YYYY-MM-DD as the file gives it, or "—".
-- kpi is one short KPI name. now and goal are just the figure, such as "5.8%". summary and impact are one short sentence.
+- kpi is one short KPI name. now and goal are just the figure, such as "5.8%". summary is one short sentence.
+- impact is one short sentence saying what is being lost right now, with a figure from the files: money if the files
+  support it, otherwise people, orders or the share lost. How often it happens counts too.
 - funnel is empty unless the files give step-by-step figures (percent of the first step).
 - expected is a short estimate only if the files support one, otherwise "—".
+- range is where this solution could move the kpi, as a range from low to high in the kpi's unit, such as "5.4% to 5.7%".
+  It is a prediction, so keep it cautious, and write "—" unless the files give today's figure and something to reason from.
+- basis is one or two plain sentences saying how the range was reached: which figures from the files it starts from and
+  what you assumed. Name the assumption as an assumption. "—" when range is "—".
 - causes are likely explanations in plain words.
 - match: 3 to 8 words or short phrases, as customers write them, that pick out comments about this problem and no other.
 - seen: every place the files show this problem.
