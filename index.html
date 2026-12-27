@@ -498,6 +498,12 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .top>.prob{position:relative;cursor:pointer}.prob-title::after{content:'';position:absolute;inset:0;border-radius:14px}.prob-x{position:relative;z-index:1}
 .top>.prob:hover{border-color:var(--blue)}.prob:hover .prob-go,.prob:hover .prob-title{color:var(--blue)}.prob-title:focus-visible{outline:0}.prob-title:focus-visible::after{outline:2px solid var(--blue);outline-offset:1px}
 .prob-foot{align-items:center}
+/* buttons are pills everywhere: filled blue, or white with a blue outline */
+.btn,.btn.sm,.vf>button,.dr-btn,.ts-presets button,.ts-seg,.ts-seg button,.seg button,.ax-seg,.ax-seg span{border-radius:999px}
+.btn.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+/* the bell: a white circle with a blue dot when something needs attention */
+button.btn[data-act="bell"][data-act]{width:40px;height:40px;min-height:40px;border-radius:50%;border:1px solid var(--line);background:#fff}
+[data-act="bell"] svg{width:19px;height:19px;color:var(--ink)}[data-act="bell"] .badge{top:8px;right:8px;min-width:9px;width:9px;height:9px;padding:0;background:var(--blue);box-shadow:0 0 0 2px #fff;font-size:0}
 </style>
 </head>
 <body>
@@ -1512,6 +1518,30 @@ const unsent=p=>((S.drafts||{})[p.id+p.t]||[]).some(d=>d.by===meId()&&JSON.strin
 const tabName=p=>{if(isGift(p.t)) return 'Gift pages';
   const screen=x=>shortName(DESIGN[x.id]?.screen), own=screen(p);  // two problems on one page are told apart by their titles
   return own&&PROBLEMS.filter(x=>screen(x)===own).length===1?own:p.t};
+// Copy to Figma: Figma pastes SVG text as layers, so the screen on the canvas is redrawn as SVG
+function screenSvg(el){
+  const o=el.getBoundingClientRect(), n=v=>Math.round(v*100)/100, out=[];
+  const box=(r,attrs)=>`<rect x="${n(r.left-o.left)}" y="${n(r.top-o.top)}" width="${n(r.width)}" height="${n(r.height)}" ${attrs}/>`;
+  const walk=e=>{
+    const c=getComputedStyle(e), r=e.getBoundingClientRect();
+    if(c.display==='none'||c.visibility==='hidden') return;
+    if(e.tagName.toLowerCase()==='svg'){const k=e.cloneNode(true);k.setAttribute('x',n(r.left-o.left));k.setAttribute('y',n(r.top-o.top));k.setAttribute('width',n(r.width));k.setAttribute('height',n(r.height));k.style.color=c.color;out.push(new XMLSerializer().serializeToString(k));return}
+    const fill=c.backgroundColor, line=parseFloat(c.borderTopWidth)&&c.borderTopStyle!=='none', radius=Math.min(parseFloat(c.borderTopLeftRadius)||0,r.height/2);
+    if(r.width&&r.height&&(line||fill!=='rgba(0, 0, 0, 0)')) out.push(box(r,`rx="${n(radius)}" fill="${fill==='rgba(0, 0, 0, 0)'?'none':fill}"${line?` stroke="${c.borderTopColor}" stroke-width="${parseFloat(c.borderTopWidth)}"${c.borderTopStyle==='dashed'?' stroke-dasharray="4 3"':''}`:''}`));
+    e.childNodes.forEach(t=>{
+      if(t.nodeType===1) return walk(t);
+      if(t.nodeType!==3||!t.textContent.trim()) return;
+      const lines=[];  // one text layer for each line as it wraps on screen
+      for(const m of t.textContent.matchAll(/\S+/g)){
+        const g=document.createRange();g.setStart(t,m.index);g.setEnd(t,m.index+m[0].length);const b=g.getBoundingClientRect(), last=lines.at(-1);
+        if(last&&Math.abs(last.top-b.top)<3) last.words.push(m[0]);else lines.push({top:b.top,left:b.left,h:b.height,words:[m[0]]});
+      }
+      lines.forEach(l=>out.push(`<text x="${n(l.left-o.left)}" y="${n(l.top-o.top+l.h*.78)}" font-family="${esc(c.fontFamily.split(',')[0].replace(/["']/g,''))}" font-size="${parseFloat(c.fontSize)}" font-weight="${c.fontWeight}" fill="${c.color}">${esc(l.words.join(' '))}</text>`));
+    });
+  };
+  walk(el);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(o.width)}" height="${n(o.height)}" viewBox="0 0 ${n(o.width)} ${n(o.height)}">${out.join('')}</svg>`;
+}
 function studioTabs(id){
   S.dsTabs=(S.dsTabs||[]).filter(x=>P(x)); if(!S.dsTabs.includes(id)) S.dsTabs.push(id);
   return `<nav class="pt" aria-label="Open problems">${S.dsTabs.map((x,i)=>`<span class="${x===id?'on':''}"><button type="button" ${x===id?'aria-current="page"':''} data-act="nav" data-arg="studio/${x}" title="${P(x).t}"><b>${i+1}</b><span>${tabName(P(x))}</span></button><button type="button" class="x" data-act="tabClose" data-arg="${x}" aria-label="Close tab ${i+1}">×</button></span>`).join('')}</nav>`;
@@ -1534,7 +1564,7 @@ V.studio=id=>{
   const group=(key,label)=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${label}</span>${dsSeg(label,key,s[key],DS[key])}</div>`;
   const engBox=`<details class="card" ${eFirst?'open':''}><summary><b>Notes for engineering</b></summary><div class="col" style="margin-top:12px">${eng}<div class="card col"><h2>Prompt for your coding tool</h2><div class="box">${esc(prompt)}</div><div>${btn('Copy prompt','copy','','alt sm')}</div></div></div></details>`;
   return `${studioTabs(id)}<header><div class="grow"><p class="small soft">Studio</p><h1>${p.t}</h1><p class="row wrap small">${p.sev?pill(esc(p.sev),p.sev==='High'?'#e5484d':''):''}<span class="mid">${kind==='gift'?'Gift shopping › Gifts page and Gift guide':DESIGN[id]?.screen||''}</span><span class="mid">Impacts</span><span class="an-chip">${shortName(p.kpi)}${p.now?' · '+figure(p.now)+' → '+figure(p.goal):''}</span></p></div>
-    ${edit&&may('send')?`<button class="btn" data-act="dsSave" ${unsaved?'':'disabled'}>${unsaved?'Save to workspace':'Saved to workspace'}</button>`:''}</header>
+    <div class="row wrap"><button type="button" class="btn alt" data-act="dsFigma">Copy to Figma</button>${edit&&may('send')?`<button class="btn" data-act="dsSave" ${unsaved?'':'disabled'}>${unsaved?'Save to workspace':'Saved to workspace'}</button>`:''}</div></header>
   ${redo?'<p class="small" role="status"><span class="an-chip">Needs approval again</span> You changed an approved variant. Its approvals are removed when you save.</p>':''}
   ${eFirst?engBox:''}
   ${edit&&mine.length>1?`<section class="card col ds-sols" aria-label="Solutions">
@@ -1663,7 +1693,8 @@ function access(role){
   return {pages,features:{...base.features,...saved.features},scope:saved.scope||base.scope};
 }
 const myRole=()=>S.preview||(S.role==='admin'?'Admin':TEAM[S.role].r);
-const can=page=>page==='settings'?['connect','people','teams','roles'].some(can):access(myRole()).pages[page]!=='none';
+const gaHelper=()=>S.mode==='real'&&!!SESSION?.user.ga&&SESSION.user.role!=='Admin';  // allowed to connect Google Analytics
+const can=page=>page==='connect'&&gaHelper()?true:page==='settings'?['connect','people','teams','roles'].some(can):access(myRole()).pages[page]!=='none';
 
 const used=i=>S.people.filter(p=>p.team===i).length;
 const initials=n=>esc(n.split(' ').map(x=>x[0]).slice(0,2).join(''));
@@ -2722,12 +2753,18 @@ window.addEventListener('focus',()=>{if(GA&&ACCOUNTS&&S.mode==='real'){gaAsked=0
 function gaCard(){
   gaLoad();
   const admin=SESSION?.user.role==='Admin';
-  const on=GA?.connected;
+  const on=GA?.connected, may=admin||!!GA?.can;
   const note=!GA?'Checking…':!GA.configured?'Not set up on the kae.do computer yet. See the README.':!on?'Read-only. kae.do can read your reports and cannot change anything.':
     !GA.properties.length?'That Google account has no Analytics properties.':!GA.property?'Choose which property to read.':'The last 90 days are read each time you press Find my problems.';
-  const pick=on&&GA.properties.length?`<label class="row wrap"><span>Property</span><select data-change="gaprop" ${admin?'':'disabled'}><option value="">Choose…</option>${GA.properties.map(p=>`<option value="${esc(p.id)}" ${p.id===GA.property?'selected':''}>${esc(p.name)} · ${esc(p.account)} (${esc(p.id)})</option>`).join('')}</select></label>`:'';
-  const action=!admin?'<span class="small soft">Only the admin can change this.</span>':on?btn('Disconnect','gaOff','','alt sm'):GA?.configured?btn('Connect','gaOn','','sm'):'';
-  return `<section class="card panel col"><div class="row between wrap"><h2>Google Analytics</h2>${gaReady()?pill('✓ Connected','#10a85c'):''}</div><p class="small soft">${note}</p>${pick}<div>${action}</div></section>`;
+  const pick=on&&GA.properties.length?`<label class="row wrap"><span>Property</span><select data-change="gaprop" ${may?'':'disabled'}><option value="">Choose…</option>${GA.properties.map(p=>`<option value="${esc(p.id)}" ${p.id===GA.property?'selected':''}>${esc(p.name)} · ${esc(p.account)} (${esc(p.id)})</option>`).join('')}</select></label>`:'';
+  const action=!may?'<span class="small soft">Only the admin can change this.</span>':on?btn('Disconnect','gaOff','','alt sm'):GA?.configured?btn('Connect','gaOn','','sm'):'';
+  return `<section class="card panel col"><div class="row between wrap"><h2>Google Analytics</h2>${gaReady()?pill('✓ Connected','#10a85c'):''}</div><p class="small soft">${note}</p>${pick}<div>${action}</div>${gaPeople()}</section>`;
+}
+// the admin picks who else may connect Google Analytics
+function gaPeople(){
+  if(SESSION?.user.role!=='Admin') return '';
+  const others=S.people.filter(p=>p.status==='Active'&&p.role!=='Admin');
+  return `<div class="col"><h3>Who else can connect</h3>${others.map(p=>`<label class="row"><input type="checkbox" data-change="gaAccess" data-email="${esc(p.email)}" ${p.ga?'checked':''}> <span>${esc(p.name)} <span class="small soft">${esc(p.email)}</span></span></label>`).join('')||'<p class="small soft">Add people in Settings → People first. They show here once they have signed up.</p>'}</div>`;
 }
 // the server takes 150 MB per analysis; videos are left out of the sum because only still frames are sent
 const LIMIT=150*1048576;
@@ -2754,10 +2791,12 @@ function filesCard(){
 }
 function ownSources(){
   const last=S.findings?.files||[];
+  if(gaHelper()) return head('Data sources','Your admin lets you connect Google Analytics.')+gaCard();
   return head('Data sources','Add your own files. Claude reads them and finds the top problems.')+
   gaCard()+filesCard()+`
   ${last.length?`<section class="card panel"><h2>Read in the last analysis</h2><div>${last.map(f=>`<div class="line"><span class="grow"><b>${f.name.replace(/^files\/\d+-/,'')}</b><br><span class="small soft">${f.note}</span></span>${pill(f.status,f.status==='Read'?'#10a85c':'#e5484d')}</div>`).join('')}</div></section>`:''}`;
 }
+root.addEventListener('change',e=>{if(e.target.dataset.change==='gaAccess')send({op:'gaAccess',email:e.target.dataset.email,on:e.target.checked})});
 root.addEventListener('change',e=>{if(e.target.dataset.change==='gaprop')gaCall('/api/ga/property',{id:e.target.value})});
 const ownNumbers=()=>{const f=S.findings;return f?`<section class="card panel"><h2>What your files show</h2><p class="mid">${f.summary}</p>${f.metrics.length?`<div style="overflow-x:auto"><table><tr><th>Number</th><th>Value</th><th>Period</th><th>From</th></tr>${f.metrics.slice(0,12).map(m=>`<tr><td>${m.name}</td><td><b>${m.value}</b></td><td>${m.period}</td><td class="small soft">${m.source.replace(/files\/\d+-/g,'')}</td></tr>`).join('')}</table></div>`:''}</section>`:''};
 // Home: how customers feel in the chosen period, and whether it is getting worse
@@ -2911,6 +2950,12 @@ const ACT={
   dsVar:k=>{dsState().v=+k;render()},
   dsIdea:k=>useIdea(k),
   dsSol:a=>{const [id,i]=a.split('|'),st=dsState();(st.view=st.view||{})[id]=i==='all'?'all':+i;st.after=true;render();root.querySelector(`.ds-tabs [data-arg="${a}"]`)?.focus({preventScroll:true})},
+  dsFigma:()=>{
+    const zoom=root.querySelector('.ds-scroll>div'), was=zoom?.style.zoom;if(!zoom) return;
+    zoom.style.zoom=1;const svg=screenSvg(zoom);zoom.style.zoom=was;  // copied at full size
+    const no=()=>toast('Copy is blocked in this browser');
+    navigator.clipboard?navigator.clipboard.writeText(svg).then(()=>toast('Copied. Paste it into Figma'),no):no();
+  },
   dsAdd:()=>dsEdit(null,true),
   dsDelAsk:vid=>{const p=P(S.studio);if(!p||!canDesign())return;
     const list=variantsOf(p), k=list.findIndex(x=>x.id===vid&&x.by===meId()), saved=reviewOf(p)?.variants;if(k<0)return;
@@ -3204,7 +3249,7 @@ function apply(v,force){
   loadSettings(v);
   const d=v.data, idx=e=>v.members.findIndex(m=>m.email===e);
   SESSION.user=v.user;localStorage.setItem(SKEY,JSON.stringify(SESSION));
-  S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:clean(m.title||''),role:m.role,team:S.teams[m.team]?m.team:0,status:'Active'}))
+  S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:clean(m.title||''),role:m.role,team:S.teams[m.team]?m.team:0,status:'Active',ga:!!m.ga}))
     .concat(Object.entries(d.invites||{}).map(([email,x])=>({name:clean(x.name),email:clean(email),title:clean(x.title||''),role:x.role,team:S.teams[x.team]?x.team:0,status:'Invited'})));
   Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,website:clean(d.website)||S.website,logo:d.logo||'',findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,picks:d.picks||S.picks||{},notes:clean(d.notes),
     reviews:clean(d.reviews||{}),groups:clean(d.groups||[]),tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});

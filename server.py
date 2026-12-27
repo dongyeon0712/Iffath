@@ -129,6 +129,8 @@ def about_member(db, email):
     """What a signed-in person is told about themselves. Only admins see the team password."""
     m = db["members"][email]
     out = {"email": email, "name": m["name"], "role": m["role"], "company": db["companies"][m["company"]]["ws"]["company"]}
+    if m.get("ga"):
+        out["ga"] = True  # the admin allows this person to connect Google Analytics
     if m["role"] == "Admin":
         out["teamPassword"] = db["companies"][m["company"]]["code"]
     return out
@@ -224,7 +226,7 @@ def who_is(token, db):
 def view(db, user):
     cid = user["company"]
     members = [{"email": e, "name": m["name"], "role": m["role"], "team": m.get("team", 0),
-                "title": m.get("title", "")}
+                "title": m.get("title", ""), "ga": bool(m.get("ga"))}
                for e, m in db["members"].items() if m["company"] == cid]
     company = db["companies"][cid]
     ws = company["ws"]
@@ -449,6 +451,8 @@ def change(db, user, body):
         ws["logo"] = body["logo"]
     elif op == "myname" and str(body.get("text", "")).strip():
         db["members"][user["email"]]["name"] = " ".join(str(body["text"]).split())[:60]  # your own name only
+    elif op == "gaAccess" and admin and colleague(body.get("email")):
+        db["members"][body["email"]]["ga"] = body.get("on") is True
     elif op == "remove" and admin and colleague(body.get("email")) and body["email"] != user["email"]:
         gone = body["email"]
         del db["members"][gone]
@@ -459,7 +463,7 @@ def change(db, user, body):
     company["version"] += 1
 
 
-# ---------- Google Analytics (read-only). One connection for each company, made by its admin ----------
+# ---------- Google Analytics (read-only). One connection for each company, made by its admin or someone they allow ----------
 GA_SCOPE = "https://www.googleapis.com/auth/analytics.readonly"
 ga_states = {}  # one-time codes that tie Google's answer to the admin who asked
 # file name, what is counted, what is measured (the last 90 days)
@@ -562,8 +566,8 @@ def ga_finish(query):
         return "That sign-in expired. Go back to kae.do and press Connect again."
     with db_lock:
         member = load_db()["members"].get(asked["email"])
-    if not member or member["role"] != "Admin":
-        return "Only the admin can connect Google Analytics."
+    if not member or not ga_allowed(member, asked["email"], ga_load(member["company"])):
+        return "Ask your admin to let you connect Google Analytics."
     if "code" not in got:
         return "Nothing was connected. You can close this tab."
     try:
@@ -575,25 +579,34 @@ def ga_finish(query):
         properties = ga_properties(reply["access_token"])
     except (GaError, KeyError) as e:
         return f"Google Analytics did not connect: {e}"
-    ga_save(member["company"], {"refresh": reply["refresh_token"], "properties": properties,
+    ga_save(member["company"], {"refresh": reply["refresh_token"], "by": asked["email"], "properties": properties,
              "property": properties[0]["id"] if len(properties) == 1 else ""})
     if not properties:
         return "Connected, but that Google account has no Analytics properties."
     return "Google Analytics is connected. Close this tab and go back to kae.do."
 
 
-def ga_status(cid):
+def ga_allowed(member, email, ga):
+    """The admin, or a person the admin allowed. That person cannot touch a connection someone else made."""
+    return member["role"] == "Admin" or bool(member.get("ga")) and (not ga.get("refresh") or ga.get("by") == email)
+
+
+def ga_status(cid, email):
     ga = ga_load(cid)
-    return {"configured": bool(GOOGLE_ID and GOOGLE_SECRET), "connected": bool(ga.get("refresh")),
+    with db_lock:
+        member = load_db()["members"].get(email)
+    return {"can": bool(member) and ga_allowed(member, email, ga),"configured": bool(GOOGLE_ID and GOOGLE_SECRET), "connected": bool(ga.get("refresh")),
             "properties": ga.get("properties", []), "property": ga.get("property", "")}
 
 
 def ga_change(path, body, user, host):
     """Returns (status code, reply) for a signed-in person."""
     if path == "/api/ga/status":
-        return 200, ga_status(user["company"])
-    if user["role"] != "Admin":
-        return 403, {"error": "Only the admin can change the Google Analytics connection."}
+        return 200, ga_status(user["company"], user["email"])
+    with db_lock:
+        member = load_db()["members"].get(user["email"])
+    if not member or not ga_allowed(member, user["email"], ga_load(user["company"])):
+        return 403, {"error": "You cannot change the Google Analytics connection. Ask your admin."}
     if path == "/api/ga/start":
         if not (GOOGLE_ID and GOOGLE_SECRET):
             return 400, {"error": "Google Analytics is not set up on the kae.do computer yet. See the README."}
@@ -605,7 +618,7 @@ def ga_change(path, body, user, host):
             return 400, {"error": "Choose a property from the list."}
         ga["property"] = body["id"]
         ga_save(cid, ga)
-        return 200, ga_status(cid)
+        return 200, ga_status(cid, user["email"])
     if path == "/api/ga/disconnect":
         if ga.get("refresh"):
             try:
@@ -613,7 +626,7 @@ def ga_change(path, body, user, host):
             except GaError:
                 pass  # forgotten here either way
         ga_save(cid, {})
-        return 200, ga_status(cid)
+        return 200, ga_status(cid, user["email"])
     return 404, {"error": "Not found"}
 
 
