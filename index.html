@@ -469,6 +469,9 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .ds-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
 .ds-ticket{width:100%;flex:none}.ds-ticket summary{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer}.ds-ticket pre{white-space:pre-wrap;margin-top:12px}
 .ds-ticket summary{list-style:none}.ds-ticket summary::-webkit-details-marker{display:none}.ds-ticket summary b{flex:1}.ds-ticket summary::after{content:'';width:7px;height:7px;border:solid var(--soft,#6b7280);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 3px}.ds-ticket[open] summary::after{transform:rotate(225deg);margin-bottom:-3px}
+/* one border around the design and what to hand over */
+.ds-module{border:1px solid var(--line);border-radius:12px;overflow:hidden}.ds-module:has(.ds-iter:hover),.ds-module:has(.ds-iter:focus-visible){border-color:var(--blue)}
+.ds-module>.ds-iter{border:0;border-radius:0}.ds-module>.ds-ticket{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;margin:0;max-width:none}
 @media(max-width:600px){.ds-iter{flex-direction:column}.ds-iter .ds-thumb{width:100%}.ds-facts{grid-template-columns:1fr}}
 .opt.best:not(.on){border:1px solid var(--line);background:var(--side,#fff);box-shadow:none}
 .ds-tabs{display:flex;gap:8px;flex-wrap:wrap}
@@ -1555,8 +1558,7 @@ function workspacePage(id){
   return head('Workspace','',`<span class="row wrap">${canMake()?'<button class="btn" data-act="wsNew" data-arg="page">Create workspace</button>':''}</span>`)
     +(list.length?list.map(g=>{const mine=designsIn(g.id);
       return `<section class="card col" aria-label="${esc(g.name)}"><div class="row between wrap"><div><h2>${esc(g.name)}</h2><p class="small soft">${esc(g.bio||'')}</p></div><span class="row">${faces(g.members)}<span class="small soft">${peopleCount(g.members.length)}</span>${delBtn(g)}</span></div>
-        <span class="small soft">Iterations</span>${mine.map(([pid,r])=>iteration(pid,r)).join('')||'<p class="small mid">No designs saved here yet.</p>'}</section>
-        ${mine.map(([pid,r])=>promptCards(pid,r,mine.length>1?r.title:'')).join('')}`}).join('')
+        <span class="small soft">Iterations</span>${mine.map(([pid,r])=>{const extra=promptCards(pid,r);return extra?`<div class="ds-module">${iteration(pid,r)}${extra}</div>`:iteration(pid,r)}).join('')||'<p class="small mid">No designs saved here yet.</p>'}</section>`}).join('')
     :`<div class="card col" style="align-items:center;padding:40px"><p class="mid">${canMake()?'You have no workspace yet. Create one and choose who reviews.':'No one has added you to a workspace yet.'}</p></div>`);
 }
 // who can approve something here: everyone in the team who did not make every variant
