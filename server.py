@@ -304,7 +304,7 @@ def change(db, user, body):
     elif op == "ungroup" and any(g["id"] == body.get("id") and (admin or g.get("by") == user["email"]) for g in ws.get("groups", [])):
         ws["groups"] = [g for g in ws["groups"] if g["id"] != body["id"]]  # its saved designs go with it
         ws["reviews"] = {k: r for k, r in ws.get("reviews", {}).items() if r.get("group") != body["id"]}
-    elif op in ("review", "unvariant", "decide", "approve", "comment", "test"):
+    elif op in ("review", "unvariant", "decide", "approve", "comment", "test", "finalise"):
         # designs saved from Studio, and what the team says about them
         # each workspace keeps its own design of a problem, saved as "p1" or, after the first, "p1:g123"
         reviews = ws.setdefault("reviews", {})
@@ -356,17 +356,25 @@ def change(db, user, body):
                             "sev": str(body.get("sev", ""))[:20], "where": str(body.get("where", ""))[:120],
                             "approvals": {k: [i for i in ids if i in same] for k, ids in old["approvals"].items()} if old else {},
                             "decisions": decisions, "comments": old["comments"] if old else []}
+            if old and old.get("final") and all(i in same for i in old["final"]):
+                reviews[pid]["final"] = old["final"]  # changing a finalised variant takes that back
         elif op == "test" and r and can_design(db, user) and isinstance(body.get("test"), dict):
             r["test"] = clean_test(body["test"], None, me)
         elif op == "unvariant" and r and can_design(db, user) and r["title"] == str(body.get("title", ""))[:200] \
                 and any(v["id"] == body.get("variant") and v["by"] == me for v in r["variants"]):
             r["variants"] = [v for v in r["variants"] if v["id"] != body["variant"]]  # only the person who made it
             r["approvals"] = {k: [i for i in ids if i != body["variant"]] for k, ids in r["approvals"].items()}
+            r["final"] = [i for i in r.get("final", []) if i != body["variant"]]
             if not r["variants"]:
                 del reviews[pid]  # nothing left to review
         elif op == "decide" and r and not viewer and (admin or me == r["creator"]) and body.get("key") in ("who", "for", "run", "keep", "stop"):
             r["decisions"][body["key"]] = str(body.get("text", ""))[:200]
-        elif op == "approve" and r and member_of(r.get("group")) and any(v["id"] == body.get("variant") and v["by"] != me for v in r["variants"]):
+        elif op == "finalise" and r and me == r["creator"] and member_of(r.get("group")) and isinstance(body.get("variants"), list):
+            ids = [v["id"] for v in r["variants"] if v["id"] in body["variants"]]
+            if len(ids) > 2:
+                return "Up to 2 variants can be finalised."
+            r["final"] = ids
+        elif op == "approve" and r and not r.get("final") and member_of(r.get("group")) and any(v["id"] == body.get("variant") for v in r["variants"]):
             ids = [i for i in r["approvals"].get(me, []) if i != body["variant"]]
             r["approvals"][me] = ids + ([body["variant"]] if body.get("on") else [])
         elif op == "comment" and r and str(body.get("text", "")).strip():

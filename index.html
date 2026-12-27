@@ -344,6 +344,16 @@ button.ws-trash{display:grid;place-items:center;width:36px;height:36px;padding:0
 button.ws-trash:hover{color:#d92d20;border-color:#d92d20}.ws-trash svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 button.plus1{display:inline-flex;align-items:center;gap:6px;min-width:58px;height:30.6px;justify-content:center;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:#6b7280;font:inherit;font-size:12px;cursor:pointer}
 .thumb-up{width:15px;height:14px;flex:none;stroke:#ad7a31;stroke-width:10;stroke-linejoin:round}button.plus1:hover:not(:disabled){border-color:var(--blue)}button.plus1.on{border-color:var(--blue);background:#eff6ff;color:var(--blue)}button.plus1:disabled{cursor:default}
+button.fin-pick{display:inline-flex;align-items:center;gap:8px;height:30.6px;padding:0 13px 0 9px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.fin-pick i{display:grid;place-items:center;width:15px;height:15px;border:1.5px solid #9ca3af;border-radius:4px;font-style:normal;font-size:11px;line-height:1}
+.fin-pick[aria-checked=true]{border-color:var(--blue)}.fin-pick[aria-checked=true] i{background:var(--blue);border-color:var(--blue);color:#fff}
+.fin-pick[aria-disabled=true]{color:#9ca3af;background:#f9fafb;cursor:not-allowed}
+.fin-wrap{position:relative;margin-left:auto}.fin-tip{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:5;white-space:nowrap;background:#111827;color:#fff;font-size:12px;padding:8px 10px;border-radius:8px}.fin-wrap:hover .fin-tip,.fin-wrap:focus-within .fin-tip{display:block}
+.fin-bar{position:sticky;bottom:12px;z-index:6;display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:0 8px 24px rgba(17,24,39,.14)}
+.fin-bar .link{align-self:center}
+.fin-head{display:flex;gap:16px;align-items:flex-start;text-align:right}.fin-head>button.link{margin-top:8px}.fin-head .btn{display:inline-flex;align-items:center;gap:8px}.fin-head svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8}
+.btn.alt.sm.danger{color:#b42318;border-color:#f2b8b5}
+@media(max-width:1000px){.fin-bar{bottom:88px}}
 @media(max-width:1000px){.ds-studio,.ds-review{grid-template-columns:minmax(0,1fr)}}
 .card.ds-canvas{padding:28px 32px}
 @media(max-width:600px){.card.ds-canvas{padding:20px 18px}}
@@ -432,7 +442,7 @@ button.plus1{display:inline-flex;align-items:center;gap:6px;min-width:58px;heigh
 @keyframes ds-dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.ds-think i{animation:none}}
 .ds-you{align-self:flex-end;background:#eff4ff;color:#1849a9;border-radius:12px;padding:8px 12px;font-size:13px}.ds-ai{align-self:flex-start;background:#f3f4f6;border-radius:12px;padding:8px 12px;font-size:13px}
-.ds-var{display:flex;gap:16px;border:1px solid var(--line);border-radius:12px;padding:12px}.ds-var.lead{border:2px solid var(--blue)}
+.ds-var{display:flex;gap:16px;border:1px solid var(--line);border-radius:12px;padding:12px}.ds-var.picked{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}.ds-var.done{border-color:#16a34a;box-shadow:0 0 0 1px #16a34a}.ds-var.out{opacity:.55}
 .ds-thumb{width:190px;height:300px;overflow:hidden;flex:none;border-radius:10px;pointer-events:none}.ds-thumb>div{zoom:.56}
 .ds-score{display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:10px;align-items:center;font-size:13px}
 @media(max-width:600px){.ds-var{flex-direction:column}.ds-thumb{width:100%}}
@@ -1112,7 +1122,7 @@ const waiting=r=>{const me=meId(), mine=r.approvals[me]||[], num=id=>+String(id)
 const todoList=()=>{
   const me=meId(), order=S.todoOrder||[], place=id=>{const i=order.indexOf(id);return i<0?-1:i};  // new ones go on top
   const reviews=may('approve')?Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&waiting(r)&&!S.tasks.some(t=>t.pid===probOf(pid)))
-    .sort((x,y)=>y[1].at-x[1].at).map(([pid,r])=>[pid,{t:r.title,sub:'Design review · '+(groupOf(r)?.name||'Workspace'),note:who(waiting(r).by).name+' sent '+r.variants.length+(r.variants.length===1?' variant':' variants')+'. '+approvalCount(r).done+' of '+approvalCount(r).of+' people have approved.',verb:'Approve',go:'workspace/'+pid}]):[];
+    .sort((x,y)=>y[1].at-x[1].at).map(([pid,r])=>[pid,{t:r.title,sub:'Design review · '+(groupOf(r)?.name||'Workspace'),note:who(waiting(r).by).name+' sent '+r.variants.length+(r.variants.length===1?' variant':' variants')+'. '+approvalCount(r).done+' of '+approvalCount(r).of+' people have voted.',verb:'Vote',go:'workspace/'+pid}]):[];
   const tasks=can('tasks')?S.tasks.filter(t=>t.status!=='done'&&TEAM[t.who]?.n===me&&P(t.pid)).map(t=>['task'+t.id,{t:P(t.pid).t,sub:'Your task'+(t.due?' · Due '+dayText(t.due):''),note:sentence(P(t.pid).impact||P(t.pid).sum),verb:t.status==='todo'?'Start':'Open',go:'tasks'}]):[];
   return [...reviews,...tasks].sort((x,y)=>place(x[0])-place(y[0]));
 };
@@ -1418,30 +1428,38 @@ async function saveDesign(gid){
     try{const v=await call('/api/workspace',{op:'review',pid:from||p.id,title:p.t,variants,decisions,...extra});delete (S.drafts||{})[p.id+p.t];delete (S.tests||{})[p.id+p.t];modal=null;apply(v,true)}
     catch(e){return toast(e.message)}
   }else{
-    (S.reviews=S.reviews||{})[from||p.id]={title:p.t,creator:old?.creator||meId(),at:Date.now(),...extra,variants,approvals,decisions,comments:old?.comments||[]};
+    (S.reviews=S.reviews||{})[from||p.id]={title:p.t,creator:old?.creator||meId(),at:Date.now(),...extra,variants,approvals,decisions,comments:old?.comments||[],final:(old?.final||[]).every(x=>JSON.stringify(old.variants.find(v=>v.id===x)?.style)===JSON.stringify(variants.find(v=>v.id===x)?.style))?old?.final:undefined};
     delete (S.drafts||{})[p.id+p.t];
   }
   modal=null;render();savedToast(g.name,gid);
 }
-const codeOf=(pid,r)=>{
-  const k=Math.max(0,r.variants.findIndex(v=>tally(r,v.id).length===Math.max(...r.variants.map(x=>tally(r,x.id).length)))), s=r.variants[k].style;
+const codeOf=(pid,r,at)=>{
+  const k=at??Math.max(0,r.variants.findIndex(v=>tally(r,v.id).length===Math.max(...r.variants.map(x=>tally(r,x.id).length)))), s=r.variants[k].style;
   return `Change the ${r.where||'page'} to match Variant ${k+1} of “${r.title}”.\nUse ${dsPick('btn',s.btn)[1].toLowerCase()} buttons (${s.btn}), ${dsPick('card',s.card)[1].toLowerCase()} cards (${s.card}), ${s.corners} corners, ${s.spacing} spacing and ${dsPick('font',s.font)[1]}.${s.rows?'\n'+s.rows.map(x=>'- '+x[0]+': '+x[1]).join('\n'):''}\nKeep checkout logic unchanged. Put it behind an A/B test flag and add a tracking event${r.test?.metric?' for '+r.test.metric:''}.`;
 };
 const ticketOf=(pid,r)=>{
-  const lead=r.variants.map((v,k)=>[v,k,tally(r,v.id).length]).sort((a,b)=>b[2]-a[2])[0], [v,k]=lead, s=v.style;
-  return `${r.title}\nBuild: Variant ${k+1}${r.where?' on '+r.where:''}.\nStyle: ${dsPick('btn',s.btn)[1].toLowerCase()} buttons, ${dsPick('card',s.card)[1].toLowerCase()} cards, ${s.corners} corners, ${s.spacing} spacing, ${dsPick('font',s.font)[1]}.${isGift(r.title)?'\nChanges: gift finder, '+(s.chips?'budget chips, ':'')+'gift wrap and delivery date, gift guide page.':''}\nFor: ${r.decisions.who||'not decided'}\nKPI: ${r.decisions.for||'not decided'}\nKeep it if: ${r.decisions.keep||'not decided'}\nAdd a tracking event so the result can be measured.`;
+  const lead=r.variants.map((v,k)=>[v,k,tally(r,v.id).length]).filter(x=>!finalOf(r).length||finalOf(r).includes(x[0].id)).sort((a,b)=>b[2]-a[2])[0], [v,k]=lead, s=v.style;
+  return `${r.title}\nBuild: ${finalOf(r).length?namesOf(r,finalOf(r)):'Variant '+(k+1)}${r.where?' on '+r.where:''}.\nStyle: ${dsPick('btn',s.btn)[1].toLowerCase()} buttons, ${dsPick('card',s.card)[1].toLowerCase()} cards, ${s.corners} corners, ${s.spacing} spacing, ${dsPick('font',s.font)[1]}.${isGift(r.title)?'\nChanges: gift finder, '+(s.chips?'budget chips, ':'')+'gift wrap and delivery date, gift guide page.':''}\nFor: ${r.decisions.who||'not decided'}\nKPI: ${r.decisions.for||'not decided'}\nKeep it if: ${r.decisions.keep||'not decided'}\nAdd a tracking event so the result can be measured.`;
 };
 function iteration(pid,r){
-  const a=approvers(r), c=approvalCount(r), kind=isGift(r.title)?'gift':'rows', done=c.of&&c.done===c.of;
-  return `<a class="ds-iter" href="#workspace/${esc(pid)}">${thumb(kind,pid,r.variants[0].style)}<div class="col grow" style="gap:8px"><div class="row">${r.sev?pill(esc(r.sev),r.sev==='High'?'#e5484d':''):''}<span class="an-chip ${done?'good':''}">${done?'Approved':'In review'}</span></div>
+  const a=approvers(r), c=approvalCount(r), kind=isGift(r.title)?'gift':'rows', done=finalOf(r).length;
+  return `<a class="ds-iter" href="#workspace/${esc(pid)}">${thumb(kind,pid,r.variants[0].style)}<div class="col grow" style="gap:8px"><div class="row">${r.sev?pill(esc(r.sev),r.sev==='High'?'#e5484d':''):''}<span class="an-chip ${done?'good':''}">${done?'Finalised':'Voting open'}</span></div>
     <div><h3>${esc(r.title)}</h3><p class="small soft">${r.variants.length>1?r.variants.length+' variants':'Variant 1'} · ${changeCount(kind,pid,r.variants[0].style)}</p></div>
     <div class="ds-facts">${[['Who it is for',r.decisions.who],['Location',r.where],['KPI',r.decisions.for],['Run',r.test?.start?dayText(r.test.start)+' to '+dayText(plusDays(r.test.start,7*(+r.test.weeks||4)-1),true):r.decisions.run]].map(x=>`<div><span class="small soft">${x[0]}</span><br><span class="small">${esc(x[1]||'Not decided yet')}</span></div>`).join('')}</div>
-    <div class="row between wrap"><span class="row">${faces(a.others)}<span class="small soft">${c.done} of ${c.of} approved</span></span><span class="small soft">${esc(who(r.creator).name)}${r.at?' · '+new Date(+r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}</span></div></div></a>`;
+    <div class="row between wrap"><span class="row">${faces(a.others)}<span class="small soft">${c.done} of ${c.of} voted</span></span><span class="small soft">${esc(who(r.creator).name)}${r.at?' · '+new Date(+r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}</span></div></div></a>`;
 }
 const THUMB='<svg class="thumb-up" viewBox="145 107 176 166" aria-hidden="true"><path fill="#f2b445" d="M153 171h33v87h-33z"/><path fill="#f7cd63" d="M198 171l31-57c11 0 19 8 19 19v38h49c11 0 18 9 16 19l-12 61c-2 9-8 15-17 15h-86z"/></svg>';
 // +1 on a variant is its approval; people who cannot give one still see the count
 const plusOne=(r,key,v,n,can)=>{const on=(r.approvals[meId()]||[]).includes(v.id),c=tally(r,v.id).length;
   return `<button type="button" class="plus1 ${on?'on':''}" aria-pressed="${on}" aria-label="+1 variant ${n}, ${c} so far" title="${can?(on?'Take back your +1':'+1 to approve'):'You cannot +1 this variant'}" data-act="dsApprove" data-arg="${esc(key)}|${esc(v.id)}" ${can?'':'disabled'}>${THUMB}${c}</button>`};
+// the creator picks up to two variants to build and test. Voting closes until that is undone
+const finalOf=r=>r.variants.filter(v=>(r.final||[]).includes(v.id)).map(v=>v.id);
+const numOf=(r,vid)=>r.variants.findIndex(v=>v.id===vid)+1;
+const namesOf=(r,ids)=>ids.map(x=>'Variant '+numOf(r,x)).join(' and ');
+const isCreator=r=>r.creator===meId()&&!!groupOf(r)?.members.includes(meId());
+const picksOf=(pid,r)=>r.variants.filter(v=>(S.pick?.[pid]||[]).includes(v.id)).map(v=>v.id).slice(0,2);
+const finalCode=(pid,r)=>{const ids=finalOf(r), t=testOf(P(probOf(pid))||{id:probOf(pid),t:r.title},r);
+  return ids.map(x=>codeOf(pid,r,numOf(r,x)-1)).join('\n\n')+`\n\nA/B test split: ${splitText(t,ids.length,ids.map(x=>numOf(r,x)))}.`};
 const designsIn=gid=>Object.entries(S.reviews||{}).filter(x=>x[1].group===gid).sort((a,b)=>b[1].at-a[1].at);
 const canTrash=g=>myRole()==='Admin'||g.by===meId();
 const delBtn=g=>canTrash(g)?`<button type="button" class="ws-trash" data-act="wsDelAsk" data-arg="${esc(g.id)}" aria-label="Trash workspace ${esc(g.name)}" title="Trash workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>`:'';
@@ -1456,7 +1474,7 @@ function workspacePage(id){
     :`<div class="card col" style="align-items:center;padding:40px"><p class="mid">${canMake()?'You have no workspace yet. Create one and choose who reviews.':'No one has added you to a workspace yet.'}</p></div>`);
 }
 // who can approve something here: everyone in the team who did not make every variant
-const approvalCount=r=>{const g=groupOf(r), team=activePeople().map(idOf).filter(x=>(!g||g.members.includes(x))&&r.variants.some(v=>v.by!==x));
+const approvalCount=r=>{const g=groupOf(r), team=activePeople().map(idOf).filter(x=>!g||g.members.includes(x));
   return {of:team.length,done:team.filter(x=>r.approvals[x]?.length).length}};
 
 // ---------- test setup: filled in from the problem, then edited by the team ----------
@@ -1483,17 +1501,17 @@ function sampleSize(t){
   const za={90:1.645,95:1.96,99:2.576}[t.confidence]||1.96, zb=t.power==='90'?1.282:0.842, m=(p1+p2)/2;
   return Math.ceil(((za*Math.sqrt(2*m*(1-m))+zb*Math.sqrt(p1*(1-p1)+p2*(1-p2)))/d)**2/100)*100;
 }
-const splitText=(t,arms)=>{const c=num(t.control)>0&&num(t.control)<100?Math.round(num(t.control)):Math.ceil(100/(arms+1)), each=Math.floor((100-c)/arms);
-  return ['Control '+c+'%',...Array.from({length:arms},(_,i)=>'Variant '+(i+1)+' '+each+'%')].join(' / ')};
+const splitText=(t,arms,nums)=>{const c=num(t.control)>0&&num(t.control)<100?Math.round(num(t.control)):Math.ceil(100/(arms+1)), each=Math.floor((100-c)/arms);
+  return ['Control '+c+'%',...Array.from({length:arms},(_,i)=>'Variant '+(nums?nums[i]:i+1)+' '+each+'%')].join(' / ')};
 const datesText=t=>t.start?`${dayText(t.start)} to ${dayText(plusDays(t.start,7*(+t.weeks||4)-1),true)} (${+t.weeks||4} weeks)`:'Not decided yet';
 function testCard(p,r,pid){
-  const t=testOf(p,r), arms=r?r.variants.length:variantsOf(p).length, n=sampleSize(t), by=(S.tests||{})[p.id+p.t]?.by||r?.test?.by;
+  const t=testOf(p,r), fin=r?finalOf(r):[], arms=fin.length||(r?r.variants.length:variantsOf(p).length), n=sampleSize(t), by=(S.tests||{})[p.id+p.t]?.by||r?.test?.by;
   const lift=num(t.mde)&&num(t.baseline)?` (${t.down?'−':'+'}${Math.round(num(t.mde)/num(t.baseline)*100)}% relative)`:'';
   const row=(k,v)=>`<div><span class="k">${k}</span><span class="t">${esc(v||'Not decided yet')}</span></div>`;
   return `<div class="card ts"><div class="row between"><h2>Test setup</h2><span class="ts-src">${by?'✎ Saved by '+esc(who(by).name.split(' ')[0]):'✦ Filled in by kae.do'}</span></div>
     ${row('Hypothesis',t.hypothesis)}${row('Primary metric',t.metric&&t.metric+(t.baseline?'. Baseline '+t.baseline+'.':''))}${row('Minimum detectable effect',t.mde&&(t.down?'−':'+')+t.mde+(/%/.test(t.baseline)?' pts':'')+lift)}
-    ${row('Variants and traffic split',splitText(t,arms))}${row('Sample size',n?n.toLocaleString('en-US')+' visitors per variant':'')}${row('Test dates',datesText(t))}${r&&t.rationale?row('Rationale',t.rationale):''}
-    <div><button type="button" class="link" data-act="tsOpen" data-arg="${esc(pid)}">${r&&!can('studio')?'View full test setup':'View and edit test setup'} →</button></div></div>`;
+    ${row('Variants and traffic split',splitText(t,arms,fin.length?fin.map(x=>numOf(r,x)):null))}${row('Sample size',n?n.toLocaleString('en-US')+' visitors per variant':'')}${row('Test dates',datesText(t))}${r&&t.rationale?row('Rationale',t.rationale):''}
+    <div><button type="button" class="link" data-act="tsOpen" data-arg="${esc(pid)}">${r&&(fin.length||!can('studio'))?'View full test setup':'View and edit test setup'} →</button></div></div>`;
 }
 const TS_SRC={ai:['✦','Suggested by kae.do'],data:['▤','From your data'],ga:['▥','Google Analytics'],goals:['◎','From Goals'],doc:['▤','Company doc'],set:['⚇','Settings'],calc:['fx','Calculated by kae.do'],you:['✎','Edited by you']};
 // only the demo has Google Analytics, Goals and a company document to point to
@@ -1631,7 +1649,7 @@ V.studio=id=>{
       <div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-4).map((m,k,all)=>`<p class="ds-you">${esc(m[0])}</p>${busy&&k===all.length-1?thinking:m[1]?`<p class="ds-ai">${esc(m[1])}</p>`:''}`).join('')}</div>
       ${(busy?[]:ideas).map((o,k)=>`<div class="ds-idea"><b class="small">${esc(o.name)}</b><p class="small mid">${esc(o.what)}</p><button type="button" class="btn alt sm" data-act="dsIdea" data-arg="${k}" aria-label="Use ${esc(o.name)}">Use this</button></div>`).join('')}
       <form data-form="dsChat" class="row"><input name="msg" id="ds-msg" aria-label="Message the AI" placeholder="Message the AI" maxlength="400" ${busy?'disabled':''} style="flex:1;min-width:0"><button class="btn sm" aria-label="Send" ${busy?'disabled':''}>→</button></form></div>`
-    :saved?`<div class="card col"><h2>Your review</h2><p class="small mid">Variant ${i+1} by ${esc(byline(v.by))}</p>${v.by===me?'<p class="small soft">You made this variant, so others approve it.</p>':!member?'<p class="small soft">Only people in this workspace can approve.</p>':!may('approve')?'<p class="small soft">Your role cannot approve changes.</p>':''}${isSaved?`<div class="row">${plusOne(saved,keyOf(p)||id,v,i+1,v.by!==me&&member&&may('approve'))}</div>`:''}</div>${commentsCard(id,saved)}`
+    :saved?`<div class="card col"><h2>Your review</h2><p class="small mid">Variant ${i+1} by ${esc(byline(v.by))}</p>${!member?'<p class="small soft">Only people in this workspace can +1.</p>':!may('approve')?'<p class="small soft">Your role cannot +1 changes.</p>':''}${isSaved?`<div class="row">${plusOne(saved,keyOf(p)||id,v,i+1,member&&may('approve')&&!finalOf(saved).length)}</div>`:''}</div>${commentsCard(id,saved)}`
     :'<div class="card col"><h2>Your review</h2><p class="small mid">You can comment and approve once someone saves a design to a workspace you are in.</p></div>'}
   </div></div>
   `;
@@ -1645,24 +1663,25 @@ V.workspace=id=>{
   const r=(S.reviews||{})[id];
   if(!r) return workspacePage(id);
   const member=groupOf(r)?.members.includes(meId());
-  const me=meId(), mine=r.approvals[me]||[], prob=probOf(id), p=P(prob), live=p&&p.t===r.title, kind=isGift(r.title)?'gift':'rows';
-  const counts=r.variants.map(v=>tally(r,v.id).length), most=Math.max(...counts), a=approvalCount(r), top=most?counts.indexOf(most):0;
-  const score=!shared()&&kind==='gift'?[[8.6,8.2,'$1.03 to $1.06'],[7.4,6.9,'$1.03 to $1.04']]:[];
+  const me=meId(), fin=finalOf(r), picks=fin.length?[]:picksOf(id,r), boss=isCreator(r), prob=probOf(id), p=P(prob), live=p&&p.t===r.title, kind=isGift(r.title)?'gift':'rows';
+  const counts=r.variants.map(v=>tally(r,v.id).length), most=Math.max(...counts), a=approvalCount(r);
+  const score=!shared()&&kind==='gift'?[[8.6,8.2,'$1.03 to $1.06'],[7.4,6.9,'$1.03 to $1.04'],[8.1,7.7,'$1.03 to $1.05']]:[];
   const bar=(label,val,color)=>`<div class="ds-score"><span>${label}</span><span class="mood"><i style="width:${val*10}%;background:${color}"></i></span><b>${val}</b></div>`;
   const task=live&&S.tasks.find(t=>t.pid===prob);
   const send=!live||!most?'':task?`<div class="card col">${pill('Sent to '+TEAM[task.who].n,'#10a85c')}${btn('View tasks','nav','tasks','alt')}</div>`:myRole()!=='Admin'?'':`<form class="card col" data-form="assign" data-id="${prob}"><h2>Send the approved design to build</h2><label class="f">Assignee<select name="who">${Object.entries(TEAM).filter(x=>!x[1].invited).map(([k,w])=>`<option value="${k}">${w.n} · ${w.r}</option>`).join('')}</select></label><label class="f">Due date<input type="date" name="due" required value="${new Date(Date.now()+14*864e5).toISOString().slice(0,10)}"></label><button class="btn">Create task</button></form>`;
   const person=(k,right)=>{const w=who(k);return `<div class="row between"><span class="row">${ava(w.name)}<span><b class="small">${esc(w.name)}</b><br><span class="small soft">${esc(w.role)}</span></span></span>${right}</div>`};
-  const voted=k=>{const ids=r.approvals[k]||[], ns=r.variants.map((v,i)=>ids.includes(v.id)?'V'+(i+1):'').filter(Boolean);return ns.length?`<span class="an-chip good">Approved ${ns.join(', ')}</span>`:k===r.creator?'<span class="small soft">Creator</span>':'<span class="an-chip">Waiting</span>'};
+  const voted=k=>k===r.creator?'<span class="small soft">Creator</span>':r.approvals[k]?.length?'<span class="an-chip good">Voted</span>':'<span class="an-chip">Waiting</span>';
   const team=[r.creator,...(groupOf(r)?.members||[]).filter(k=>k!==r.creator&&activePeople().some(x=>idOf(x)===k))];
-  const ready=most*2>a.of, prompt=(title,act,arg,text)=>`<details class="card ds-ticket"><summary><b>${title}</b><button type="button" class="btn alt sm" data-act="${act}" data-arg="${esc(arg)}">Copy</button></summary><pre class="box">${esc(text)}</pre></details>`;
-  return `<header><div class="grow"><p class="small soft"><a href="#workspace">Workspace</a> › <a href="#workspace/${esc(r.group||'')}">${esc(groupOf(r)?.name||'Review')}</a></p><h1>${esc(r.title)}</h1><p class="row wrap small">${r.sev?pill(esc(r.sev),r.sev==='High'?'#e5484d':''):''}<span class="an-chip wait-chip">In review · ${a.done} of ${a.of} approved</span><span class="mid">${r.variants.length} ${r.variants.length===1?'variant':'variants'}</span></p></div></header>
-  <div class="ds-review"><div class="card col"><div class="row between"><h2>Variants</h2>${live&&can('studio')&&canDesign()?`<button type="button" class="btn alt" data-act="wsAdd" data-arg="${id}">Add variant</button>`:''}</div>${r.variants.map((v,k)=>{const names=tally(r,v.id), lead=most&&names.length===most, ok=mine.includes(v.id);
-      return `<div class="ds-var ${lead?'lead':''}"><button type="button" class="ds-thumb" aria-label="Open variant ${k+1}" data-act="${live&&can('studio')?'dsOpen':'wsPeek'}" data-arg="${id}|${k}"><div>${dsBoard(kind,prob,v.style,{after:true,phone:true,thumb:true})}</div></button>
-      <div class="col grow" style="gap:8px"><div class="vname"><h3>Variant ${k+1}</h3>${lead?'<span class="an-chip good">Best score</span>':''}</div>
+  return `<header><div class="grow"><p class="small soft"><a href="#workspace">Workspace</a> › <a href="#workspace/${esc(r.group||'')}">${esc(groupOf(r)?.name||'Review')}</a></p><h1>${esc(r.title)}</h1><p class="row wrap small">${r.sev?pill(esc(r.sev),r.sev==='High'?'#e5484d':''):''}<span class="an-chip ${fin.length?'good':'wait-chip'}">${fin.length?'Finalised · '+fin.length+(fin.length===1?' variant':' variants'):'Voting open'}</span><span class="mid">${r.variants.length} ${r.variants.length===1?'variant':'variants'}${fin.length?' · '+fin.length+' finalised':picks.length?' · '+picks.length+' selected':''}</span></p></div>
+    ${fin.length?`<div class="fin-head">${boss?`<button type="button" class="link" data-act="finUndo" data-arg="${esc(id)}">Undo finalise</button>`:''}${boss||may('tickets')?`<div><button type="button" class="btn" data-act="finCopy" data-arg="${esc(id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>Copy code for finalised variants</button><p class="small soft">${fin.map(x=>'Variant '+numOf(r,x)).join(', ')} and the test split</p></div>`:''}</div>`:''}</header>
+  <div class="ds-review"><div class="col"><div class="card col"><div class="row between wrap"><div class="row wrap"><h2>Variants</h2>${boss&&!fin.length?'<span class="small soft">Pick up to 2 to finalise</span>':''}</div>${live&&can('studio')&&canDesign()?`<button type="button" class="btn alt" data-act="wsAdd" data-arg="${id}">Add variant</button>`:''}</div>${r.variants.map((v,k)=>{const names=tally(r,v.id), lead=most&&names.length===most, done=fin.includes(v.id), on=picks.includes(v.id), full=!on&&picks.length>=2;
+      return `<div class="ds-var ${done?'done':fin.length?'out':on?'picked':''}"><button type="button" class="ds-thumb" aria-label="Open variant ${k+1}" data-act="${live&&can('studio')?'dsOpen':'wsPeek'}" data-arg="${id}|${k}"><div>${dsBoard(kind,prob,v.style,{after:true,phone:true,thumb:true})}</div></button>
+      <div class="col grow" style="gap:8px"><div class="vname"><h3>Variant ${k+1}</h3>${lead?'<span class="an-chip good">Best score</span>':''}${fin.length?`<span class="an-chip ${done?'good':''}">${done?'Finalised':'Not finalised'}</span>`:boss?`<span class="fin-wrap"><button type="button" class="fin-pick" role="checkbox" aria-checked="${on}" aria-disabled="${full}" aria-label="Finalise variant ${k+1}" data-act="finPick" data-arg="${esc(id)}|${esc(v.id)}"><i aria-hidden="true">${on?'✓':''}</i>Finalise</button>${full?'<span class="fin-tip" role="tooltip">Up to 2 can be finalised. Untick one first.</span>':''}</span>`:''}</div>
       <p class="row small mid">${ava(who(v.by).name)}${esc(who(v.by).name)}</p>${score[k]?bar('UX rating',score[k][0],'#155dfc')+bar('Business impact',score[k][1],'#047857')+`<p class="small soft">Online revenue per visit, ${score[k][2]}. Sample scores.</p>`:''}
-      <p class="small soft">${names.length?'Approved by '+names.map(x=>esc(who(x).name)).join(', ')+' ('+names.length+' of '+a.of+')':'Approved by no one yet'}</p>
-      <div class="row wrap">${plusOne(r,id,v,k+1,v.by!==me&&member&&may('approve'))}${v.by!==me&&!member?'<span class="small soft">Only people in this workspace can approve.</span>':''}${v.by===me&&canDesign()?`<button type="button" class="btn alt sm" data-act="wsDropAsk" data-arg="${esc(id)}|${esc(v.id)}">Delete</button><span class="small soft">Others approve yours.</span>`:''}</div></div></div>`}).join('')}</div>
-  <div class="col">${ready&&may('tickets')?prompt('Ticket prompt','wsCopy',id,ticketOf(id,r))+prompt('Code prompt for Variant '+(top+1),'wsCode',id,codeOf(id,r)):''}
+      <p class="small soft" title="${esc(names.map(x=>who(x).name).join(', '))}">${names.length?names.length+' of '+a.of+' gave a +1':'No +1 yet'}</p>
+      ${fin.length?'':`<div class="row wrap">${plusOne(r,id,v,k+1,member&&may('approve'))}${!member?'<span class="small soft">Only people in this workspace can +1.</span>':''}${v.by===me&&canDesign()?`<button type="button" class="btn alt sm danger" data-act="wsDropAsk" data-arg="${esc(id)}|${esc(v.id)}">Delete</button>`:''}</div>`}</div></div>`}).join('')}</div>
+    ${boss&&picks.length?`<div class="fin-bar" role="status"><div class="grow"><b class="small">${picks.length} ${picks.length===1?'variant':'variants'} selected</b><p class="small soft">${namesOf(r,picks)}</p></div><button type="button" class="link" data-act="finClear" data-arg="${esc(id)}">Clear</button><button type="button" class="btn" data-act="finDo" data-arg="${esc(id)}">Finalise ${picks.length} ${picks.length===1?'variant':'variants'}</button></div>`:''}</div>
+  <div class="col">
     <div class="card col"><h2>Reviewers</h2><p class="small soft">Each person can give a +1 to any variant they like. The variant with the most +1s gets the Best score tag. The creator picks which variants to finalise.</p>${team.map(k=>person(k,voted(k))).join('')}</div>
     ${p&&live?testCard(p,r,id):''}
     ${commentsCard(id,r)}
@@ -3038,7 +3057,14 @@ const ACT={
     const n=Object.values(S.reviews||{}).filter(r=>r.group===id).length;S.wsm={...S.wsm,del:id};
     pop(modalBox('Trash workspace?',`<p><b>${esc(g.name)}</b> will be removed for its ${peopleCount(g.members.length)}.</p><p class="mid">${n?`${n===1?'The design saved in it is':'The '+n+' designs saved in it are'} deleted too, with all approvals and comments. `:''}This cannot be undone.</p>`,'<button class="btn">Trash workspace</button>','wsDelete'))},
   wsCopy:pid=>{if(!may('tickets'))return;const t=ticketOf(pid,S.reviews[pid]);navigator.clipboard?.writeText(t).then(()=>toast('Ticket prompt copied'),()=>toast('Copy is blocked in this browser'))},
-  dsApprove:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid],me=meId(),had=(r.approvals[me]||[]).includes(vid);if(r.variants.find(x=>x.id===vid)?.by===me||!may('approve'))return;
+  finPick:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid];if(!r||!isCreator(r))return;const now=picksOf(pid,r);
+    if(!now.includes(vid)&&now.length>=2)return toast('Up to 2 can be finalised. Untick one first.');
+    (S.pick=S.pick||{})[pid]=now.includes(vid)?now.filter(x=>x!==vid):[...now,vid];render()},
+  finClear:pid=>{delete S.pick?.[pid];render()},
+  finDo:pid=>{const r=S.reviews[pid],ids=r&&picksOf(pid,r);if(!ids?.length||!isCreator(r))return;r.final=ids;delete S.pick[pid];render();toast(namesOf(r,ids)+' finalised');if(shared())send({op:'finalise',pid,variants:ids})},
+  finUndo:pid=>{const r=S.reviews[pid];if(!r||!isCreator(r))return;(S.pick=S.pick||{})[pid]=finalOf(r);delete r.final;render();if(shared())send({op:'finalise',pid,variants:[]})},
+  finCopy:pid=>{const r=S.reviews[pid];if(!r||!(isCreator(r)||may('tickets'))||!finalOf(r).length)return;navigator.clipboard?.writeText(finalCode(pid,r)).then(()=>toast('Code copied'),()=>toast('Copy is blocked in this browser'))},
+  dsApprove:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid],me=meId(),had=(r.approvals[me]||[]).includes(vid);if(finalOf(r).length||!may('approve'))return;
     r.approvals[me]=had?r.approvals[me].filter(x=>x!==vid):[...(r.approvals[me]||[]),vid];render();if(shared())send({op:'approve',pid,variant:vid,on:!had})},
   tab:a=>{S.tab=a;render();window.scrollTo(0,0)},
   clip:a=>{if(!S.recs.some(r=>r.name===RECS[a].name))return toast('That sample recording was removed');S.tab='Overview';history.pushState(null,'','#/problem/'+RECS[a].problem);render();const d=document.getElementById('clip');if(d){d.open=true;d.scrollIntoView({block:'center'})}},
