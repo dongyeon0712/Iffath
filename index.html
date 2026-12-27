@@ -1027,7 +1027,9 @@ const whereOf=p=>{
 };
 // where the problem is, what it impacts and the number to move. The whole card opens it; ✕ hides it from Home
 const topCard=p=>{
-  const kpi=shortName(p.kpi), chip=kpi?`<span class="prob-kpi">${esc(kpi+(p.now?' '+figure(p.now)+(p.goal?' → goal '+figure(p.goal):''):''))}</span>`:'', where=whereOf(p);
+  // how often customers raised it, or else how many recordings show it; nothing when neither is known
+  const said=+p.mentions||0, seen=+p.struggles||0, note=said?'Mentioned '+times(said):seen?'Found in '+seen+(seen===1?' recording':' recordings'):'';
+  const chip=note?`<span class="prob-kpi">${note}</span>`:'', where=whereOf(p);
   return `<article class="prob"><div class="prob-head"><span class="grow">${chip}</span>
     ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':''}">${esc(p.sev)}</span>`:''}<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">✕</button></div>
     <button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>
