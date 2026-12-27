@@ -301,7 +301,7 @@ def change(db, user, body):
             return "That workspace cannot be created."
         groups.append({"id": body["id"], "name": name, "bio": str(body.get("bio", "")).strip()[:300],
                        "members": list(dict.fromkeys(members + [user["email"]])), "by": user["email"]})
-    elif op == "ungroup" and admin and any(g["id"] == body.get("id") for g in ws.get("groups", [])):
+    elif op == "ungroup" and any(g["id"] == body.get("id") and (admin or g.get("by") == user["email"]) for g in ws.get("groups", [])):
         ws["groups"] = [g for g in ws["groups"] if g["id"] != body["id"]]  # its saved designs go with it
         ws["reviews"] = {k: r for k, r in ws.get("reviews", {}).items() if r.get("group") != body["id"]}
     elif op in ("review", "unvariant", "decide", "approve", "comment", "test"):

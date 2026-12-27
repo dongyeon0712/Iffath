@@ -340,7 +340,11 @@ form.modal{max-height:90vh;overflow:auto}
 @media(forced-colors:active){.m-pos,.m-neu,.m-neg{forced-color-adjust:none}}
 .ds-studio{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
 .ds-review{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+button.ws-trash{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:999px;background:#fff;color:#6b7280;cursor:pointer}
+button.ws-trash:hover{color:#d92d20;border-color:#d92d20}.ws-trash svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:1000px){.ds-studio,.ds-review{grid-template-columns:minmax(0,1fr)}}
+.card.ds-canvas{padding:28px 32px}
+@media(max-width:600px){.card.ds-canvas{padding:20px 18px}}
 .ds-scroll{overflow:auto;max-height:1100px}.ds-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .ds-two.phone{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));max-width:700px;margin:0 auto}
 .ds{color:#1d2b22;font-size:13px;line-height:1.35}.ds.phone{max-width:340px;margin:0 auto}
@@ -510,8 +514,6 @@ button.btn[data-act="bell"][data-act]{width:40px;height:40px;min-height:40px;bor
 .rv-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:10px 32px 14px}
 .rv-row{display:flex;gap:16px;align-items:flex-start;padding:7px 0;font-size:13px;line-height:18px}.rv-row+.rv-row{border-top:1px solid var(--line)}
 .rv-k{flex:none;width:190px;color:#6a7282}.rv-v{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}.rv-row .ts-chip{flex:none;justify-content:center;min-width:22px;padding:2px 5px}
-.rv-confirm{flex:none;display:flex;flex-direction:column;gap:8px;border:0;margin:0;padding:12px 16px;border-radius:12px;background:#f9fafb;font-size:13px}.rv-confirm b{font-size:14px}
-.rv-confirm label{display:flex;gap:10px;align-items:flex-start;line-height:18px;cursor:pointer}.rv-confirm input{flex:none;width:16px;height:16px;margin:1px 0 0;accent-color:var(--blue)}
 .rv footer{flex:none;padding:12px 32px;border-top:1px solid var(--line)}.rv .btn.rv-edit{border-color:var(--line);color:#101828}
 @media(max-width:620px){.rv header,.rv-body,.rv footer{flex:none;padding-left:18px;padding-right:18px}.rv-row{flex-wrap:wrap;gap:4px 10px}.rv-k{width:100%}}
 .rv header .row{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:16px}
@@ -1380,8 +1382,7 @@ function savedToast(name,pid){
   const t=document.getElementById('toasts');t.innerHTML=`<div class="toast">Saved to ${esc(name)} <a href="#workspace/${esc(pid)}" style="color:#93c5fd;margin-left:12px">Open workspace</a></div>`;
   t.firstChild.style.pointerEvents='auto';clearTimeout(toast.h);toast.h=setTimeout(()=>t.innerHTML='',6000);
 }
-// Save to workspace starts here: the test setup is read over and confirmed, then the workspace is picked
-const RV_CHECKS=n=>[`The changes in ${n} match the hypothesis`,'The primary metric and the guardrails are the right ones','The dates and the sample size are realistic'];
+// Save to workspace starts here: the test setup is read over, then the workspace is picked
 function reviewBox(){
   const p=P(S.studio), old=reviewOf(p), t=testOf(p,old), list=variantsOf(p), arms=list.length, d=defaultTest(p,arms), name='Variant '+(Math.min(dsState().v,arms-1)+1);
   const n=sampleSize(t), ctl=num(t.control)>0&&num(t.control)<100?Math.round(num(t.control)):Math.ceil(100/(arms+1)), each=Math.floor((100-ctl)/arms);
@@ -1389,7 +1390,6 @@ function reviewBox(){
   const rel=num(t.mde)&&num(t.baseline)?` (${t.down?'−':'+'}${Math.round(num(t.mde)/num(t.baseline)*100)}% relative)`:'';
   const owner=old?.creator||meId(), g=groups().find(x=>x.id===old?.group)||groups()[0], others=(g?.members||[]).filter(k=>k!==owner).map(k=>who(k).name);
   const row=(k,v,chip)=>`<div class="rv-row"><span class="rv-k">${k}</span><span class="rv-v">${esc(v||'Not decided yet')}</span>${chip}</div>`;
-  const ticks=S.rv||[];
   return `<div class="overlay"><div class="card modal rv" role="dialog" aria-modal="true" aria-labelledby="rv-title">
     <header><div class="row between"><h2 id="rv-title">Review the test setup before you save</h2><button type="button" class="ts-close" data-act="close" aria-label="Close">✕</button></div><p>Check that the design in ${name} matches this test setup. You can still edit it.</p></header>
     <div class="rv-body"><div>
@@ -1402,12 +1402,9 @@ function reviewBox(){
       ${row('Sample size per variant',n?n.toLocaleString('en-US')+' visitors ('+(Math.ceil(n*100/Math.min(ctl,each)/100)*100).toLocaleString('en-US')+' in total)':'',tsChip('calc',true))}
       ${row('Test dates',datesText(t),tsChip('calc',true))}
       ${row('Success criteria',t.criteria,src('criteria','ai'))}
-      ${row('Owner and reviewers',who(owner).name+'. Reviewers: '+(others.join(', ')||'none yet'),tsChip('set',true))}</div>
-      <fieldset class="rv-confirm"><legend class="sr">Before you save, confirm</legend><b aria-hidden="true">Before you save, confirm</b>${RV_CHECKS(name).map((c,i)=>`<label><input type="checkbox" data-change="rvTick" value="${i}" ${ticks.includes(i)?'checked':''}><span>${c}</span></label>`).join('')}</fieldset></div>
-    <footer class="row between wrap">${canDesign()&&can('studio')?'<button type="button" class="btn alt rv-edit" data-act="rvEdit">✎ Edit test setup</button>':'<span></span>'}<button type="button" class="btn" id="rv-ok" data-act="rvOk" ${ticks.length===3?'':'disabled'}>Looks right, continue</button></footer></div></div>`;
+      ${row('Owner and reviewers',who(owner).name+'. Reviewers: '+(others.join(', ')||'none yet'),tsChip('set',true))}</div></div>
+    <footer class="row between wrap">${canDesign()&&can('studio')?'<button type="button" class="btn alt rv-edit" data-act="rvEdit">✎ Edit test setup</button>':'<span></span>'}<button type="button" class="btn" id="rv-ok" data-act="rvOk">Looks right, continue</button></footer></div></div>`;
 }
-root.addEventListener('change',e=>{if(e.target.dataset.change!=='rvTick')return;
-  const all=[...root.querySelectorAll('[data-change=rvTick]')];S.rv=all.filter(c=>c.checked).map(c=>+c.value);root.querySelector('#rv-ok').disabled=S.rv.length<all.length});
 async function saveDesign(gid){
   const p=P(S.studio), g=(S.groups||[]).find(x=>x.id===gid); if(!p||!g||!canDesign()) return;
   const from=keyOf(p), old=reviewOf(p), variants=JSON.parse(JSON.stringify(variantsOf(p))), approvals={};
@@ -1440,14 +1437,14 @@ function iteration(pid,r){
     <div class="row between wrap"><span class="row">${faces(a.others)}<span class="small soft">${c.done} of ${c.of} approved</span></span><span class="small soft">${esc(who(r.creator).name)}${r.at?' · '+new Date(+r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}</span></div></div></a>`;
 }
 const designsIn=gid=>Object.entries(S.reviews||{}).filter(x=>x[1].group===gid).sort((a,b)=>b[1].at-a[1].at);
-const delBtn=g=>myRole()==='Admin'?`<button type="button" class="btn alt sm" data-act="wsDelAsk" data-arg="${esc(g.id)}" aria-label="Remove workspace ${esc(g.name)}">Remove</button>`:'';
+const canTrash=g=>myRole()==='Admin'||g.by===meId();
+const delBtn=g=>canTrash(g)?`<button type="button" class="ws-trash" data-act="wsDelAsk" data-arg="${esc(g.id)}" aria-label="Trash workspace ${esc(g.name)}" title="Trash workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>`:'';
 // Workspace: each team with the designs saved to it
 function workspacePage(id){
   const all=groups(), one=all.find(g=>g.id===id), list=one?[one]:all;
-  const manage=myRole()==='Admin'&&all.length?'<button type="button" class="btn alt" data-act="wsManage">Remove workspace</button>':'';
-  return head('Workspace','',`<span class="row wrap">${manage}${canMake()?'<button class="btn" data-act="wsNew" data-arg="page">Create workspace</button>':''}</span>`)
+  return head('Workspace','',`<span class="row wrap">${canMake()?'<button class="btn" data-act="wsNew" data-arg="page">Create workspace</button>':''}</span>`)
     +(list.length?list.map(g=>{const mine=designsIn(g.id);
-      return `<section class="card col" aria-label="${esc(g.name)}"><div class="row between wrap"><div><h2>${esc(g.name)}</h2><p class="small soft">${esc(g.bio||'')}</p></div><span class="row">${faces(g.members)}<span class="small soft">${peopleCount(g.members.length)}</span></span></div>
+      return `<section class="card col" aria-label="${esc(g.name)}"><div class="row between wrap"><div><h2>${esc(g.name)}</h2><p class="small soft">${esc(g.bio||'')}</p></div><span class="row">${faces(g.members)}<span class="small soft">${peopleCount(g.members.length)}</span>${delBtn(g)}</span></div>
         <span class="small soft">Iterations</span>${mine.map(([pid,r])=>iteration(pid,r)).join('')||'<p class="small mid">No designs saved here yet.</p>'}</section>
         ${may('tickets')?mine.map(([pid,r])=>`<details class="card ds-ticket"><summary><b>Ticket prompt${mine.length>1?' · '+esc(r.title):''}</b><button type="button" class="btn alt sm" data-act="wsCopy" data-arg="${esc(pid)}">Copy</button></summary><pre class="box">${esc(ticketOf(pid,r))}</pre></details>`).join(''):''}`}).join('')
     :`<div class="card col" style="align-items:center;padding:40px"><p class="mid">${canMake()?'You have no workspace yet. Create one and choose who reviews.':'No one has added you to a workspace yet.'}</p></div>`);
@@ -3009,7 +3006,7 @@ const ACT={
   drPick:k=>{S.dr={cmp:true,...S.dr,k};S.drOpen=k==='custom';render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   dsOpen:a=>{const [pid,k]=a.split('|');dsState().v=+k;dsState().after=true;(S.dsFrom=S.dsFrom||{})[probOf(pid)]=pid;go('studio/'+probOf(pid));window.scrollTo(0,0)},
   wsAdd:pid=>{const id=probOf(pid);(S.dsFrom=S.dsFrom||{})[id]=pid;S.studio=id;dsState().after=true;dsEdit(null,true);go('studio/'+id);window.scrollTo(0,0)},
-  dsSave:()=>{if(!P(S.studio)||!canDesign()||!may('send'))return;S.rv=[];S.tsBack=false;rePop(reviewBox)},
+  dsSave:()=>{if(!P(S.studio)||!canDesign()||!may('send'))return;S.tsBack=false;rePop(reviewBox)},
   rvEdit:()=>{S.tsBack=true;ACT.tsOpen(keyOf(P(S.studio))||S.studio)},
   rvOk:()=>{S.wsm={sel:reviewOf(P(S.studio))?.group};rePop(saveBox)},
   wsNew:back=>{const mine=activePeople().find(p=>idOf(p)===meId());S.wsm={...S.wsm,back,teams:mine?[mine.team]:[],gone:[],title:'',bio:''};rePop(createBox)},
@@ -3031,11 +3028,9 @@ const ACT={
   wsCode:pid=>{if(!may('tickets'))return;navigator.clipboard?.writeText(codeOf(pid,S.reviews[pid])).then(()=>toast('Code prompt copied'),()=>toast('Copy is blocked in this browser'))},
   wsDropAsk:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid],k=r.variants.findIndex(v=>v.id===vid&&v.by===meId());if(k<0)return;S.wsm={...S.wsm,drop:a};
     pop(modalBox('Delete variant '+(k+1)+'?',`<p>It will be removed for everyone, with its approvals.</p><p class="mid">${r.variants.length===1?'It is the only variant, so this design also leaves the workspace, with its comments. ':''}This cannot be undone.</p>`,'<button class="btn">Delete variant</button>','wsDrop'))},
-  wsManage:()=>{if(myRole()!=='Admin')return;
-    pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Remove a workspace"><div class="row between"><h2>Remove a workspace</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${groups().map(g=>`<div class="row between"><span><b class="small">${esc(g.name)}</b><br><span class="small soft">${peopleCount(g.members.length)} · ${designsIn(g.id).length} saved</span></span>${delBtn(g)}</div>`).join('')}</div></div>`)},
-  wsDelAsk:id=>{const g=(S.groups||[]).find(x=>x.id===id);if(!g||myRole()!=='Admin')return;
+  wsDelAsk:id=>{const g=(S.groups||[]).find(x=>x.id===id);if(!g||!canTrash(g))return;
     const n=Object.values(S.reviews||{}).filter(r=>r.group===id).length;S.wsm={...S.wsm,del:id};
-    pop(modalBox('Remove workspace?',`<p><b>${esc(g.name)}</b> will be removed for its ${peopleCount(g.members.length)}.</p><p class="mid">${n?`${n===1?'The design saved in it is':'The '+n+' designs saved in it are'} deleted too, with all approvals and comments. `:''}This cannot be undone.</p>`,'<button class="btn">Remove workspace</button>','wsDelete'))},
+    pop(modalBox('Trash workspace?',`<p><b>${esc(g.name)}</b> will be removed for its ${peopleCount(g.members.length)}.</p><p class="mid">${n?`${n===1?'The design saved in it is':'The '+n+' designs saved in it are'} deleted too, with all approvals and comments. `:''}This cannot be undone.</p>`,'<button class="btn">Trash workspace</button>','wsDelete'))},
   wsCopy:pid=>{if(!may('tickets'))return;const t=ticketOf(pid,S.reviews[pid]);navigator.clipboard?.writeText(t).then(()=>toast('Ticket prompt copied'),()=>toast('Copy is blocked in this browser'))},
   dsApprove:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid],me=meId(),had=(r.approvals[me]||[]).includes(vid);if(r.variants.find(x=>x.id===vid)?.by===me||!may('approve'))return;
     r.approvals[me]=had?r.approvals[me].filter(x=>x!==vid):[...(r.approvals[me]||[]),vid];render();if(shared())send({op:'approve',pid,variant:vid,on:!had})},
@@ -3136,10 +3131,10 @@ const SETFORMS={
     }
     dsState().v=Math.max(0,Math.min(dsState().v,list.length-2));modal=null;render();toast('Variant removed');
     if(shown&&shared())send({op:'unvariant',pid:key,title:p.t,variant:vid})},
-  wsDelete:()=>{const id=S.wsm?.del;if(!id||myRole()!=='Admin')return;
+  wsDelete:()=>{const id=S.wsm?.del,g=(S.groups||[]).find(x=>x.id===id);if(!g||!canTrash(g))return;
     S.groups=(S.groups||[]).filter(g=>g.id!==id);
     S.reviews=Object.fromEntries(Object.entries(S.reviews||{}).filter(x=>x[1].group!==id));
-    modal=null;if(location.hash.includes(id)) go('workspace');else render();toast('Workspace removed');if(shared())send({op:'ungroup',id})},
+    modal=null;if(location.hash.includes(id)) go('workspace');else render();toast('Workspace trashed');if(shared())send({op:'ungroup',id})},
   wsCreate:()=>{const m=S.wsm, members=chosenPeople().map(idOf), name=m.title.trim(); if(!name||members.length<2||!canMake())return;
     const g={id:'g'+Date.now(),name,bio:m.bio.trim(),members,by:meId()};(S.groups=S.groups||[]).push(g);
     if(shared())send({op:'group',id:g.id,name:g.name,bio:g.bio,members});
