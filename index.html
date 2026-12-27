@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>kae.do</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23155dfc'/%3E%3Cpath transform='translate(18 18) scale(.64)' fill='white' d='M50 0A50 50 0 1 1 9.55 20.61L23.73 30.91A32.7 32.7 0 1 0 50 17.3Z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -228,7 +229,7 @@ td select{width:auto}
 .rolelist button.on{background:var(--blue-tint);border-color:var(--blue)}.rolelist button.on b{color:var(--blue)}
 @media(max-width:900px){.roles{grid-template-columns:minmax(0,1fr)}}
 .logo{display:flex;align-items:center;gap:9px}
-.klogo{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--ink);color:var(--white);font-size:18px;line-height:1}
+.wordmark{display:inline-block;white-space:nowrap;font-weight:600;letter-spacing:-.02em;color:var(--ink)}.wordmark svg{width:.565em;height:.565em;margin-left:.04em;vertical-align:baseline;fill:var(--blue)}
 .src{flex-wrap:wrap}.src .srcname{min-width:160px}.src input{width:260px;max-width:100%}
 .panel .src:first-child{border-top:0}
 .srcdrop{display:flex;flex-wrap:wrap;align-items:center;gap:12px;text-align:left;padding:16px}
@@ -245,7 +246,7 @@ td select{width:auto}
 .ob-side li i{width:30px;height:30px;flex:none;border-radius:50%;border:1.5px solid var(--white);display:grid;place-items:center;font-style:normal;font-weight:600;color:var(--white)}
 .ob-side li.on{color:var(--white);font-weight:600}.ob-side li.on i{background:var(--white);color:var(--blue)}.ob-side li.done i{background:var(--blue);border-color:var(--blue)}
 .ob-logo{display:flex;align-items:center;gap:9px;font:600 28px var(--font),system-ui,sans-serif}
-.ob-side .klogo,.ob-hello .klogo{background:var(--white);color:var(--blue)}
+.ob-side .wordmark,.ob-hello .wordmark{color:var(--white)}.ob-side .wordmark svg,.ob-hello .wordmark svg{fill:var(--white)}
 .ob-right{padding:40px 24px 48px;display:flex;flex-direction:column;align-items:center}.ob-back{width:100%;max-width:460px;margin-bottom:8px}.ob-back{display:flex;justify-content:space-between}.ob-back .ob-link{padding:0}.ob-link.inverse{color:var(--white)}
 .ob-plain{min-height:100vh;background:var(--white);padding:28px 48px 48px;display:flex;flex-direction:column}.ob-plain .ob-content{margin:48px auto 0;max-width:380px;text-align:center}.ob-plain .ob-field{text-align:left}
 .ob-content{width:100%;max-width:460px;display:flex;flex-direction:column;gap:22px;font-size:15px}
@@ -578,7 +579,7 @@ h1{font-size:28px;font-weight:600;line-height:34px}h2,.panel>h2,.panel>.row>h2{f
 .app{grid-template-columns:260px minmax(0,1fr)}
 aside{background:var(--surface);border-right:0;padding:32px 20px 24px;gap:6px}
 .logo{font-size:28px;line-height:34px;letter-spacing:-.005em;color:var(--blue);padding:0 14px 14px;gap:8px}
-.klogo{background:var(--blue);border-radius:8px}
+
 .nav{min-height:48px;flex:none;padding:11px 14px;gap:12px;border-radius:12px;font-size:15px;font-weight:400;line-height:22px;color:var(--ink)}
 .nav:hover{background:var(--border)}.nav.on{background:var(--blue-tint);color:var(--blue);font-weight:600}
 .nav.sub{min-height:40px;padding:8px 14px 8px 36px;font-size:14px}
@@ -929,6 +930,8 @@ const openProblems=()=>PROBLEMS.filter(p=>!started(p));
 // Home and Settings open and close to show the pages under them
 const chevron=open=>`<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${open?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg>`;
 const homeOpen=()=>S.homeOpen??true;
+// the kae.do logo: the o is a loop about to close
+const WORDMARK='<span class="wordmark" role="img" aria-label="kae.do">kae.d<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0A50 50 0 1 1 9.55 20.61L25.49 32.19A30.3 30.3 0 1 0 50 19.7Z"/></svg></span>';
 function navList(on,count){
   const under=can('home')&&can('problems');  // without Home, Problems stands on its own
   const item=(n,sub)=>{const here=on===n[0], menu=n[0]==='settings'?menuOpen():n[0]==='home'&&under?homeOpen():null;
@@ -939,7 +942,7 @@ function navList(on,count){
 }
 const shell=(on,body)=>{
   const count={connect:Object.keys(S.conn).length,social:Object.keys(S.social).length,recordings:S.recs.length,problems:S.analyzed?openProblems().length:0,tasks:S.tasks.filter(t=>t.status!=='done').length};
-  return `<div class="app${navOpen?' nav-open':''}"><div class="topbar"><button type="button" class="menu-btn" data-act="navToggle" aria-label="Menu" aria-expanded="${navOpen}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="logo"><span class="klogo" aria-hidden="true">k</span><span>kae.do</span></div></div><div class="scrim" data-act="navToggle"></div><aside aria-label="Main"><div class="logo"><span class="klogo" aria-hidden="true">k</span><span class="mark">kae.do</span></div>
+  return `<div class="app${navOpen?' nav-open':''}"><div class="topbar"><button type="button" class="menu-btn" data-act="navToggle" aria-label="Menu" aria-expanded="${navOpen}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="logo">${WORDMARK}</div></div><div class="scrim" data-act="navToggle"></div><aside aria-label="Main"><div class="logo">${WORDMARK}</div>
   ${navList(on,count)}
   ${S.mode==='demo'?`<div style="margin-top:auto;padding:0 0 10px"><label class="f">Viewing as<select data-change="role">${[['admin',(S.mode==='demo'?'Jonah':esc(S.people[0]?.name||'You'))+' · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`:''}
   ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(myself().name)}</span><span class="grow">${shared()?`<button type="button" class="me-name" data-act="askName" title="Change your name" aria-label="Change your name, ${esc(myself().name)}"><b>${esc(myself().name)}</b></button>`:`<b>${esc(myself().name)}</b>`}<br><span class="small soft">${esc(myself().role)}</span></span>
@@ -2776,7 +2779,7 @@ const OB_SEATS=25;
 const obNew=()=>({step:'signin',create:false,email:'',company:'',website:'',agree:false,tools:[],tab:null,linked:{},requested:{},src:[],links:{},dataTeams:[],files:{},role:'Senior product manager',team:OB_TEAMS[0],own:'',teams:[],seats:{},invites:{},open:null});
 const obName=()=>{const n=S.ob.email.split('@')[0].split(/[._-]/)[0];return n?n[0].toUpperCase()+n.slice(1):'there'};
 const obCompany=()=>{const set=S.ob.company?.trim()||(ACCOUNTS&&SESSION?.user.company);if(set)return set;const d=(S.ob.email.split('@')[1]||'').split('.')[0];return d==='hearthandco'?'Hearth and Co.':d?d[0].toUpperCase()+d.slice(1):'your company'};
-const obLogo=()=>`<div class="ob-logo"><span class="klogo" aria-hidden="true">k</span>kae.do</div>`;
+const obLogo=()=>`<div class="ob-logo">${WORDMARK}</div>`;
 const obMain=(label='Continue',off=false,extra='')=>`<button class="ob-btn" ${off?'disabled':''} ${extra}>${label}</button>`;
 const obAlt=(label,act,arg='')=>`<button type="button" class="ob-btn alt" data-act="${act}" data-arg="${arg}">${label}</button>`;
 const obLink=(label,act,arg='')=>`<button type="button" class="ob-link" data-act="${act}" data-arg="${arg}">${label}</button>`;
