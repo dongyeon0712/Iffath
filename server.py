@@ -357,7 +357,7 @@ def change(db, user, body):
                             "approvals": {k: [i for i in ids if i in same] for k, ids in old["approvals"].items()} if old else {},
                             "decisions": decisions, "comments": old["comments"] if old else []}
             if old and old.get("final") and all(i in same for i in old["final"]):
-                reviews[pid]["final"] = old["final"]  # changing a finalised variant takes that back
+                reviews[pid]["final"] = old["final"]  # changing a finalized variant takes that back
         elif op == "test" and r and can_design(db, user) and isinstance(body.get("test"), dict):
             r["test"] = clean_test(body["test"], None, me)
         elif op == "unvariant" and r and can_design(db, user) and r["title"] == str(body.get("title", ""))[:200] \
@@ -372,7 +372,7 @@ def change(db, user, body):
         elif op == "finalise" and r and me == r["creator"] and member_of(r.get("group")) and isinstance(body.get("variants"), list):
             ids = [v["id"] for v in r["variants"] if v["id"] in body["variants"]]
             if len(ids) > 2:
-                return "Up to 2 variants can be finalised."
+                return "Up to 2 variants can be finalized."
             r["final"] = ids
         elif op == "approve" and r and not r.get("final") and member_of(r.get("group")) and any(v["id"] == body.get("variant") for v in r["variants"]):
             ids = [i for i in r["approvals"].get(me, []) if i != body["variant"]]
