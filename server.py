@@ -19,7 +19,7 @@ OLD_PASSWORD = os.environ.get("KAEDO_PASSWORD", "")      # only used once, to ca
 DAILY_LIMIT = int(os.environ.get("KAEDO_DAILY_LIMIT", "10"))
 COUNT_FILE = os.path.expanduser("~/.kaedo-count.json")
 # other websites whose copy of the page may use this server (an account is still required)
-WEB_ORIGINS = set(os.environ.get("KAEDO_ORIGINS", "https://iffath-new.onrender.com").split()) if PUBLIC_HOST else set()
+WEB_ORIGINS = set(os.environ.get("KAEDO_ORIGINS", "https://iffath-new.onrender.com https://kaedo.tech https://www.kaedo.tech").split()) if PUBLIC_HOST else set()
 GOOGLE_ID = os.environ.get("KAEDO_GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_SECRET = os.environ.get("KAEDO_GOOGLE_CLIENT_SECRET", "").strip()  # needed only to read Google Analytics
 bad_passwords, status_cache = [], [0, False]

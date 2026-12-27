@@ -2663,7 +2663,7 @@ const obSubmit={
 const DEMO={PROBLEMS,TEAM,TECH,DESIGN,OPT,ALT,IMPACT};
 const real=()=>S.mode==='real';
 // the copy on Render has no program behind it, so it talks to the one on gaji
-const SERVER=location.hostname==='iffath-new.onrender.com'?'https://gaji.tail1694be.ts.net:8443':'';
+const SERVER=['iffath-new.onrender.com','kaedo.tech','www.kaedo.tech'].includes(location.hostname)?'https://gaji.tail1694be.ts.net:8443':'';
 let FILES=[], JOB=null;  // chosen files stay in this browser until you remove them
 let filesFor=null;  // whose saved list is loaded
 const fileStore=(mode,run)=>new Promise((ok,bad)=>{
