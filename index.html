@@ -2180,9 +2180,9 @@ function seedGoals(){
   if(S.mode!=='demo') return;
   S.north={name:'Online revenue per visit',now:'$1.03',target:'$1.25',by:'End of 2027',owner:'Jonah Whitfield'};
   const [a,b,c]=S.teams;
-  a.kpis=[k('KPI','Phone conversion rate','1.62%','2.1%','Danielle Okafor','Tableau'),k('Metric','Mobile category page load time','3.7 sec','2.5 sec','Victor Chen','Tableau'),k('Guardrail','Open accessibility issues','88','No more than 88','Hannah Lindqvist'),k('KPI','Checkout completion','47.1%','52%','Danielle Okafor','Tableau'),k('Metric','Carts that start checkout','48.4%','','Danielle Okafor','Google Analytics'),k('Metric','Searches with no results','11.9%','5%','Danielle Okafor','Tableau'),k('Guardrail','Shipping and fulfillment cost','11%','No more than 11%','')];
-  if(b) b.kpis=[k('KPI','Cost per new customer','No data yet','$13','Elena Torres','Your document'),k('Metric','First-time customers’ share of orders','43.6%','','Elena Torres','Tableau'),k('KPI','Questions answered','30%','','Elena Torres','Instagram and YouTube')];
-  if(c) c.kpis=[k('KPI','Average order value','$48.28','$52','Grace Nwosu','Tableau'),k('Guardrail','Gross margin','46%','At least 45%','Susan Roman'),k('KPI','Online return rate','6.3%','5.5%','Grace Nwosu','Tableau')];
+  a.kpis=[k('KPI','Phone conversion rate','1.62%','2.1%','Danielle Okafor',''),k('Metric','Mobile category page load time','3.7 sec','2.5 sec','Victor Chen',''),k('Guardrail','Open accessibility issues','88','No more than 88','Hannah Lindqvist'),k('KPI','Checkout completion','47.1%','52%','Danielle Okafor',''),k('Metric','Carts that start checkout','48.4%','','Danielle Okafor','Google Analytics'),k('Metric','Searches with no results','11.9%','5%','Danielle Okafor',''),k('Guardrail','Shipping and fulfillment cost','11%','No more than 11%','')];
+  if(b) b.kpis=[k('KPI','Cost per new customer','No data yet','$13','Elena Torres','Your document'),k('Metric','First-time customers’ share of orders','43.6%','','Elena Torres',''),k('KPI','Questions answered','30%','','Elena Torres','Instagram and YouTube')];
+  if(c) c.kpis=[k('KPI','Average order value','$48.28','$52','Grace Nwosu',''),k('Guardrail','Gross margin','46%','At least 45%','Susan Roman'),k('KPI','Online return rate','6.3%','5.5%','Grace Nwosu','')];
   const doc=(name,type,kind,by,added)=>({name,type,kind,by,added});
   a.context=[doc('Mobile category page speed PRD','Product requirements','PDF','Victor Chen','Dec 8'),doc('Checkout redesign PRD','Product requirements','Word','Danielle Okafor','Nov 18'),doc('Checkout redesign in Figma','Design files','Link','Hannah Lindqvist','Nov 12'),doc('Phone checkout usability report','User research','PDF','Hannah Lindqvist','Sep 25')];
 }
@@ -2257,7 +2257,7 @@ function goalsView(i){
 function companyGoals(){
   const n=S.north?.name?S.north:null, boss=n&&S.people.find(p=>p.name===n.owner);
   const cell=(label,v,under,cls)=>`<div class="ns-cell"><span class="small soft">${label}</span><b class="${cls||'big-num'}">${esc(v||'—')}</b>${under?`<span class="small soft">${esc(under)}</span>`:''}</div>`;
-  const from=n&&(n.from||(n.source==='your KPI file'?'From your file':S.mode==='demo'?'Tableau, to Dec 21':n.source));
+  const from=n&&(n.from||(n.source==='your KPI file'?'From your file':n.source))&&String(n.from||(n.source==='your KPI file'?'From your file':n.source||'')).replace(/^Tableau(, )?/,'');
   const low=t=>/^(at least|no more than)/i.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t;
   const rows=list=>list.map(x=>`<span class="goal-row"><span>${esc(x.name)}</span><b>${esc(x.now||'—')} → ${esc(low(x.target||'set target'))}</b></span>`).join('');
   const guard=anTeams().flatMap(([t])=>t.kpis.filter(x=>x.kind==='Guardrail'));
@@ -2325,19 +2325,19 @@ function roleView(r){
 const AN_WEEKS=['Sep 23','Sep 30','Oct 7','Oct 14','Oct 21','Oct 28','Nov 4','Nov 11','Nov 18','Nov 25','Dec 2','Dec 9','Dec 14'];
 // sample figures for the demo workspace: value, the 90 days before, source, weekly series
 const AN_DEMO={
- 'online revenue per visit':['$1.29','$0.92','Tableau',[.96,1.04,1.10,1.09,1.08,1.17,1.34,1.36,1.34,1.58,1.51,1.43,1.28]],
- 'phone conversion rate':['1.97%','1.48%','Tableau',[1.52,1.66,1.68,1.68,1.69,1.88,2.03,2.02,2.03,2.50,2.09,2.09,1.92]],
- 'checkout completion':['48.5%','46.4%','Tableau'],
- 'mobile category page load time':['3.4 sec','3.4 sec','Tableau'],
- 'searches with no results':['6.4%','11.6%','Tableau'],
+ 'online revenue per visit':['$1.29','$0.92','',[.96,1.04,1.10,1.09,1.08,1.17,1.34,1.36,1.34,1.58,1.51,1.43,1.28]],
+ 'phone conversion rate':['1.97%','1.48%','',[1.52,1.66,1.68,1.68,1.69,1.88,2.03,2.02,2.03,2.50,2.09,2.09,1.92]],
+ 'checkout completion':['48.5%','46.4%',''],
+ 'mobile category page load time':['3.4 sec','3.4 sec',''],
+ 'searches with no results':['6.4%','11.6%',''],
  'carts that start checkout':['50.6%','47.2%','Google Analytics'],
  'open accessibility issues':['88','','your document'],
  'shipping and fulfillment cost':['11%','','your document'],
- 'average order value':['$50.55','$48.28','Tableau'],
+ 'average order value':['$50.55','$48.28',''],
  'gross margin':['46%','','your document'],
- 'online return rate':['5.8%','6.4%','Tableau'],
+ 'online return rate':['5.8%','6.4%',''],
  'questions answered':['30%','','Instagram and YouTube'],
- 'first time customers share of orders':['43.6%','','Tableau']};
+ 'first time customers share of orders':['43.6%','','']};
 const anWords=n=>String(n).toLowerCase().replace(/&#?\w+;/g,'').replace(/[’']/g,'').split(/[^a-z0-9]+/).filter(w=>w&&!['the','of','a','rate','time','online','total','our','overall'].includes(w)).map(w=>w.length>3?w.replace(/s$/,''):w).sort().join(' ');
 const anNum=v=>{const n=parseFloat(String(v??'').replace(/[^0-9.-]/g,''));return Number.isFinite(n)?n:null};
 const anLower=name=>/load|speed|return|no results|cost|issue|error|bounce|abandon|churn|complaint|waiting/i.test(name);
@@ -2383,7 +2383,7 @@ function anItem(k){
   const fromFile=k.source==='your KPI file'&&k.now&&(S.mode==='demo'||k.at>(S.updated||0));
   const d=fromFile?{value:'',before:k.before?esc(k.before):'',source:'',series:null,labels:null,note:k.note}:anData(k.name), sales=access(myRole()).features.sales, typed=!d.value&&k.now&&!/no data/i.test(k.now);
   const value=d.value||(typed?esc(k.now):''), hide=!sales&&anMoney(k.name,value+(k.target||''));
-  return {...k,...d,note:d.note||k.note,source:d.source||k.source||'',value,hide,typed,fromFile,series:hide?null:d.series};
+  return {...k,...d,note:d.note||k.note,source:String(d.source||k.source||'').replace(/^Tableau$/,''),value,hide,typed,fromFile,series:hide?null:d.series};
 }
 function anChange(x){
   const a=anNum(x.value), b=anNum(x.before); if(a===null||b===null||x.hide) return '';
@@ -2443,19 +2443,19 @@ const anBox=(title,source,body)=>`<section class="card panel col"><div><h2>${tit
 function anChart(x){
   const goal=anNum(x.target), top=Math.max(...x.series,goal||0)*1.12||1;
   const label=v=>x.value.includes('$')?'$'+(+v).toLocaleString('en-US',{minimumFractionDigits:v<1000?2:0,maximumFractionDigits:v<1000?2:0}):x.value.includes('%')?(+v).toFixed(2)+'%':(+v).toLocaleString('en-US');
-  return anBox(esc(x.name)+' '+x.note,'Source: '+x.source+(goal?'. Dashed line: goal '+esc(x.target):''),`<div class="an-chart">${x.series.map((v,i)=>`<div style="height:${Math.max(0,v/top*100)}%" title="${x.labels[i]}: ${label(v)}">${x.series.length<=6||i===x.series.length-1||v===Math.max(...x.series)?`<span>${label(v)}</span>`:''}</div>`).join('')}${goal?`<i style="bottom:${goal/top*100}%"></i>`:''}</div>
+  return anBox(esc(x.name)+' '+x.note,[x.source?'Source: '+x.source:'',goal?'Dashed line: goal '+esc(x.target):''].filter(Boolean).join('. '),`<div class="an-chart">${x.series.map((v,i)=>`<div style="height:${Math.max(0,v/top*100)}%" title="${x.labels[i]}: ${label(v)}">${x.series.length<=6||i===x.series.length-1||v===Math.max(...x.series)?`<span>${label(v)}</span>`:''}</div>`).join('')}${goal?`<i style="bottom:${goal/top*100}%"></i>`:''}</div>
     <div class="row between small soft"><span>${x.labels[0]}</span><span>${x.labels.at(-1)}</span></div>`);
 }
 const anBars=rows=>{const top=Math.max(...rows.map(r=>r[1]));return rows.map(r=>`<div class="an-bar"><span>${r[0]}</span><span class="t"><i style="width:${r[1]/top*100}%"></i></span><b>${r[2]}</b></div>`).join('')};
 const anTable=(heads,rows)=>`<div style="overflow-x:auto"><table><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>`<td>${i?c:'<b>'+c+'</b>'}</td>`).join('')}</tr>`).join('')}</table></div>`;
 // demo breakdowns, each shown only when the team has set up a KPI it explains
 const AN_PANELS=[
- [/phone conversion/i,'Phone and computer','Tableau',()=>anTable(['Device','Share of visits','Buy rate'],[['Phone','72%','1.97%'],['Computer','28%','4.07%']])],
- [/checkout/i,'Sales funnel','Tableau',()=>anBars([['Visits',100,'12.9M'],['Looked at a product',56,'7.2M · 56%'],['Added to cart',10.4,'1.34M · 10.4%'],['Reached checkout',5.3,'679K · 5.3%'],['Bought',2.55,'329K · 2.55%']])],
- [/load|speed/i,'Page speed on phones','Tableau',()=>anBars([['Home page',2.7,'2.7 s'],['Collection pages',3.4,'3.4 s'],['Product pages',3.3,'3.3 s'],['Cart',2.6,'2.6 s']])],
+ [/phone conversion/i,'Phone and computer','',()=>anTable(['Device','Share of visits','Buy rate'],[['Phone','72%','1.97%'],['Computer','28%','4.07%']])],
+ [/checkout/i,'Sales funnel','',()=>anBars([['Visits',100,'12.9M'],['Looked at a product',56,'7.2M · 56%'],['Added to cart',10.4,'1.34M · 10.4%'],['Reached checkout',5.3,'679K · 5.3%'],['Bought',2.55,'329K · 2.55%']])],
+ [/load|speed/i,'Page speed on phones','',()=>anBars([['Home page',2.7,'2.7 s'],['Collection pages',3.4,'3.4 s'],['Product pages',3.3,'3.3 s'],['Cart',2.6,'2.6 s']])],
  [/no results|search/i,'Searches with no results','Tableau · of 1.2M searches',()=>anBars([['flannel sheets',5401,'5,401'],['stocking stuffers',3945,'3,945'],['bathroom set',2461,'2,461'],['rug',2228,'2,228'],['curtains',2129,'2,129']])],
- [/return rate/i,'Returns by reason','Tableau',()=>anBars([['Different from expected',27300,'27,300 · 42%'],['Changed their mind',13945,'13,945 · 21%'],['Damaged in transit',8141,'8,141 · 12%'],['Quality not as hoped',6977,'6,977 · 11%'],['Something else',5119,'5,119 · 8%'],['Wrong item sent',3742,'3,742 · 6%']])],
- [/new customer|first.time/i,'Where visits come from','Tableau',()=>anTable(['Channel','Share of visits','Buy rate'],[['Organic search','25.2%','2.37%'],['Paid social','24.3%','1.26%'],['Paid search','17.5%','2.90%'],['Email and text','17.2%','3.73%'],['Direct','11.4%','3.56%'],['Other websites','4.4%','1.98%']])],
+ [/return rate/i,'Returns by reason','',()=>anBars([['Different from expected',27300,'27,300 · 42%'],['Changed their mind',13945,'13,945 · 21%'],['Damaged in transit',8141,'8,141 · 12%'],['Quality not as hoped',6977,'6,977 · 11%'],['Something else',5119,'5,119 · 8%'],['Wrong item sent',3742,'3,742 · 6%']])],
+ [/new customer|first.time/i,'Where visits come from','',()=>anTable(['Channel','Share of visits','Buy rate'],[['Organic search','25.2%','2.37%'],['Paid social','24.3%','1.26%'],['Paid search','17.5%','2.90%'],['Email and text','17.2%','3.73%'],['Direct','11.4%','3.56%'],['Other websites','4.4%','1.98%']])],
  [/question|sentiment|rating/i,'Customer voice','Instagram, YouTube, App Store and Google Play',()=>anTable(['Measure','Sep 23 to Dec 21'],[['Net sentiment','+22.1'],['Questions waiting','4,145'],['Average store rating','3.97']])]];
 // the teams this person may see: everyone for company-wide roles, otherwise their own
 const anTeams=()=>S.teams.map((t,i)=>[t,i]).filter(x=>access(myRole()).scope==='all'||x[1]===myTeam());
@@ -2772,7 +2772,7 @@ function bell(){
 const OB_STEPS=['Your website','Analytics tools (optional)','Customer feedback (optional)','Your own data (optional)','Admin profile (optional)'];
 const OB_AT={website:0,tools:1,feedback:2,data:3,profile:4,summary:4,teams:4,seats:4,ready:5};
 const OB_PREV={password:'signin',website:'welcome',tools:'website',feedback:'tools',data:'feedback',profile:'data',summary:'profile',teams:'summary',seats:'teams'};
-const OB_TOOLS=[['ga','Google Analytics'],['tableau','Tableau'],['adobe','Adobe Analytics'],['mix','Mixpanel'],['amp','Amplitude'],['looker','Looker Studio']];
+const OB_TOOLS=[['ga','Google Analytics'],['tableau',''],['adobe','Adobe Analytics'],['mix','Mixpanel'],['amp','Amplitude'],['looker','Looker Studio']];
 const OB_TEAMS=['Digital, product and engineering','Marketing','Merchandising and sourcing','Stores','Finance, HR and IT','Creative studio'];
 const OB_ROLES={'Product manager':'Product manager','Senior product manager':'Product manager','Head of product':'Product manager','VP or director':'Admin',Designer:'Designer',Engineer:'Engineer','Data analyst':'Data analyst',Marketer:'Marketer',Other:'Viewer'};
 const OB_SEATS=25;
