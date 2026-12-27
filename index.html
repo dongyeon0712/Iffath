@@ -343,7 +343,7 @@ form.modal{max-height:90vh;overflow:auto}
 button.ws-trash{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:999px;background:#fff;color:#6b7280;cursor:pointer}
 button.ws-trash:hover{color:#d92d20;border-color:#d92d20}.ws-trash svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 button.plus1{display:inline-flex;align-items:center;gap:8px;min-width:76px;height:40px;justify-content:center;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:#6b7280;font:inherit;font-size:16px;cursor:pointer}
-button.plus1 span{font-size:19px;line-height:1}button.plus1:hover:not(:disabled){border-color:var(--blue)}button.plus1.on{border-color:var(--blue);background:#eff6ff;color:var(--blue)}button.plus1:disabled{cursor:default}
+.thumb-up{width:21px;height:20px;flex:none;stroke:#ad7a31;stroke-width:10;stroke-linejoin:round}p .thumb-up{width:15px;height:14px;vertical-align:-2px}button.plus1:hover:not(:disabled){border-color:var(--blue)}button.plus1.on{border-color:var(--blue);background:#eff6ff;color:var(--blue)}button.plus1:disabled{cursor:default}
 @media(max-width:1000px){.ds-studio,.ds-review{grid-template-columns:minmax(0,1fr)}}
 .card.ds-canvas{padding:28px 32px}
 @media(max-width:600px){.card.ds-canvas{padding:20px 18px}}
@@ -1438,9 +1438,10 @@ function iteration(pid,r){
     <div class="ds-facts">${[['Who it is for',r.decisions.who],['Location',r.where],['KPI',r.decisions.for],['Run',r.test?.start?dayText(r.test.start)+' to '+dayText(plusDays(r.test.start,7*(+r.test.weeks||4)-1),true):r.decisions.run]].map(x=>`<div><span class="small soft">${x[0]}</span><br><span class="small">${esc(x[1]||'Not decided yet')}</span></div>`).join('')}</div>
     <div class="row between wrap"><span class="row">${faces(a.others)}<span class="small soft">${c.done} of ${c.of} approved</span></span><span class="small soft">${esc(who(r.creator).name)}${r.at?' · '+new Date(+r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}</span></div></div></a>`;
 }
+const THUMB='<svg class="thumb-up" viewBox="145 107 176 166" aria-hidden="true"><path fill="#f2b445" d="M153 171h33v87h-33z"/><path fill="#f7cd63" d="M198 171l31-57c11 0 19 8 19 19v38h49c11 0 18 9 16 19l-12 61c-2 9-8 15-17 15h-86z"/></svg>';
 // +1 on a variant is its approval; people who cannot give one still see the count
 const plusOne=(r,key,v,n,can)=>{const on=(r.approvals[meId()]||[]).includes(v.id),c=tally(r,v.id).length;
-  return `<button type="button" class="plus1 ${on?'on':''}" aria-pressed="${on}" aria-label="+1 variant ${n}, ${c} so far" title="${can?(on?'Take back your +1':'+1 to approve'):'You cannot +1 this variant'}" data-act="dsApprove" data-arg="${esc(key)}|${esc(v.id)}" ${can?'':'disabled'}><span aria-hidden="true">👍</span>${c}</button>`};
+  return `<button type="button" class="plus1 ${on?'on':''}" aria-pressed="${on}" aria-label="+1 variant ${n}, ${c} so far" title="${can?(on?'Take back your +1':'+1 to approve'):'You cannot +1 this variant'}" data-act="dsApprove" data-arg="${esc(key)}|${esc(v.id)}" ${can?'':'disabled'}>${THUMB}${c}</button>`};
 const designsIn=gid=>Object.entries(S.reviews||{}).filter(x=>x[1].group===gid).sort((a,b)=>b[1].at-a[1].at);
 const canTrash=g=>myRole()==='Admin'||g.by===meId();
 const delBtn=g=>canTrash(g)?`<button type="button" class="ws-trash" data-act="wsDelAsk" data-arg="${esc(g.id)}" aria-label="Trash workspace ${esc(g.name)}" title="Trash workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>`:'';
@@ -1662,7 +1663,7 @@ V.workspace=id=>{
       <p class="small soft">${names.length?'Approved by '+names.map(x=>esc(who(x).name)).join(', ')+' ('+names.length+' of '+a.of+')':'Approved by no one yet'}</p>
       <div class="row wrap">${plusOne(r,id,v,k+1,v.by!==me&&member&&may('approve'))}${v.by!==me&&!member?'<span class="small soft">Only people in this workspace can approve.</span>':''}${v.by===me&&canDesign()?`<button type="button" class="btn alt sm" data-act="wsDropAsk" data-arg="${esc(id)}|${esc(v.id)}">Delete</button><span class="small soft">Others approve yours.</span>`:''}</div></div></div>`}).join('')}</div>
   <div class="col">${ready&&may('tickets')?prompt('Ticket prompt','wsCopy',id,ticketOf(id,r))+prompt('Code prompt for Variant '+(top+1),'wsCode',id,codeOf(id,r)):''}
-    <div class="card col"><h2>Reviewers</h2><p class="small soft">Give a 👍 to any variant you approve. The variant with the most is selected. To ask for a change, leave a comment.</p>${team.map(k=>person(k,voted(k))).join('')}</div>
+    <div class="card col"><h2>Reviewers</h2><p class="small soft">Give a ${THUMB} to any variant you approve. The variant with the most is selected. To ask for a change, leave a comment.</p>${team.map(k=>person(k,voted(k))).join('')}</div>
     ${p&&live?testCard(p,r,id):''}
     ${commentsCard(id,r)}
     ${send}</div></div>`;
