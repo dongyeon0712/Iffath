@@ -554,7 +554,7 @@ button.btn[data-act="bell"][data-act]{width:40px;height:40px;min-height:40px;bor
 
 /* ---------- components ---------- */
 .impact{display:inline-block;max-width:100%;background:var(--impact-bg);color:var(--impact-label);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:400;line-height:18px}.impact b{margin-left:6px;font-size:14px;color:var(--impact-value)}
-.prob .prob-title{flex:none;width:100%}.prob-head .grow{min-width:0}
+.prob .prob-title{flex:none;width:100%}.prob-kpi{font-size:13px;font-weight:600;line-height:18px;color:var(--gray)}.prob-end{display:flex;align-items:center;gap:12px}.prob .prob-head{align-items:center;min-height:28px}.prob .prob-x{margin:-10px -6px -10px 0}.prob-head .grow{min-width:0}
 body{font:400 14px/20px var(--font);color:var(--ink);background:var(--white);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 h1,h2,h3,h4,.big,.logo,.num,.stats b{font-family:var(--font);letter-spacing:0}
 b,strong,th{font-weight:600}
@@ -1027,13 +1027,12 @@ const whereOf=p=>{
 };
 // where the problem is, what it impacts and the number to move. The whole card opens it; ✕ hides it from Home
 const topCard=p=>{
-  const kpi=shortName(p.kpi), chip=kpi?`<span class="pill">${esc(kpi+(p.now?' '+figure(p.now)+(p.goal?' → goal '+figure(p.goal):''):''))}</span>`:'', where=whereOf(p);
+  const kpi=shortName(p.kpi), chip=kpi?`<span class="prob-kpi">${esc(kpi+(p.now?' '+figure(p.now)+(p.goal?' → goal '+figure(p.goal):''):''))}</span>`:'', where=whereOf(p);
   return `<article class="prob"><div class="prob-head"><span class="grow">${chip}</span>
     ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':''}">${esc(p.sev)}</span>`:''}<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">✕</button></div>
     <button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>
-    ${where?`<p class="prob-where">${esc(where)}</p>`:''}
-    <div class="prob-foot"><div class="grow"></div>
-    <span class="prob-go" aria-hidden="true">›</span></div></article>`};
+    <div class="prob-end"><p class="prob-where grow">${esc(where)}</p><span class="prob-go" aria-hidden="true">›</span></div>
+    </article>`};
 // hidden problems are left out of the card, and can always be brought back
 function topRows(){
   const gone=S.dismissed||[], shown=PROBLEMS.filter(p=>!gone.includes(p.t)), n=PROBLEMS.length-shown.length;
