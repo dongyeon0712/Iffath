@@ -385,7 +385,7 @@ def change(db, user, body):
         # goals, teams and roles. Refused if a colleague saved since this person last loaded them
         if body.get("base") != ws.get("settingsVersion", 0):
             return "Someone else changed the settings just now. Showing theirs: make your change again."
-        new = {k: body["settings"].get(k) for k in ("north", "teams", "access", "customRoles", "personAccess")}
+        new = {k: body["settings"].get(k) for k in ("north", "teams", "access", "customRoles")}
         if not isinstance(new["teams"], list) or len(json.dumps(new)) > 200000:
             return "Those settings cannot be saved. They may be too large."
         ws["settings"], ws["settingsVersion"] = new, ws.get("settingsVersion", 0) + 1

@@ -354,6 +354,10 @@ button.fin-pick{display:inline-flex;align-items:center;gap:8px;height:30.6px;pad
 .fin-head{display:flex;gap:16px;align-items:flex-start;text-align:right}.fin-head>button.link{margin-top:8px}.fin-head .btn{display:inline-flex;align-items:center;gap:8px}.fin-head svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8}
 .btn.alt.sm.danger{color:#b42318;border-color:#f2b8b5}
 @media(max-width:1000px){.fin-bar{bottom:88px}}
+table.rows.people tr{cursor:default}table.people .acts{justify-content:flex-end;gap:8px;white-space:nowrap}
+.guard-card{display:flex;flex-direction:column;gap:14px;margin-top:16px}.guards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}.guard{display:flex;flex-direction:column;gap:8px}
+.guard-tag{display:inline-block;padding:4px 10px;border-radius:999px;background:#fef3f2;color:#b42318;font-size:12px;font-weight:600;white-space:nowrap}.guard-tag.warn{background:#fffaeb;color:#b54708;margin-right:8px}
+.guard-bar{height:6px;border-radius:3px;background:#f3f4f6;overflow:hidden}.guard-bar i{display:block;height:100%;background:#d92d20}
 @media(max-width:1000px){.ds-studio,.ds-review{grid-template-columns:minmax(0,1fr)}}
 .card.ds-canvas{padding:28px 32px}
 @media(max-width:600px){.card.ds-canvas{padding:20px 18px}}
@@ -897,8 +901,7 @@ function contextBanner(){
 }
 // what was typed in, so the analysis can use it
 const companyContext=()=>{seedGoals();const n=S.north;return [n?.name?'Company goal: '+[n.name,n.now&&'now '+n.now,n.target&&'target '+n.target,n.by].filter(Boolean).join(', '):'',
-  ...S.teams.map(t=>[t.about?.trim()&&'does: '+t.about.trim(),t.kpis?.length&&'measures: '+t.kpis.map(k=>k.name+(k.target?' (target '+k.target+')':'')).join('; '),
-    ...(t.context||[]).filter(c=>c.text).map(c=>c.name+': '+c.text.slice(0,300))].filter(Boolean)).map((x,i)=>x.length?'Team '+S.teams[i].name+' '+x.join('. '):'')].filter(Boolean).join('\n').slice(0,4000)};
+  ...S.teams.map(t=>[t.about?.trim()&&'does: '+t.about.trim(),t.kpis?.length&&'measures: '+t.kpis.map(k=>k.name+(k.target?' (target '+k.target+')':'')).join('; ')].filter(Boolean)).map((x,i)=>x.length?'Team '+S.teams[i].name+' '+x.join('. '):'')].filter(Boolean).join('\n').slice(0,4000)};
 const homeHead=(sub,right='')=>`<header class="home-head">${logoMark('big')}<div class="grow">${S.mode==='demo'||S.company?`<p class="eyebrow">${S.mode==='demo'?'Hearth and Co.':esc(S.company)}</p>`:''}<h1>${greeting()}${myFirst()?', '+esc(myFirst()):''}</h1><p class="soft">${sub}</p></div><div class="row">${right}<span class="bell-wrap">${bell()}</span></div></header>${jobBanner()}${contextBanner()}`;
 
 // long findings are cut to the essentials; the problem page has the detail
@@ -986,6 +989,20 @@ function teamRow(k){
   }
   const state=x.goal&&isFinite(x.now)?goalState(x):null;
   return {far:state?state.far:-9,html:`<div><div class="row between small"><span>${esc(x.name)}</span><b>${value}</b></div>${state?goalBar(x):''}<span class="small ${state&&!state.met?'gap':'soft'}">${x.goal?'Goal '+amount(x.unit,x.goal)+(state?' · '+gapWords(x):''):'No goal set'}</span></div>`};
+}
+// Home: guardrails that have gone past their limit. Those sitting exactly on it are only named
+function guardCard(){
+  if(!access(myRole()).features.sales) return '';
+  seedGoals();
+  const all=anTeams().flatMap(([t])=>(t.kpis||[]).filter(k=>k.name&&k.kind==='Guardrail').map(k=>{
+    const x=teamKpi(k), max=/no more|at most|under|below|max/i.test(k.target), min=/at least|no less|above|min/i.test(k.target);
+    return {k,t,x,max,judged:(max||min)&&isFinite(x.now)&&x.goal>0,over:(max&&x.now>x.goal)||(min&&x.now<x.goal)};
+  })).filter(g=>g.judged);
+  if(!all.length) return '';
+  const past=all.filter(g=>g.over), at=all.filter(g=>g.x.now===g.x.goal);
+  const item=g=>`<div class="guard"><div class="row between"><span class="small">${esc(g.k.name)}</span><span class="guard-tag">${g.max?'Over the limit':'Below the limit'}</span></div><div class="guard-bar"><i style="width:${Math.min(100,g.x.now/g.x.goal*100)}%"></i></div><span class="small soft">${esc(amount(g.x.unit,g.x.now))} · ${esc(g.k.target)} · ${esc(g.t.name)}</span></div>`;
+  return `<section class="card guard-card" aria-label="Guardrails over the limit"><div class="row between wrap"><div><h2>${past.length?'Guardrails over the limit':'Guardrails'}</h2><p class="small soft">${past.length?past.length+' of '+all.length+' limits '+(past.length===1?'is':'are')+' broken':'All '+all.length+' are within their limits'}</p></div>${canSeeGoals()?btn('See goals','nav','settings/goals','alt sm'):''}</div>
+    ${past.length?`<div class="guards">${past.map(item).join('')}</div>`:''}${at.length?`<p class="small mid"><span class="guard-tag warn">At the limit</span> ${at.map(g=>esc(g.k.name)).join(', ')}</p>`:''}</section>`;
 }
 function teamCards(){
   seedGoals();
@@ -1084,7 +1101,7 @@ V.home=()=>{
   return homeHead([S.mode==='demo'?'Invented data pack · through Dec 21, 2026':'',updatedNote()].filter(Boolean).join(' · '),
     `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+
     `${edit?'<p class="small mid">Drag a card to a new spot, or use the arrows.</p>':''}
-    <div class="homegrid ${edit?'editing':''} ${cols.length<2?'one':''}">${cols.map(c=>`<div class="homecol">${c.map(slot).join('')}</div>`).join('')}</div>`;
+    <div class="homegrid ${edit?'editing':''} ${cols.length<2?'one':''}">${cols.map(c=>`<div class="homecol">${c.map(slot).join('')}</div>`).join('')}</div>${guardCard()}`;
 };
 
 const mentions=()=>MENTIONS.filter(m=>S.social[m[0]]);
@@ -1788,7 +1805,9 @@ const subNav=()=>{const on=settingsSection();return menuOpen()?SUBS.filter(s=>ca
 
 // ----- people -----
 const peopleTabs=on=>can('teams')?tabBar(on,[['Everyone','settings/people'],['Teams','settings/people/teams']]):'';
-const peopleTable=(rows,withTeam)=>`<div class="card" style="overflow-x:auto"><table class="rows"><tr><th>Name</th>${withTeam?'<th>Team</th>':''}<th>Role</th><th>Status</th><th></th></tr>${rows.map(([p,i])=>`<tr data-act="nav" data-arg="settings/person/${i}"><td><span class="row">${ava(p.name)}<button class="name">${esc(p.name)}</button></span></td>${withTeam?`<td>${esc(S.teams[p.team].name)}</td>`:''}<td>${esc(p.role)}</td><td>${pill(p.status,p.status==='Active'?'#10a85c':'wait')}</td><td class="soft">›</td></tr>`).join('')||'<tr><td colspan="5" class="mid">No one here yet.</td></tr>'}</table></div>`;
+const personActions=(p,i)=>{const own=shared()&&p.email===SESSION?.user.email, edit=!shared()||isAdmin()&&!own, remove=shared()?isAdmin()&&!own:i>0;
+  return (edit&&shared()&&p.status==='Invited'?btn('Show invite','showInviteFor',i,'alt sm'):'')+(edit?btn('Change role','changeRole',i,'alt sm'):'')+(remove?btn('Remove','rmPerson',i,'alt sm'):'')};
+const peopleTable=(rows,withTeam)=>`<div class="card" style="overflow-x:auto"><table class="rows people"><tr><th>Name</th>${withTeam?'<th>Team</th>':''}<th>Role</th><th>Status</th><th><span class="sr">Actions</span></th></tr>${rows.map(([p,i])=>`<tr><td><span class="row">${ava(p.name)}<span><b>${esc(p.name)}</b>${p.email?`<br><span class="small soft">${esc(p.email)}</span>`:''}</span></span></td>${withTeam?`<td>${esc(S.teams[p.team].name)}</td>`:''}<td>${esc(p.role)}</td><td>${pill(p.status,p.status==='Active'?'#10a85c':'wait')}</td><td><span class="row acts">${personActions(p,i)}</span></td></tr>`).join('')||'<tr><td colspan="5" class="mid">No one here yet.</td></tr>'}</table></div>`;
 // stays on the People page until it is closed, and only for the person who sent the invite
 let sentNote=null;
 const sentBy=()=>SESSION?.user.email||S.mode;
@@ -1804,12 +1823,10 @@ function peopleView(){
     peopleTable(rows.filter(r=>filter==='All'||r[0].status===filter),true)+
     (own?`<form class="card col" data-form="company"><label class="ob-field"><b>Company name</b><input name="company" value="${esc(S.company||'')}" maxlength="120" autocomplete="off"></label><label class="ob-field"><b>Company website</b><input name="website" value="${esc(S.website||'')}" maxlength="200" placeholder="www.yourcompany.com" autocomplete="off"></label><div><button class="btn">Save</button></div><div class="row wrap">${logoMark('big')}<label class="f">Company logo<input type="file" accept="image/*" data-change="logo"></label>${S.logo?'<button type="button" class="btn alt sm" data-act="logoRemove">Remove uploaded logo</button>':''}</div><p class="small soft">We show the icon from your website. Upload a logo if it is missing or wrong.</p></form>`:'')+(shared()&&teamCode()?`<div class="card">${teamCode()}</div>`:'');
 }
-const contextCount=t=>(t.context||[]).length;
 function teamsView(){
   return head('People',S.teams.length+' teams',btn('Add team','addTeam'))+peopleTabs('Teams')+
     `<div class="three">${S.teams.map((t,i)=>{const lead=S.people.find(p=>p.team===i);return `<button class="card col lift" data-act="nav" data-arg="settings/team/${i}"><h2>${esc(t.name)}</h2><span class="row between small"><span class="soft">Seats</span><b>${used(i)} of ${t.seats} used</b></span><span class="bar"><i style="display:block;width:${Math.min(100,used(i)/t.seats*100)}%"></i></span>
-      ${lead?`<span class="row">${ava(lead.name)}<span><b>${esc(lead.name)}</b><br><span class="small soft">Team lead</span></span></span>`:'<span class="small soft">No one yet</span>'}
-      <span>${contextCount(t)?pill(contextCount(t)+' context file'+(contextCount(t)===1?'':'s'),'brand'):pill('No context yet')}</span></button>`}).join('')}
+      ${lead?`<span class="row">${ava(lead.name)}<span><b>${esc(lead.name)}</b><br><span class="small soft">Team lead</span></span></span>`:'<span class="small soft">No one yet</span>'}</button>`}).join('')}
     <button class="card col add-card" data-act="addTeam"><b class="brand">+ Add a team</b><span class="small soft">Pick from the list or type a name</span></button></div>`;
 }
 function teamView(i){
@@ -1821,47 +1838,30 @@ function teamView(i){
     tabBar(tab,[['Members '+S.people.filter(p=>p.team===i).length,'settings/team/'+i],['Roles '+teamRoles(t).length,'settings/team/'+i+'/roles']].map((x,n)=>n===(teamTabOn?1:0)?[tab,x[1]]:x))+(teamTabOn?teamRoleList(t,i):
     `<div class="card row between wrap"><div><h2>Seats for this team</h2><p class="small soft">${used(i)} are used. ${t.seats-used(i)} are free.</p></div><span class="stepper"><button data-act="seats" data-arg="${i}|-1" aria-label="Fewer seats" ${t.seats<=Math.max(1,used(i))?'disabled':''}>−</button><b>${t.seats}</b><button data-act="seats" data-arg="${i}|1" aria-label="More seats" ${set>=OB_SEATS?'disabled':''}>+</button></span></div>`+
     peopleTable(S.people.map((p,n)=>[p,n]).filter(r=>r[0].team===i),false)+
-    (isAdmin()&&S.teams.length>1?`<div class="card row between wrap"><div><h2>Delete this team</h2><p class="small soft">Its goals and context are removed. Its people move to another team.</p></div>${btn('Delete team','askDeleteTeam',i,'alt')}</div>`:''));
+    (isAdmin()&&S.teams.length>1?`<div class="card row between wrap"><div><h2>Delete this team</h2><p class="small soft">Its goals are removed. Its people move to another team.</p></div>${btn('Delete team','askDeleteTeam',i,'alt')}</div>`:''));
 }
 
-// ----- one person -----
-const personKey=p=>p.email||p.name;
-const personPages=p=>({...access(p.role).pages,...(S.personAccess?.[personKey(p)]||{})});
-function personView(i){
-  const p=S.people[i]; if(!p) return peopleView();
-  const from=access(p.role).pages, mine=personPages(p), changed=PAGES.filter(x=>mine[x[0]]!==from[x[0]]).length, locked=p.role==='Admin';
-  return crumbs(['People','settings/people'],[p.name])+head(esc(p.name),esc(p.title||p.role),shared()&&(!isAdmin()||p.email===SESSION?.user.email)?'':(shared()&&p.status==='Invited'?btn('Show invite','showInviteFor',i,'alt')+' ':'')+btn('Change role or team','changeRole',i,'alt'))+
-    `<div class="card row wrap">${ava(p.name)}<span class="grow"><b>${esc(p.name)}</b><br><span class="small soft">${esc(S.teams[p.team].name)} · ${esc(p.role)}${p.email?' · '+esc(p.email):''}</span></span>${pill(p.status,p.status==='Active'?'#10a85c':'wait')}${(shared()?isAdmin()&&p.email!==SESSION?.user.email:i)?btn('Remove','rmPerson',i,'alt sm'):''}</div>
-    ${changed?`<div class="card row between wrap note"><span>${changed} change${changed===1?'':'s'} from the ${esc(p.role)} role.</span>${btn('Reset to role','resetPerson',i,'alt sm')}</div>`:''}
-    <div class="card" style="overflow-x:auto"><table><tr><th>Page</th><th>From the role</th><th>For them</th><th></th></tr>${PAGES.map(x=>`<tr><td><b>${x[1]}</b></td><td class="mid">${LEVELS[from[x[0]]]}</td><td>${levels(mine[x[0]],`data-set="person" data-id="${i}" data-page="${x[0]}" aria-label="${x[1]} for ${esc(p.name)}"`,locked)}</td><td>${mine[x[0]]!==from[x[0]]?pill('Custom','brand'):''}</td></tr>`).join('')}</table></div>
-    <p class="small soft">Page changes for one person are saved, but not enforced yet.</p>`;
-}
-
-// ----- add a person (five steps) -----
-const WIZ=['Person','Team','Role','Access','Review'];
+// ----- add a person (four steps) -----
+const WIZ=['Person','Team','Role','Review'];
 // the team of the person looking at the page
 const myTeam=()=>{const me=shared()?S.people.find(p=>p.email===SESSION?.user.email):S.mode==='demo'&&S.role!=='admin'?S.people.find(p=>p.name===TEAM[S.role].n):S.people[0];return S.teams[me?.team]?me.team:0};
 const canRename=i=>isAdmin()||(myRole()!=='Viewer'&&myTeam()===i);
 // real accounts: a full team takes what it needs from the company's spare seats
 const seatsFree=i=>S.teams[i].seats-used(i)+(shared()?Math.max(0,OB_SEATS-S.teams.reduce((n,t)=>n+t.seats,0)):0);
-const newWiz=team=>({step:0,name:'',email:'',title:'',team:team||0,role:'Viewer',pages:{},flags:{},bulk:false,emails:''});
+const newWiz=team=>({step:0,name:'',email:'',title:'',team:team||0,role:'Viewer',bulk:false,emails:''});
 function wizard(){
   const w=S.wiz=S.wiz||newWiz(), offered=['Admin',...teamRoles(S.teams[w.team])];
-  if(!offered.includes(w.role)){w.role=offered[1]||'Admin';w.pages={};w.flags={}}
-  const a=access(w.role), pages={...a.pages,...w.pages}, flags={sales:a.features.sales,invite:a.features.invite,...w.flags};
+  if(!offered.includes(w.role))w.role=offered[1]||'Admin';
   const nav=next=>`<div class="row between">${btn(w.step?'Back':'Cancel','wizBack','','alt').replace('class=','type="button" class=')}<button class="btn">${next}</button></div>`;
-  const custom=PAGES.filter(p=>pages[p[0]]!==a.pages[p[0]]);
   const body=[
    `<h2>Who are you adding?</h2>${w.bulk?`<label class="f">Work emails<textarea name="emails" rows="5" placeholder="Paste emails, separated by commas or new lines">${esc(w.emails)}</textarea></label>`:`<label class="f">Name<input name="name" value="${esc(w.name)}" autocomplete="off"></label><label class="f">Work email<input name="email" value="${esc(w.email)}" placeholder="name@company.com" autocomplete="off"></label><label class="f"><span class="row between">Job title<span class="small soft">Optional</span></span><input name="title" value="${esc(w.title)}" autocomplete="off"></label>`}
     <button type="button" class="link" data-act="wizBulk">${w.bulk?'Add one person instead':'Adding many people? Paste a list of emails.'}</button>`,
    `<h2>Which team?</h2>${S.teams.map((t,i)=>{const left=seatsFree(i);return `<label class="choice ${w.team===i?'on':''}"><input type="radio" name="team" value="${i}" ${w.team===i?'checked':''} ${left<1?'disabled':''} data-set="wizTeam"><span class="grow">${esc(t.name)}</span><span class="small soft">${left} seats left</span></label>`}).join('')}
     <button type="button" class="link" data-act="addTeam">+ Add a new team</button>`,
    `<h2>Pick a role</h2><p class="small soft">Roles in ${esc(S.teams[w.team].name)}. Admin can be given in any team.</p><div class="three">${offered.map(r=>[r,roleList()[r]]).map(([r,d])=>`<button type="button" class="pick ${w.role===r?'on':''}" aria-pressed="${w.role===r}" data-act="wizRole" data-arg="${esc(r)}"><b>${esc(r)}</b><br><span class="small soft">${esc(d)}</span></button>`).join('')}</div>`,
-   `<h2>Fine-tune access</h2><p class="small soft">Starts from the ${esc(w.role)} role. Change only what you need.</p>${PAGES.map(p=>`<div class="line"><span class="grow">${p[1]}</span>${pages[p[0]]!==a.pages[p[0]]?pill('Custom','brand'):''}${levels(pages[p[0]],`data-set="wizPage" data-page="${p[0]}" aria-label="${p[1]}"`,w.role==='Admin')}</div>`).join('')}
-    ${[['sales','See sales numbers'],['invite','Invite people']].map(f=>`<div class="line"><span class="grow">${f[1]}</span><button type="button" class="sw" role="switch" aria-checked="${flags[f[0]]}" aria-label="${f[1]}" data-act="wizFlag" data-arg="${f[0]}" ${w.role==='Admin'?'disabled':''}></button></div>`).join('')}`,
-   `<h2>Review and send</h2><dl class="kv"><dt>Person</dt><dd>${w.bulk?esc(w.emails):esc(w.name)+', '+esc(w.email)}</dd><dt>Team</dt><dd>${esc(S.teams[w.team].name)}</dd><dt>Role</dt><dd>${esc(w.role)}</dd><dt>Access</dt><dd>${custom.length?'Same as the role, plus: '+custom.map(p=>p[1]+' '+LEVELS[pages[p[0]]].toLowerCase()).join(', '):'Same as the role'}</dd><dt>Seat</dt><dd>Uses a seat from ${esc(S.teams[w.team].name)}. ${seatsFree(w.team)} left before this.</dd></dl>`][w.step];
-  return crumbs(['People','settings/people'],['Add a person'])+head('Add a person','')+`<div class="wiz"><ol class="wsteps" aria-label="Step ${w.step+1} of 5">${WIZ.map((n,i)=>`<li class="${i===w.step?'on':''}" ${i===w.step?'aria-current="step"':''}><i>${i<w.step?'✓':i+1}</i>${n}</li>`).join('')}</ol>
-    <form data-form="wiz2" novalidate><div class="card col wcard">${body}</div>${nav(w.step===4?'Send invite':'Continue')}</form></div>`;
+   `<h2>Review and send</h2><dl class="kv"><dt>Person</dt><dd>${w.bulk?esc(w.emails):esc(w.name)+', '+esc(w.email)}</dd><dt>Team</dt><dd>${esc(S.teams[w.team].name)}</dd><dt>Role</dt><dd>${esc(w.role)}</dd><dt>Seat</dt><dd>Uses a seat from ${esc(S.teams[w.team].name)}. ${seatsFree(w.team)} left before this.</dd></dl>`][w.step];
+  return crumbs(['People','settings/people'],['Add a person'])+head('Add a person','')+`<div class="wiz"><ol class="wsteps" aria-label="Step ${w.step+1} of 4">${WIZ.map((n,i)=>`<li class="${i===w.step?'on':''}" ${i===w.step?'aria-current="step"':''}><i>${i<w.step?'✓':i+1}</i>${n}</li>`).join('')}</ol>
+    <form data-form="wiz2" novalidate><div class="card col wcard">${body}</div>${nav(w.step===3?'Send invite':'Continue')}</form></div>`;
 }
 const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const emailList=v=>v.split(/[\s,;]+/).filter(Boolean);
@@ -1872,10 +1872,9 @@ function wizNext(d){
     else{w.name=d.name.trim();w.email=d.email.trim();w.title=d.title.trim();if(!w.name||!emailOk(w.email))return toast('Enter a name and a valid work email')}}
   const need=w.bulk?emailList(w.emails).length:1, left=seatsFree(w.team);
   if(w.step===1&&left<need) return toast(left<1?'That team has no seats left':'That team has only '+left+' seats left');
-  if(w.step<4){w.step++;return render()}
+  if(w.step<3){w.step++;return render()}
   const list=w.bulk?emailList(w.emails).map(e=>({name:e,email:e,title:''})):[{name:w.name,email:w.email,title:w.title}];
-  S.personAccess=S.personAccess||{};
-  list.forEach(x=>{if(shared())x.email=x.email.toLowerCase();else S.people.push({...x,role:w.role,team:w.team,status:'Invited'});if(Object.keys(w.pages).length)S.personAccess[x.email]={...w.pages}});
+  list.forEach(x=>{if(shared())x.email=x.email.toLowerCase();else S.people.push({...x,role:w.role,team:w.team,status:'Invited'})});
   S.wiz=null;
   if(shared()){
     S.teams[w.team].seats=Math.max(S.teams[w.team].seats,used(w.team)+list.length);
@@ -2026,13 +2025,8 @@ async function goalFiles(input){
   if(n==='drop') goalFiles(e.dataTransfer.files);
 }));
 function teamGoals(t,i){
-  const groups=CTX_TYPES.map(type=>[type,t.context.map((c,n)=>[c,n]).filter(x=>x[0].type===type)]).filter(g=>g[1].length);
   return `<div class="card col"><div class="row between wrap"><h2>KPIs, metrics and guardrails</h2><span class="row">${templates(['KPI list','Metrics and guardrails'])}${importButton(i)}${btn('Add a KPI','editKpi',i+'|-1','alt sm')}</span></div>
-    <div style="overflow-x:auto"><table class="rows"><tr><th>Type</th><th>Name</th><th>Now</th><th>Target</th><th>Owner</th></tr>${t.kpis.map((k,n)=>`<tr class="${k.kind==='KPI'?'main':''}" data-act="editKpi" data-arg="${i}|${n}"><td>${pill(k.kind,k.kind==='KPI'?'brand':k.kind==='Guardrail'?'wait':'')}</td><td><button class="name">${esc(k.name)}</button>${k.source?`<div class="small soft">From ${esc(k.source)}</div>`:''}</td><td>${esc(k.now||'—')}</td><td>${k.target?esc(k.target):'<span class="brand">Add a target</span>'}</td><td>${esc(k.owner||'Not set')}</td></tr>`).join('')||'<tr><td colspan="5" class="mid">No KPIs yet.</td></tr>'}</table></div></div>
-  <div class="card col"><div class="row between wrap"><div><h2>Context</h2><p class="small soft">Documents, links and notes for this team.</p></div><span class="row">${templates(['Product requirements (PRD)','Business requirements (BRD)','Market requirements (MRD)','Business case','Go-to-market plan','Research brief'])}${btn('Add context','addContext',i+'|file','alt sm')}</span></div>
-    ${groups.map(g=>`<div><span class="small soft">${g[0]}</span>${g[1].map(([c,n])=>`<div class="line">${pill(c.kind||'File')}<span class="grow"><b>${c.kind==='Link'&&/^https?:\/\//i.test(c.url||'')?`<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.name)}</a>`:esc(c.name)}</b>${c.text?`<br><span class="small mid">${esc(c.text.slice(0,200))}</span>`:''}<br><span class="small soft">${esc([c.by,c.added&&'Added '+c.added].filter(Boolean).join(' · '))}</span></span>${btn('Remove','rmContext',i+'|'+n,'alt sm')}</div>`).join('')}</div>`).join('')||'<p class="mid">Nothing added yet.</p>'}
-    <div class="row wrap">${btn('Browse files','addContext',i+'|file','alt sm')}${btn('Add a link','addContext',i+'|link','alt sm')}${btn('Write a note','addContext',i+'|note','alt sm')}</div>
-    <p class="small soft">${shared()?'Everyone in your company sees these. Only admins can change them.':'Saved in this browser.'} Only file names are kept, not the files.</p></div>`;
+    <div style="overflow-x:auto"><table class="rows"><tr><th>Type</th><th>Name</th><th>Now</th><th>Target</th><th>Owner</th></tr>${t.kpis.map((k,n)=>`<tr class="${k.kind==='KPI'?'main':''}" data-act="editKpi" data-arg="${i}|${n}"><td>${pill(k.kind,k.kind==='KPI'?'brand':k.kind==='Guardrail'?'wait':'')}</td><td><button class="name">${esc(k.name)}</button>${k.source?`<div class="small soft">From ${esc(k.source)}</div>`:''}</td><td>${esc(k.now||'—')}</td><td>${k.target?esc(k.target):'<span class="brand">Add a target</span>'}</td><td>${esc(k.owner||'Not set')}</td></tr>`).join('')||'<tr><td colspan="5" class="mid">No KPIs yet.</td></tr>'}</table></div></div>`;
 }
 
 // ----- roles -----
@@ -2441,7 +2435,7 @@ V.settings=sub=>{
   if(sub==='goals'||sub==='documents') return goalsView(extra===''?-1:+extra);
   if(sub==='roles') return extra?roleView(extra):rolesView();
   if(sub==='team') return teamView(+extra);
-  if(sub==='person') return personView(+extra);
+  if(sub==='person') return peopleView();
   if(sub==='add') return wizard();
   if(!can('people')) return V.connect();
   return extra==='teams'&&can('teams')?teamsView():peopleView();
@@ -3102,10 +3096,9 @@ Object.assign(ACT,{
   peopleFilter:f=>{S.peopleFilter=f;render()},
   addPerson:t=>{if(S.teams.length){S.wiz=newWiz(+t||0);go('settings/add')}},
   wizBack:()=>{if(S.wiz.step){S.wiz.step--;render()}else{S.wiz=null;go('settings/people')}},
-  wizRole:r=>{S.wiz.role=r;S.wiz.pages={};S.wiz.flags={};render()}, wizBulk:()=>{S.wiz.bulk=!S.wiz.bulk;render()},
-  wizFlag:f=>{const w=S.wiz;w.flags[f]=!(w.flags[f]??access(w.role).features[f]);render()},
-  rmPerson:i=>{if(confirm('Remove '+S.people[i].name+'?')){S.people.splice(+i,1);go('settings/people')}},
-  resetPerson:i=>{delete S.personAccess[personKey(S.people[i])];render()},
+  wizRole:r=>{S.wiz.role=r;render()}, wizBulk:()=>{S.wiz.bulk=!S.wiz.bulk;render()},
+
+  rmPerson:i=>{if(confirm('Remove '+S.people[i].name+'?')){S.people.splice(+i,1);render()}},
   changeRole:i=>pop(popForm('role','Change role or team',`<input type="hidden" name="id" value="${i}">${pickOne('Role','role',[...new Set(['Admin',...S.teams.flatMap(teamRoles),S.people[i].role])].map(r=>[r,r]),S.people[i].role)}${pickOne('Team','team',S.teams.map((t,n)=>[String(n),t.name]),String(S.people[i].team))}`)),
   logoRemove:()=>setLogo(''),
   askName:()=>pop(popForm('myname','Your name',field('Name','name',myself().name))),
@@ -3175,7 +3168,7 @@ const SETFORMS={
     const byHand=()=>{box.focus();box.select();if(document.execCommand('copy'))done();else toast('Press Command and C to copy the selected text')};
     navigator.clipboard?navigator.clipboard.writeText(box.value).then(done,byHand):byHand()},
   wiz2:d=>wizNext(d),
-  role:d=>{const p=S.people[d.id];if(p.role!==d.role)delete S.personAccess?.[personKey(p)];p.role=d.role;p.team=+d.team;modal=null;render();if(shared())send(p.status==='Invited'?{op:'invite',people:[{email:p.email,name:p.name,title:p.title}],role:p.role,team:p.team}:{op:'member',email:p.email,role:p.role,team:p.team})},
+  role:d=>{const p=S.people[d.id];p.role=d.role;p.team=+d.team;modal=null;render();if(shared())send(p.status==='Invited'?{op:'invite',people:[{email:p.email,name:p.name,title:p.title}],role:p.role,team:p.team}:{op:'member',email:p.email,role:p.role,team:p.team})},
   delteam:d=>{const i=+d.team,into=+d.moveTo;
     if(shared()&&(pushing||unsaved()||SYNCED===null)){pushSettings();return toast('Still saving your last change. Try again in a moment.')}
     const name=S.teams[i].name;modal=null;S.wiz=null;go('settings/people/teams');
@@ -3220,8 +3213,6 @@ const SETFORMS={
 root.addEventListener('submit',e=>{const f=e.target,run=SETFORMS[f.dataset.form];if(!run||S.ob)return;e.preventDefault();e.stopImmediatePropagation();run(Object.fromEntries(new FormData(f)),f)});
 root.addEventListener('change',e=>{const t=e.target,set=t.dataset.set;if(!set||S.ob)return;
   if(set==='role'){const o=S.access[t.dataset.role]=S.access[t.dataset.role]||{};o.pages={...o.pages,[t.dataset.page]:t.value}}
-  else if(set==='person'){const p=S.people[t.dataset.id],k=personKey(p);S.personAccess=S.personAccess||{};const o={...S.personAccess[k],[t.dataset.page]:t.value};if(t.value===access(p.role).pages[t.dataset.page])delete o[t.dataset.page];S.personAccess[k]=o}
-  else if(set==='wizPage'){const w=S.wiz;w.pages[t.dataset.page]=t.value;if(t.value===access(w.role).pages[t.dataset.page])delete w.pages[t.dataset.page]}
   else if(set==='wizTeam'){S.wiz.team=+t.value}
   render()});
 
@@ -3298,13 +3289,13 @@ function forget(){SESSION=null;VER=null;SYNCED=null;FILES=[];filesFor=null;JOB=n
 // copy the shared workspace from the server into this browser
 // goals, teams and roles: kept on the server so the whole company sees the same
 let SYNCED=null, SBASE=0, pushing=false;
-const settingsNow=()=>{seedGoals();return JSON.stringify({north:S.north||null,teams:S.teams.map(t=>({name:t.name,seats:t.seats,about:t.about||'',docs:t.docs||[],goals:t.goals||{},kpis:t.kpis||[],roles:t.roles,board:t.board,context:t.context||[]})),access:S.access||{},customRoles:S.customRoles||{},personAccess:S.personAccess||{}})};
+const settingsNow=()=>{seedGoals();return JSON.stringify({north:S.north||null,teams:S.teams.map(t=>({name:t.name,seats:t.seats,about:t.about||'',docs:t.docs||[],goals:t.goals||{},kpis:t.kpis||[],roles:t.roles,board:t.board,context:t.context||[]})),access:S.access||{},customRoles:S.customRoles||{}})};
 const unsaved=()=>SESSION?.user.role==='Admin'&&SYNCED!==null&&settingsNow()!==SYNCED;
 function loadSettings(v){
   SESSION.user=v.user;
   if(pushing||unsaved()) return;  // a change here is still on its way
   const x=v.data.settings;SBASE=v.data.settingsVersion||0;
-  if(x){const c=clean(x);S.north=c.north||null;S.teams=c.teams.length?c.teams:seedTeams();S.access=c.access||{};S.customRoles=c.customRoles||{};S.personAccess=c.personAccess||{};S.goalsSeeded=S.mode;SYNCED=settingsNow()}
+  if(x){const c=clean(x);S.north=c.north||null;S.teams=c.teams.length?c.teams:seedTeams();S.access=c.access||{};S.customRoles=c.customRoles||{};S.goalsSeeded=S.mode;SYNCED=settingsNow()}
   else SYNCED=v.user.role==='Admin'?'':settingsNow();  // nothing saved yet: the admin’s copy becomes the company’s
 }
 async function pushSettings(){
@@ -3433,7 +3424,7 @@ ACT.mailNow=emails=>{const n=emails.split(',');toast('Sending…');mailInvites(m
 function showInvite(who,emails,problem){pop(popForm('invite','Send the invite',`${problem?`<p class="small" role="alert" style="color:#b42318">${esc(problem)}</p>`:''}<p class="mid">${esc(who)} now shows as Invited. ${GOOGLE?'Send this from your Gmail, or copy it.':'kae.do can’t send email, so copy this and send it yourself.'} When they sign up with that email, they get the team and role you picked.</p><label class="f">Invite<textarea readonly rows="7">${esc(inviteText())}</textarea></label>${GOOGLE?`<div><button type="button" class="btn" data-act="mailNow" data-arg="${esc(emails)}">Send with Gmail</button></div>`:''}<a class="link" href="${esc(mailLink(emails))}">Open in email to ${esc(emails.split(',').length===1?emails:who)}</a>`,'Copy invite'))}
 ACT.showInviteFor=i=>showInvite(S.people[i].name,S.people[i].email);
 ACT.addPerson=t=>shared()&&!isAdmin()?toast('Only an admin can add people.'):demoAdd(t);
-ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');const waiting=p.status==='Invited';if(confirm(waiting?'Cancel the invite for '+p.name+'?':'Remove '+p.name+'? Their tasks are removed too.')){send({op:waiting?'uninvite':'remove',email:p.email});go('settings/people')}};
+ACT.rmPerson=i=>{if(!shared()) return demoRm(i);const p=S.people[i];if(p.email===SESSION.user.email)return toast('You cannot remove yourself');const waiting=p.status==='Invited';if(confirm(waiting?'Cancel the invite for '+p.name+'?':'Remove '+p.name+'? Their tasks are removed too.')){send({op:waiting?'uninvite':'remove',email:p.email})}};
 root.addEventListener('change',e=>{if(shared()&&e.target.dataset.change==='pick'){const pid=e.target.dataset.id, sols=picks(pid);send({op:'choose',pid,sol:sols[0]??+e.target.value,sols})}});
 let noteTimer;
 root.addEventListener('input',e=>{const pid=e.target.dataset.note;if(!pid||!shared())return;const text=e.target.value;clearTimeout(noteTimer);noteTimer=setTimeout(()=>send({op:'note',pid,text}),800)});
