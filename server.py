@@ -304,6 +304,13 @@ def change(db, user, body):
     elif op == "ungroup" and any(g["id"] == body.get("id") and (admin or g.get("by") == user["email"]) for g in ws.get("groups", [])):
         ws["groups"] = [g for g in ws["groups"] if g["id"] != body["id"]]  # its saved designs go with it
         ws["reviews"] = {k: r for k, r in ws.get("reviews", {}).items() if r.get("group") != body["id"]}
+    elif op == "archive" and any(g["id"] == body.get("id") and (admin or g.get("by") == user["email"]) for g in ws.get("groups", [])):
+        saved = [r for r in ws.get("reviews", {}).values() if r.get("group") == body["id"]]
+        if body.get("on") and not (saved and all(r.get("final") for r in saved)):
+            return "Finalize every design in this workspace before archiving it."
+        for g in ws["groups"]:
+            if g["id"] == body["id"]:
+                g["archived"] = bool(body.get("on"))
     elif op in ("review", "unvariant", "decide", "approve", "comment", "test", "finalise"):
         # designs saved from Studio, and what the team says about them
         # each workspace keeps its own design of a problem, saved as "p1" or, after the first, "p1:g123"

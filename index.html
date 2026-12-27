@@ -470,6 +470,7 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .ds-ticket{width:100%;flex:none}.ds-ticket summary{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer}.ds-ticket pre{white-space:pre-wrap;margin-top:12px}
 .ds-ticket summary{list-style:none}.ds-ticket summary::-webkit-details-marker{display:none}.ds-ticket summary b{flex:1}.ds-ticket summary::after{content:'';width:7px;height:7px;border:solid var(--soft,#6b7280);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 3px}.ds-ticket[open] summary::after{transform:rotate(225deg);margin-bottom:-3px}
 /* one border around the design and what to hand over */
+.ws-arch:hover{color:var(--blue);border-color:var(--blue)}.ws-old summary{cursor:pointer}.ws-old>div{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .ds-module{border:1px solid var(--line);border-radius:12px;overflow:hidden}.ds-module:has(.ds-iter:hover),.ds-module:has(.ds-iter:focus-visible){border-color:var(--blue)}
 .ds-module>.ds-iter{border:0;border-radius:0}.ds-module>.ds-ticket{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;margin:0;max-width:none}
 @media(max-width:600px){.ds-iter{flex-direction:column}.ds-iter .ds-thumb{width:100%}.ds-facts{grid-template-columns:1fr}}
@@ -1149,7 +1150,7 @@ const waiting=r=>{const me=meId(), mine=r.approvals[me]||[], num=id=>+String(id)
 // what this person has to do: designs to approve and their tasks
 const todoList=()=>{
   const me=meId(), order=S.todoOrder||[], place=id=>{const i=order.indexOf(id);return i<0?-1:i};  // new ones go on top
-  const reviews=may('approve')?Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&waiting(r)&&!S.tasks.some(t=>t.pid===probOf(pid)))
+  const reviews=may('approve')?Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&!groupOf(r).archived&&waiting(r)&&!S.tasks.some(t=>t.pid===probOf(pid)))
     .sort((x,y)=>y[1].at-x[1].at).map(([pid,r])=>[pid,{t:r.title,sub:'Design review · '+(groupOf(r)?.name||'Workspace'),note:who(waiting(r).by).name+' sent '+r.variants.length+(r.variants.length===1?' variant':' variants')+'. '+approvalCount(r).done+' of '+approvalCount(r).of+' people have voted.',verb:'Vote',go:'workspace/'+pid}]):[];
   const tasks=can('tasks')?S.tasks.filter(t=>t.status!=='done'&&TEAM[t.who]?.n===me&&P(t.pid)).map(t=>['task'+t.id,{t:P(t.pid).t,sub:'Your task'+(t.due?' · Due '+dayText(t.due):''),note:sentence(P(t.pid).impact||P(t.pid).sum),verb:t.status==='todo'?'Start':'Open',go:'tasks'}]):[];
   return [...reviews,...tasks].sort((x,y)=>place(x[0])-place(y[0]));
@@ -1335,7 +1336,7 @@ const dsState=()=>S.ds=S.ds||{v:0,phone:true,after:true,zoom:100,chat:{}};
 const meId=()=>shared()&&SESSION?SESSION.user.email:S.role==='admin'?S.people[0]?.name||'Admin':TEAM[S.role]?.n||'You';
 const who=id=>{const p=S.people.find(x=>(shared()?x.email:x.name)===id);return {name:p?.name||id,role:p?.title||p?.role||''}};
 const probOf=key=>String(key).split(':')[0]; // a saved design is "p1" or, in a second workspace, "p1:g123"
-const keyOf=p=>Object.entries(S.reviews||{}).filter(([k,r])=>probOf(k)===p.id&&r.title===p.t).sort((a,b)=>(b[0]===S.dsFrom?.[p.id])-(a[0]===S.dsFrom?.[p.id])||(!!groupOf(b[1])?.members.includes(meId()))-(!!groupOf(a[1])?.members.includes(meId()))||b[1].at-a[1].at)[0]?.[0];
+const keyOf=p=>Object.entries(S.reviews||{}).filter(([k,r])=>probOf(k)===p.id&&r.title===p.t).sort((a,b)=>!!groupOf(a[1])?.archived-!!groupOf(b[1])?.archived||(b[0]===S.dsFrom?.[p.id])-(a[0]===S.dsFrom?.[p.id])||(!!groupOf(b[1])?.members.includes(meId()))-(!!groupOf(a[1])?.members.includes(meId()))||b[1].at-a[1].at)[0]?.[0];
 const reviewOf=p=>(S.reviews||{})[keyOf(p)]||null;
 const solKey=id=>(picks(id).length?picks(id):[0]).join(',');
 // each variant belongs to the option it was made from ('all' for every pick together). Older ones may not say
@@ -1423,7 +1424,8 @@ function dsAsk(text){
 // workspaces are groups of people who review each other's designs
 const idOf=p=>shared()?p.email:p.name;
 const activePeople=()=>S.people.filter(p=>p.status!=='Invited');
-const groups=()=>(S.groups||[]).filter(g=>myRole()==='Admin'||g.members.includes(meId()));
+const allGroups=()=>(S.groups||[]).filter(g=>myRole()==='Admin'||g.members.includes(meId()));
+const groups=()=>allGroups().filter(g=>!g.archived);
 const groupOf=r=>(S.groups||[]).find(g=>g.id===r.group);
 const peopleCount=n=>n+(n===1?' person':' people');
 const faces=ids=>`<span class="ds-faces">${ids.slice(0,6).map(k=>ava(who(k).name)).join('')}</span>`;
@@ -1552,14 +1554,19 @@ const testText=(r,t,ids)=>{const n=sampleSize(t), pts=/%/.test(t.baseline)?' pts
 const designsIn=gid=>Object.entries(S.reviews||{}).filter(x=>x[1].group===gid).sort((a,b)=>b[1].at-a[1].at);
 const canTrash=g=>myRole()==='Admin'||g.by===meId();
 const delBtn=g=>canTrash(g)?`<button type="button" class="ws-trash" data-act="wsDelAsk" data-arg="${esc(g.id)}" aria-label="Trash workspace ${esc(g.name)}" title="Trash workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>`:'';
+// a workspace whose designs are all finalized can be put away, and brought back
+const canArchive=g=>{const d=designsIn(g.id);return canTrash(g)&&d.length>0&&d.every(x=>finalOf(x[1]).length)};
+const BOX='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v4H4zM5 8v12h14V8M12 11v6M9 14l3 3 3-3"/></svg>';
+const archBtn=g=>canArchive(g)?`<button type="button" class="ws-trash ws-arch" data-act="wsArch" data-arg="${esc(g.id)}|1" aria-label="Archive workspace ${esc(g.name)}" title="Archive workspace">${BOX}</button>`:'';
+const archived=list=>list.length?`<details class="card ws-old"><summary><b>Archived · ${list.length}</b></summary>${list.map(g=>{const n=designsIn(g.id).length;return `<div class="row between wrap"><div><a href="#workspace/${esc(g.id)}">${esc(g.name)}</a><p class="small soft">${n} ${n===1?'design':'designs'}</p></div>${canTrash(g)?`<button type="button" class="btn alt sm" data-act="wsArch" data-arg="${esc(g.id)}|0">Restore</button>`:''}</div>`}).join('')}</details>`:'';
 // Workspace: each team with the designs saved to it
 function workspacePage(id){
-  const all=groups(), one=all.find(g=>g.id===id), list=one?[one]:all;
+  const all=allGroups(), one=all.find(g=>g.id===id), list=one?[one]:groups(), old=one?[]:all.filter(g=>g.archived);
   return head('Workspace','',`<span class="row wrap">${canMake()?'<button class="btn" data-act="wsNew" data-arg="page">Create workspace</button>':''}</span>`)
     +(list.length?list.map(g=>{const mine=designsIn(g.id);
-      return `<section class="card col" aria-label="${esc(g.name)}"><div class="row between wrap"><div><h2>${esc(g.name)}</h2><p class="small soft">${esc(g.bio||'')}</p></div><span class="row">${faces(g.members)}<span class="small soft">${peopleCount(g.members.length)}</span>${delBtn(g)}</span></div>
+      return `<section class="card col" aria-label="${esc(g.name)}"><div class="row between wrap"><div><h2>${esc(g.name)}</h2><p class="small soft">${esc(g.bio||'')}</p></div><span class="row">${faces(g.members)}<span class="small soft">${peopleCount(g.members.length)}</span>${g.archived?`<span class="an-chip">Archived</span>${canTrash(g)?`<button type="button" class="btn alt sm" data-act="wsArch" data-arg="${esc(g.id)}|0">Restore</button>`:''}`:archBtn(g)}${delBtn(g)}</span></div>
         <span class="small soft">Iterations</span>${mine.map(([pid,r])=>{const extra=promptCards(pid,r);return extra?`<div class="ds-module">${iteration(pid,r)}${extra}</div>`:iteration(pid,r)}).join('')||'<p class="small mid">No designs saved here yet.</p>'}</section>`}).join('')
-    :`<div class="card col" style="align-items:center;padding:40px"><p class="mid">${canMake()?'You have no workspace yet. Create one and choose who reviews.':'No one has added you to a workspace yet.'}</p></div>`);
+    :`<div class="card col" style="align-items:center;padding:40px"><p class="mid">${canMake()?'You have no workspace yet. Create one and choose who reviews.':'No one has added you to a workspace yet.'}</p></div>`)+archived(old);
 }
 // who can approve something here: everyone in the team who did not make every variant
 const approvalCount=r=>{const g=groupOf(r), team=activePeople().map(idOf).filter(x=>!g||g.members.includes(x));
@@ -1754,7 +1761,7 @@ V.workspace=id=>{
   const r=(S.reviews||{})[id];
   if(!r) return workspacePage(id);
   const member=groupOf(r)?.members.includes(meId());
-  const me=meId(), fin=finalOf(r), picks=fin.length?[]:picksOf(id,r), boss=isCreator(r), prob=probOf(id), p=P(prob), live=p&&p.t===r.title, kind=isGift(r.title)?'gift':'rows';
+  const me=meId(), fin=finalOf(r), picks=fin.length?[]:picksOf(id,r), shelved=!!groupOf(r)?.archived, boss=isCreator(r), prob=probOf(id), p=P(prob), live=p&&p.t===r.title, kind=isGift(r.title)?'gift':'rows';
   const counts=r.variants.map(v=>tally(r,v.id).length), most=Math.max(...counts), a=approvalCount(r);
   const score=!shared()&&kind==='gift'?[[8.6,8.2,'$1.03 to $1.06'],[7.4,6.9,'$1.03 to $1.04'],[8.1,7.7,'$1.03 to $1.05']]:[];
   const bar=(label,val,color)=>`<div class="ds-score"><span>${label}</span><span class="mood"><i style="width:${val*10}%;background:${color}"></i></span><b>${val}</b></div>`;
@@ -1764,9 +1771,9 @@ V.workspace=id=>{
   const voted=k=>k===r.creator?'<span class="small soft">Creator</span>':r.approvals[k]?.length?'<span class="an-chip good">Voted</span>':'<span class="an-chip">Waiting</span>';
   const team=[r.creator,...(groupOf(r)?.members||[]).filter(k=>k!==r.creator&&activePeople().some(x=>idOf(x)===k))];
   return `<header><div class="grow"><p class="small soft"><a href="#workspace">Workspace</a> › <a href="#workspace/${esc(r.group||'')}">${esc(groupOf(r)?.name||'Review')}</a></p><h1>${esc(r.title)}</h1><p class="row wrap small">${r.sev?pill(esc(r.sev),r.sev==='High'?'#e5484d':''):''}<span class="an-chip ${fin.length?'good':'wait-chip'}">${fin.length?'Finalized · '+fin.length+(fin.length===1?' variant':' variants'):'Voting open'}</span><span class="mid">${r.variants.length} ${r.variants.length===1?'variant':'variants'}${fin.length?' · '+fin.length+' finalized':picks.length?' · '+picks.length+' selected':''}</span></p></div>
-    ${fin.length&&boss?`<div class="fin-head">${boss?`<button type="button" class="link" data-act="finUndo" data-arg="${esc(id)}">Undo finalize</button>`:''}</div>`:''}</header>
-  <div class="ds-review"><div class="col"><div class="card col"><div class="row between wrap"><div class="row wrap"><h2>Variants</h2>${boss&&!fin.length?'<span class="small soft">Pick up to 2 to finalize</span>':''}</div>${live&&can('studio')&&canDesign()?`<button type="button" class="btn alt" data-act="wsAdd" data-arg="${id}">Add variant</button>`:''}</div>${r.variants.map((v,k)=>{const names=tally(r,v.id), lead=most&&names.length===most, done=fin.includes(v.id), on=picks.includes(v.id), full=!on&&picks.length>=2;
-      return `<div class="ds-var ${done?'done':fin.length?'out':on?'picked':''}"><button type="button" class="ds-thumb" aria-label="Open variant ${k+1}" data-act="${live&&can('studio')?'dsOpen':'wsPeek'}" data-arg="${id}|${k}"><div>${dsBoard(kind,prob,v.style,{after:true,phone:true,thumb:true})}</div></button>
+    ${fin.length&&boss&&!shelved?`<div class="fin-head">${boss?`<button type="button" class="link" data-act="finUndo" data-arg="${esc(id)}">Undo finalize</button>`:''}</div>`:''}</header>
+  <div class="ds-review"><div class="col"><div class="card col"><div class="row between wrap"><div class="row wrap"><h2>Variants</h2>${boss&&!fin.length?'<span class="small soft">Pick up to 2 to finalize</span>':''}</div>${live&&!shelved&&can('studio')&&canDesign()?`<button type="button" class="btn alt" data-act="wsAdd" data-arg="${id}">Add variant</button>`:''}</div>${r.variants.map((v,k)=>{const names=tally(r,v.id), lead=most&&names.length===most, done=fin.includes(v.id), on=picks.includes(v.id), full=!on&&picks.length>=2;
+      return `<div class="ds-var ${done?'done':fin.length?'out':on?'picked':''}"><button type="button" class="ds-thumb" aria-label="Open variant ${k+1}" data-act="${live&&!shelved&&can('studio')?'dsOpen':'wsPeek'}" data-arg="${id}|${k}"><div>${dsBoard(kind,prob,v.style,{after:true,phone:true,thumb:true})}</div></button>
       <div class="col grow" style="gap:8px"><div class="vname"><h3>Variant ${k+1}</h3>${lead?'<span class="an-chip good">Best score</span>':''}${fin.length?`<span class="an-chip ${done?'good':''}">${done?'Finalized':'Not finalized'}</span>`:boss?`<span class="fin-wrap"><button type="button" class="fin-pick" role="checkbox" aria-checked="${on}" aria-disabled="${full}" aria-label="Finalize variant ${k+1}" data-act="finPick" data-arg="${esc(id)}|${esc(v.id)}"><i aria-hidden="true">${on?'✓':''}</i>Finalize</button>${full?'<span class="fin-tip" role="tooltip">Up to 2 can be finalized. Untick one first.</span>':''}</span>`:''}</div>
       <p class="row small mid">${ava(who(v.by).name)}${esc(who(v.by).name)}</p>${score[k]?bar('UX rating',score[k][0],'#155dfc')+bar('Business impact',score[k][1],'#047857')+`<p class="small soft">Online revenue per visit, ${score[k][2]}. Sample scores.</p>`:''}
       <p class="small soft" title="${esc(names.map(x=>who(x).name).join(', '))}">${names.length?names.length+' of '+a.of+' gave a +1':'No +1 yet'}</p>
@@ -3129,6 +3136,8 @@ const ACT={
     const n=Object.values(S.reviews||{}).filter(r=>r.group===id).length;S.wsm={...S.wsm,del:id};
     pop(modalBox('Trash workspace?',`<p><b>${esc(g.name)}</b> will be removed for its ${peopleCount(g.members.length)}.</p><p class="mid">${n?`${n===1?'The design saved in it is':'The '+n+' designs saved in it are'} deleted too, with all approvals and comments. `:''}This cannot be undone.</p>`,'<button class="btn">Trash workspace</button>','wsDelete'))},
   wsCopy:pid=>{const r=S.reviews[pid];if(!r||!(isCreator(r)||may('tickets'))||!finalOf(r).length)return;const t=ticketOf(pid,r);navigator.clipboard?.writeText(t).then(()=>toast('Ticket copied'),()=>toast('Copy is blocked in this browser'))},
+  wsArch:a=>{const [id,on]=a.split('|'),g=(S.groups||[]).find(x=>x.id===id);if(!g||!canTrash(g)||on==='1'&&!canArchive(g))return;
+    g.archived=on==='1';if(g.archived&&location.hash.includes(id))go('workspace');else render();toast(g.archived?'Workspace archived':'Workspace restored');if(shared())send({op:'archive',id,on:g.archived})},
   finPick:a=>{const [pid,vid]=a.split('|'),r=S.reviews[pid];if(!r||!isCreator(r))return;const now=picksOf(pid,r);
     if(!now.includes(vid)&&now.length>=2)return toast('Up to 2 can be finalized. Untick one first.');
     (S.pick=S.pick||{})[pid]=now.includes(vid)?now.filter(x=>x!==vid):[...now,vid];render()},
