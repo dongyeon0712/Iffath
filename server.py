@@ -334,7 +334,7 @@ def change(db, user, body):
                 if str(v.get("by", me)) != me:
                     continue  # each person changes only their own variants
                 style = {}
-                for k, x in list(v["style"].items())[:10]:
+                for k, x in list(v["style"].items())[:12]:
                     if k == "rows" and isinstance(x, list):
                         style[k] = [[str(c)[:200] for c in row[:3]] for row in x[:10] if isinstance(row, list) and len(row) >= 3]
                     else:
@@ -767,8 +767,8 @@ Honesty rules, which matter more than completeness:
 - struggles: each separate moment in the session recording frames where someone is visibly having trouble with this problem.
   recording is that frame's file name, moment one short sentence. Empty when there are no recordings or none shows it.
 For each problem give 2 or 3 different solutions. Keep wording short and plain (titles under 70 characters).
-"before" is a simple phone-screen sketch of the problem area as 3 to 6 rows, top to bottom; use kind "missing" for what
-is absent. Each solution's "after" is the same screen with its change, changed rows marked "new". Main buttons use "button".
+"before" is a simple sketch of the whole screen where the problem happens, from header to the last section, as 6 to 10
+rows, top to bottom, not only the problem area; use kind "missing" for what is absent. Each solution's "after" is the same screen with its change, changed rows marked "new". Main buttons use "button".
 where, changes, checks and guardrails are notes for the engineer who builds it.
 {context}"""
 
@@ -780,8 +780,8 @@ DESIGN_PROMPT = """You are the AI design partner inside kae.do, chatting with a 
 First write "reply": a short, friendly answer in one to three plain sentences, to what they just said.
 Then "options": only when they want something changed or ask for ideas, give up to 3 clearly different ways to do it (one is
 enough for a precise request). For a greeting, a question or small talk, "options" is empty.
-Each option has a short name (under 40 characters), one plain sentence saying what changes, and the whole screen as 3 to 8
-rows, top to bottom. Mark changed or added rows with kind "new"; an unchanged main button uses "button". Keep the current
+Each option has a short name (under 40 characters), one plain sentence saying what changes, and the whole screen as 3 to 10
+rows, top to bottom. Keep every row the current screen has, not only the ones you change. Mark changed or added rows with kind "new"; an unchanged main button uses "button". Keep the current
 colours, corners and spacing unless the thought is about them or an idea needs it.
 The only button colours are #cf7a59 terracotta, #10291f deep green, #2f6b4a forest green and #9aa584 sage. The only card
 colours are #ece5d5 sand, #faf7f0 cream, #ffffff white and #dbe4d6 mint. If they ask for something you cannot do, such as

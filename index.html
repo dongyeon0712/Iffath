@@ -358,6 +358,13 @@ table.rows.people tr{cursor:default}table.people .acts{justify-content:flex-end;
 .guard-card{display:flex;flex-direction:column;gap:14px;margin-top:16px}.guards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}.guard{display:flex;flex-direction:column;gap:8px}
 .guard-tag{display:inline-block;padding:4px 10px;border-radius:999px;background:#fef3f2;color:#b42318;font-size:12px;font-weight:600;white-space:nowrap}.guard-tag.warn{background:#fffaeb;color:#b54708;margin-right:8px}
 .guard-bar{height:6px;border-radius:3px;background:#f3f4f6;overflow:hidden}.guard-bar i{display:block;height:100%;background:#d92d20}
+/* a whole page: a wide layout for Desktop, one column for Phone */
+.ds.desk{min-width:620px}.ds .sk{display:block;flex:none;max-width:100%;border-radius:calc(var(--r)/3);background:#e2ddce}.ds-bar .sk{background:rgba(255,255,255,.28)}.ds-nav,.ds-filters{display:flex;gap:10px}.ds-nav{margin-right:12px}
+.ds-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}.ds-cols.wide{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.ds-col{display:flex;flex-direction:column;gap:var(--g);min-width:0}
+.ds-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.ds-tile{display:flex;flex-direction:column;gap:7px;background:var(--c);border-radius:var(--r);padding:var(--g);min-width:0}
+.ds-line{display:flex;align-items:center;gap:12px;background:var(--c);border-radius:var(--r);padding:var(--g)}.ds-line span{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ds-sum{background:var(--c);border-radius:var(--r);padding:14px}.ds-foot{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ddd6c6;padding-top:14px;margin-top:6px}
+.ds.phone .ds-cols{grid-template-columns:minmax(0,1fr)}.ds.phone .ds-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:1000px){.ds-studio,.ds-review{grid-template-columns:minmax(0,1fr)}}
 .card.ds-canvas{padding:28px 32px}
 @media(max-width:600px){.card.ds-canvas{padding:20px 18px}}
@@ -1273,15 +1280,35 @@ function afterRows(pid,sols){
   lists.slice(1).forEach(list=>list.filter(r=>r[2]==='new'&&!out.some(x=>x[0]===r[0])).forEach(r=>{const at=out.findIndex(x=>String(x[2]).startsWith('cta'));out.splice(at<0?out.length:at,0,r)}));
   return out;
 }
+// the whole page around the sketched rows. What the sketch does not say is drawn as grey blocks, never made-up text
+function fullScreen(screen,rows,phone){
+  const name=String(screen).replace(/\s*\((mobile|phone|desktop)[^)]*\)/i,''), type=/cart|checkout|bag|basket|payment/i.test(name)?'cart':/categor|collection|listing|search|results/i.test(name)?'list':/product|detail|pdp|item/i.test(name)?'product':'page';
+  const has=re=>rows.some(r=>re.test(r[0])), html=list=>list.map(r=>r[1]).join('');
+  const sk=(w,h=10)=>`<i class="sk" style="width:${w};height:${h}px"></i>`, tile=()=>`<div class="ds-tile">${sk('100%',phone?110:130)}${sk('75%')}${sk('35%')}</div>`;
+  const tiles=n=>`<div class="ds-tiles">${Array.from({length:n},tile).join('')}</div>`, line=()=>`<div class="ds-line">${sk('56px',56)}<span>${sk('70%')}${sk('40%')}</span>${sk('44px')}</div>`;
+  const top=`<div class="ds-bar"><span aria-hidden="true">☰</span> ${esc(S.mode==='demo'?'Hearth and Co.':S.company||'Your store')}<span class="grow"></span>${phone?'':`<span class="ds-nav">${sk('54px',8)}${sk('54px',8)}${sk('54px',8)}</span>`}<span aria-hidden="true">♡ 🛒</span></div>`;
+  const head=`<small>Home / ${esc(name)}</small><h3>${esc(name)}</h3>`;
+  let body;
+  if(type==='product'){
+    const photo=rows.filter(r=>/photo|image|gallery/i.test(r[0])), rest=rows.filter(r=>!photo.includes(r));
+    body=`<small>Home / ${esc(name)}</small><div class="ds-cols"><div class="ds-col">${sk('100%',phone?260:380)}${html(photo)}</div><div class="ds-col">${has(/title|name/i)?'':sk('80%',22)}${has(/price/i)?'':sk('30%',18)}${html(rest)}${has(/button|cart|cta|buy/i)?'':sk('100%',40)}${sk('100%')}${sk('92%')}${sk('60%')}</div></div><h4>${sk('140px',14)}</h4>${tiles(phone?2:4)}`;
+  }else if(type==='list') body=`${head}<div class="ds-filters">${sk('82px',30)}${sk('82px',30)}${sk('82px',30)}</div>${html(rows)}${tiles(phone?6:8)}`;
+  else if(type==='cart') body=`${head}<div class="ds-cols wide"><div class="ds-col">${line()}${line()}${html(rows)}</div><div class="ds-col ds-sum">${sk('50%',16)}${sk('100%')}${sk('100%')}${sk('70%')}${sk('100%',40)}</div></div>`;
+  else body=`${head}${html(rows)}${tiles(phone?4:6)}`;
+  return `<div class="ds-page">${top}${body}<div class="ds-foot">${sk('30%')}${sk('20%')}${sk('24%')}</div></div>`;
+}
 function dsBoard(kind,pid,style,o){
   const b=dsPick('btn',style.btn)[0], vars=`--b:${b};--bt:${onColor(b)};--c:${dsPick('card',style.card)[0]};--r:${dsPick('corners',style.corners)[2]}px;--g:${dsPick('spacing',style.spacing)[2]}px;font-family:${dsPick('font',style.font)[2]}`;
   const mark=(n,body)=>o.after?`<div class="ds-mark" aria-label="Change ${n}"><em>${n}</em>${body}</div>`:'';
   if(kind!=='gift'||(o.after&&style.rows)){
     const base=DESIGN[pid]; if(!base) return '<p class="mid">This design came from an earlier analysis.</p>';
     const list=o.after?style.rows||afterRows(pid,style.sols):base.before;
-    return `<div class="ds ${o.phone?'phone':''}" style="${vars}"><div class="ds-page"><div class="ds-bar">${esc(base.screen)}</div>${list.map(([label,value,st=''])=>{
+    const rows=list.map(([label,value,st=''])=>{
       const body=st.startsWith('cta')||(st==='new'&&/^(main )?button$/i.test(label))?`<div class="ds-btn ${style.big?'big':''}">${value}</div>`:`<div class="ds-card"><small>${label}</small><span>${value}</span></div>`;
-      return st==='new'?mark(list.filter(r=>r[2]==='new').findIndex(r=>r[0]===label)+1,body):body}).join('')}</div></div>`;
+      return [label,st==='new'?mark(list.filter(r=>r[2]==='new').findIndex(r=>r[0]===label)+1,body):body]});
+    // small previews show just the sketched rows, so the change stays in view
+    if(o.thumb) return `<div class="ds ${o.phone?'phone':''}" style="${vars}"><div class="ds-page"><div class="ds-bar">${esc(base.screen)}</div>${rows.map(r=>r[1]).join('')}</div></div>`;
+    return `<div class="ds ${o.phone?'phone':'desk'}" style="${vars}">${fullScreen(base.screen,rows,o.phone)}</div>`;
   }
   const top=`<div class="ds-bar"><span aria-hidden="true">☰</span> Hearth and Co.<span class="grow"></span><span aria-hidden="true">♡ 🛒</span></div>`;
   const item=(cat,name,price,tone)=>`<div class="ds-card ds-item"><span class="ds-img" style="background:${tone}"></span><small>${cat}</small><span>${name}</span><span class="row between"><b>${price}</b><i class="ds-go" aria-hidden="true">›</i></span></div>`;
@@ -1307,12 +1334,25 @@ const probOf=key=>String(key).split(':')[0]; // a saved design is "p1" or, in a 
 const keyOf=p=>Object.entries(S.reviews||{}).filter(([k,r])=>probOf(k)===p.id&&r.title===p.t).sort((a,b)=>(b[0]===S.dsFrom?.[p.id])-(a[0]===S.dsFrom?.[p.id])||(!!groupOf(b[1])?.members.includes(meId()))-(!!groupOf(a[1])?.members.includes(meId()))||b[1].at-a[1].at)[0]?.[0];
 const reviewOf=p=>(S.reviews||{})[keyOf(p)]||null;
 const solKey=id=>(picks(id).length?picks(id):[0]).join(',');
+// each variant belongs to the option it was made from ('all' for every pick together). Older ones may not say
+const optOf=(p,v,k)=>{const o=v.style.opt;return o==='all'?'all':o!==undefined&&o!==''?+o:k===0?+solKey(p.id).split(',')[0]:null};
+function viewOf(p){
+  const mine=solKey(p.id).split(',').map(Number).filter(i=>solsOf(p.id)[i]), seen=dsState().view?.[p.id];
+  return mine.length<2?mine[0]??0:seen==='all'?'all':mine.includes(seen)?seen:mine[0];
+}
+// selecting a variant shows the option it came from
+function showVariant(p,k){const st=dsState(),v=variantsOf(p)[k];st.v=k;const o=v&&optOf(p,v,k);if(o!==null&&o!==undefined)(st.view=st.view||{})[p.id]=o}
 function variantsOf(p){
   const saved=reviewOf(p)?.variants||[], draft=((S.drafts||{})[p.id+p.t]||[]).filter(d=>d.by===meId()), key=solKey(p.id);
   const list=saved.map(v=>v.by===meId()&&draft.find(d=>d.id===v.id)||v);
   draft.filter(d=>!saved.some(v=>v.id===d.id&&v.by===meId())).forEach(d=>list.push(saved.some(v=>v.id===d.id)?{...d,id:nextId(list)}:d));
   if(!list.length) list.push({id:'v1',by:canDesign()?meId():'',style:{...dsStyle}});
-  return list.map(v=>v.by===meId()||!v.by?{...v,style:{...v.style,sols:key}}:v);
+  return list.map((v,k)=>{
+    if(v.by!==meId()&&v.by) return v;
+    // a saved variant without an option is left as it was, so it does not count as changed
+    const o=v.style.opt!==undefined||!saved.some(x=>x.id===v.id)?optOf(p,v,k):null, one=typeof o==='number';
+    return {...v,style:{...v.style,...(o===null?{}:{opt:String(o)}),sols:one?String(o):key}};
+  });
 }
 const inMarketing=()=>!S.preview&&/marketing/i.test(S.teams[S.people.find(x=>(shared()?x.email:x.name)===meId())?.team]?.name||'');
 const canDesign=()=>access(myRole()).features.design&&(EDIT_ROLES.includes(myRole())||inMarketing());
@@ -1325,10 +1365,15 @@ function dsEdit(change,add){
   const p=P(S.studio); if(!p||!canDesign()) return toast('Your role cannot change designs');
   const list=JSON.parse(JSON.stringify(variantsOf(p))), st=dsState();
   let i=Math.min(st.v,list.length-1);
+  const view=viewOf(p), from=optOf(p,list[i],i), other=from!==null&&from!==view;
   if(!add){const trial=JSON.parse(JSON.stringify(list));change(trial,i);if(JSON.stringify(trial)===JSON.stringify(list)) return render()}
+  // a change made while looking at another option starts a variant for that option
+  if(!add&&other) add=true;
   if(add||list[i].by!==meId()){
     if(list.length>=12) return toast('This design already has 12 variants');
-    list.push({id:nextId(list),by:meId(),style:{...list[i].style,sols:solKey(p.id)}});i=st.v=list.length-1;
+    const opt=add?view:from??view, style={...list[i].style,opt:String(opt),sols:opt==='all'?solKey(p.id):String(opt)};
+    if(add&&other) delete style.rows; // the other option's screen does not carry over
+    list.push({id:nextId(list),by:meId(),style});i=st.v=list.length-1;
     toast('Your own copy: Variant '+list.length);
   }
   if(change) change(list,i);
@@ -1636,7 +1681,8 @@ V.studio=id=>{
   const busy=aiBusy===id, ideas=st.ideas?.[id]||[];
   const sols=solsOf(id), mine=solKey(id).split(',').map(Number).filter(i=>sols[i]), n=mine[0]??0,
     seen=(st.view||{})[id], view=mine.length<2?n:seen==='all'?'all':mine.includes(seen)?seen:n,
-    letter=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i], order=[...mine,'all'], at=order.indexOf(view), T=real()?TECH[id][n]||TECH[id][0]:TECH[id];
+    letter=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i], order=[...mine,'all'], at=order.indexOf(view), T=real()?TECH[id][n]||TECH[id][0]:TECH[id],
+    none=optOf(p,v,i)!==null&&optOf(p,v,i)!==view&&mine.length>1;
   const eng=real()?mine.map(i=>`<b>${esc(sols[i].t)}</b>${ownEng(id,i)}`).join(''):T?`<div class="card col"><h2>Where to change</h2><dl class="kv"><dt>Page</dt><dd>${T.page}</dd><dt>Element</dt><dd>${T.el}</dd><dt>What we found</dt><dd>${T.found}</dd></dl></div>`:'';
   const prompt=`${mine.map(i=>sols[i].t).join(' + ')||p.t}. Problem: ${p.sum} Keep checkout logic unchanged. Add a tracking event so the result can be measured.`;
   const swatches=(key,label)=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${label}</span><div class="row">${DS[key].map(([c,name])=>`<button type="button" class="ds-sw ${s[key]===c?'on':''}" style="background:${c}" aria-label="${label}: ${name}" title="${name}" aria-pressed="${s[key]===c}" ${edit?'':'disabled'} data-act="dsSet" data-arg="${key}|${c}">${s[key]===c?`<span style="color:${onColor(c)}">✓</span>`:''}</button>`).join('')}</div></div>`;
@@ -1652,13 +1698,14 @@ V.studio=id=>{
     <div class="row between wrap"><p role="status"><span class="small soft">Now showing${view==='all'?'':' '+letter(view)}</span><br><b>${view==='all'?'All '+mine.length+' solutions together':esc(sols[view].t)}</b></p>
       ${mine.length>1?`<span class="row"><button type="button" class="btn alt sm" data-act="dsSol" data-arg="${id}|${order[(at+order.length-1)%order.length]}">← Previous</button><span class="small soft">${at+1} of ${order.length}</span><button type="button" class="btn alt sm" data-act="dsSol" data-arg="${id}|${order[(at+1)%order.length]}">Next →</button></span>`:''}</div>
     ${kind==='gift'&&mine.length>1?'<p class="small soft">The Gift pages screen is the same for every solution.</p>':''}</section>`:''}
-  <div class="vchips" role="group" aria-label="Variants">${list.map((x,k)=>`<button type="button" class="v ${k===i?'on':''}" aria-pressed="${k===i}" data-act="dsVar" data-arg="${k}" title="${esc(byline(x.by))}">Variant ${k+1}${saved&&!saved.variants.some(o=>o.id===x.id)?' · not saved':''}</button>`).join('')}<span class="grow"></span>
+  ${none?`<p class="small mid" role="status">No variant for ${view==='all'?'all together':letter(view)} yet. ${edit?'Add variant, or change the design, to start one.':''}</p>`:''}
+  <div class="vchips" role="group" aria-label="Variants">${list.map((x,k)=>{const o=optOf(p,x,k), on=k===i&&!none;return `<button type="button" class="v ${on?'on':''}" aria-pressed="${on}" data-act="dsVar" data-arg="${k}" title="${esc(byline(x.by))}">Variant ${k+1}${mine.length>1&&o!==null?' · '+(o==='all'?'All together':sols[o]?letter(o):''):''}${saved&&!saved.variants.some(o=>o.id===x.id)?' · not saved':''}</button>`}).join('')}<span class="grow"></span>
     ${edit&&v.by===meId()&&list.length>1&&!isSaved?`<button type="button" class="link small" data-act="dsDelAsk" data-arg="${esc(v.id)}">Remove variant ${i+1}</button>`:''}${edit?'<button class="btn alt" data-act="dsAdd">Add variant</button>':''}</div>
   ${!edit&&!saved?'<p class="small mid">No design has been shared with you yet. This is the suggested screen.</p>':''}
   <div class="ds-studio"><div class="card col ds-canvas"><div class="row wrap between">${dsSeg('Screen','phone',st.phone?'1':'0',[['0','Desktop'],['1','Phone']])}
       <label class="small row">Zoom <select data-change="dsZoom" class="level">${[75,100,125].map(z=>`<option value="${z}" ${st.zoom===z?'selected':''}>${z}%</option>`).join('')}</select></label>
       ${dsSeg('Version','after',st.after?'1':'0',[['0','Before'],['1','After']])}</div>
-    <div class="ds-scroll"><div style="zoom:${st.zoom/100}">${dsBoard(kind,id,st.after?{...s,sols:view==='all'?s.sols:String(view)}:dsStyle,{after:st.after,phone:st.phone})}</div></div></div>
+    <div class="ds-scroll"><div style="zoom:${st.zoom/100}">${dsBoard(kind,id,st.after?{...s,sols:view==='all'?s.sols:String(view)}:dsStyle,{after:st.after,phone:st.phone})}</div></div>${kind==='rows'||st.after&&s.rows?'<p class="small soft">Grey blocks stand for the parts of the page this design does not change.</p>':''}</div>
   <div class="col">${testCard(p,saved,keyOf(p)||id)}${edit?`
     <div class="card col"><div class="row between"><h2>${S.company?esc(S.company)+' design system':'Design system'}</h2><span class="small soft">Variant ${i+1}</span></div>${swatches('btn','Button color')}${swatches('card','Card color')}${group('corners','Corners')}${group('spacing','Spacing')}
       <label class="f">Text<select data-change="dsFont">${DS.font.map(f=>`<option value="${f[0]}" ${s.font===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>
@@ -3004,9 +3051,9 @@ const ACT={
   studio:id=>{go('studio/'+id)},
   addPerson:()=>{}, rmPerson:()=>{},
   dsSet:a=>{const [k,v]=a.split('|');if(k==='phone'||k==='after'){dsState()[k]=v==='1';return render()}dsEdit((list,i)=>list[i].style[k]=v)},
-  dsVar:k=>{dsState().v=+k;render()},
+  dsVar:k=>{const p=P(S.studio);if(!p)return;showVariant(p,+k);render()},
   dsIdea:k=>useIdea(k),
-  dsSol:a=>{const [id,i]=a.split('|'),st=dsState();(st.view=st.view||{})[id]=i==='all'?'all':+i;st.after=true;render();root.querySelector(`.ds-tabs [data-arg="${a}"]`)?.focus({preventScroll:true})},
+  dsSol:a=>{const [id,i]=a.split('|'),st=dsState(),p=P(id),want=i==='all'?'all':+i;(st.view=st.view||{})[id]=want;st.after=true;const list=variantsOf(p),cur=Math.min(st.v,list.length-1),at=optOf(p,list[cur],cur)===want?cur:list.findIndex((v,k)=>optOf(p,v,k)===want);if(at>=0)st.v=at;render();root.querySelector(`.ds-tabs [data-arg="${a}"]`)?.focus({preventScroll:true})},
   dsFigma:()=>{
     const zoom=root.querySelector('.ds-scroll>div'), was=zoom?.style.zoom;if(!zoom) return;
     zoom.style.zoom=1;const svg=screenSvg(zoom);zoom.style.zoom=was;  // copied at full size
@@ -3023,7 +3070,7 @@ const ACT={
   topRestore:()=>{S.dismissed=[];render()}, countNow:()=>{countMentions(true);render()},
   drOpen:()=>{S.drOpen=!S.drOpen;render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   drPick:k=>{S.dr={cmp:true,...S.dr,k};S.drOpen=k==='custom';render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
-  dsOpen:a=>{const [pid,k]=a.split('|');dsState().v=+k;dsState().after=true;(S.dsFrom=S.dsFrom||{})[probOf(pid)]=pid;go('studio/'+probOf(pid));window.scrollTo(0,0)},
+  dsOpen:a=>{const [pid,k]=a.split('|'),p=P(probOf(pid));if(p)showVariant(p,+k);dsState().after=true;(S.dsFrom=S.dsFrom||{})[probOf(pid)]=pid;go('studio/'+probOf(pid));window.scrollTo(0,0)},
   wsAdd:pid=>{const id=probOf(pid);(S.dsFrom=S.dsFrom||{})[id]=pid;S.studio=id;dsState().after=true;dsEdit(null,true);go('studio/'+id);window.scrollTo(0,0)},
   dsSave:()=>{if(!P(S.studio)||!canDesign()||!may('send'))return;S.tsBack=false;rePop(reviewBox)},
   rvEdit:()=>{S.tsBack=true;ACT.tsOpen(keyOf(P(S.studio))||S.studio)},
