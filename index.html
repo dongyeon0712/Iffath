@@ -1701,6 +1701,7 @@ V.studio=id=>{
   ${none?`<p class="small mid" role="status">No variant for ${view==='all'?'all together':letter(view)} yet. ${edit?'Add variant, or change the design, to start one.':''}</p>`:''}
   <div class="vchips" role="group" aria-label="Variants">${list.map((x,k)=>{const o=optOf(p,x,k), on=k===i&&!none;return `<button type="button" class="v ${on?'on':''}" aria-pressed="${on}" data-act="dsVar" data-arg="${k}" title="${esc(byline(x.by))}">Variant ${k+1}${mine.length>1&&o!==null?' · '+(o==='all'?'All together':sols[o]?letter(o):''):''}${saved&&!saved.variants.some(o=>o.id===x.id)?' · not saved':''}</button>`}).join('')}<span class="grow"></span>
     ${edit&&v.by===meId()&&list.length>1&&!isSaved?`<button type="button" class="link small" data-act="dsDelAsk" data-arg="${esc(v.id)}">Remove variant ${i+1}</button>`:''}${edit?'<button class="btn alt" data-act="dsAdd">Add variant</button>':''}</div>
+  ${edit&&mine.length>1&&v.by===meId()&&optOf(p,v,i)===null?`<div class="row wrap" role="group" aria-label="Option for Variant ${i+1}"><span class="small mid">Which option is Variant ${i+1} for?</span>${order.map(o=>`<button type="button" class="btn alt sm" data-act="dsTie" data-arg="${o}">${o==='all'?'All together':letter(o)}</button>`).join('')}</div>`:''}
   ${!edit&&!saved?'<p class="small mid">No design has been shared with you yet. This is the suggested screen.</p>':''}
   <div class="ds-studio"><div class="card col ds-canvas"><div class="row wrap between">${dsSeg('Screen','phone',st.phone?'1':'0',[['0','Desktop'],['1','Phone']])}
       <label class="small row">Zoom <select data-change="dsZoom" class="level">${[75,100,125].map(z=>`<option value="${z}" ${st.zoom===z?'selected':''}>${z}%</option>`).join('')}</select></label>
@@ -3051,6 +3052,9 @@ const ACT={
   studio:id=>{go('studio/'+id)},
   addPerson:()=>{}, rmPerson:()=>{},
   dsSet:a=>{const [k,v]=a.split('|');if(k==='phone'||k==='after'){dsState()[k]=v==='1';return render()}dsEdit((list,i)=>list[i].style[k]=v)},
+  dsTie:o=>{const p=P(S.studio);if(!p||!canDesign())return;const st=dsState(),list=JSON.parse(JSON.stringify(variantsOf(p))),v=list[Math.min(st.v,list.length-1)];if(v.by!==meId())return;
+    v.style={...v.style,opt:o,sols:o==='all'?solKey(p.id):o};(st.view=st.view||{})[p.id]=o==='all'?'all':+o;
+    (S.drafts=S.drafts||{})[p.id+p.t]=list.filter(x=>x.by===meId());render()},
   dsVar:k=>{const p=P(S.studio);if(!p)return;showVariant(p,+k);render()},
   dsIdea:k=>useIdea(k),
   dsSol:a=>{const [id,i]=a.split('|'),st=dsState(),p=P(id),want=i==='all'?'all':+i;(st.view=st.view||{})[id]=want;st.after=true;const list=variantsOf(p),cur=Math.min(st.v,list.length-1),at=optOf(p,list[cur],cur)===want?cur:list.findIndex((v,k)=>optOf(p,v,k)===want);if(at>=0)st.v=at;render();root.querySelector(`.ds-tabs [data-arg="${a}"]`)?.focus({preventScroll:true})},
