@@ -504,6 +504,19 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 /* the bell: a white circle with a blue dot when something needs attention */
 button.btn[data-act="bell"][data-act]{width:40px;height:40px;min-height:40px;border-radius:50%;border:1px solid var(--line);background:#fff}
 [data-act="bell"] svg{width:19px;height:19px;color:var(--ink)}[data-act="bell"] .badge{top:8px;right:8px;min-width:9px;width:9px;height:9px;padding:0;background:var(--blue);box-shadow:0 0 0 2px #fff;font-size:0}
+/* review the test setup before saving (Figma 534:8351) */
+.modal.rv{width:min(760px,100%);max-width:760px;max-height:calc(100vh - 40px);display:flex;flex-direction:column;gap:0;overflow:hidden;padding:0;border-radius:20px;color:#101828}
+.rv header{display:block;flex:none;margin:0;padding:20px 32px 14px;border-bottom:1px solid var(--line)}.rv header h2{margin:0;font-size:20px}.rv header p{margin:6px 0 0;font-size:13px;color:#6a7282}
+.rv-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:10px 32px 14px}
+.rv-row{display:flex;gap:16px;align-items:flex-start;padding:7px 0;font-size:13px;line-height:18px}.rv-row+.rv-row{border-top:1px solid var(--line)}
+.rv-k{flex:none;width:190px;color:#6a7282}.rv-v{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}.rv-row .ts-chip{flex:none;justify-content:center;min-width:22px;padding:2px 5px}
+.rv-confirm{flex:none;display:flex;flex-direction:column;gap:8px;border:0;margin:0;padding:12px 16px;border-radius:12px;background:#f9fafb;font-size:13px}.rv-confirm b{font-size:14px}
+.rv-confirm label{display:flex;gap:10px;align-items:flex-start;line-height:18px;cursor:pointer}.rv-confirm input{flex:none;width:16px;height:16px;margin:1px 0 0;accent-color:var(--blue)}
+.rv footer{flex:none;padding:12px 32px;border-top:1px solid var(--line)}.rv .btn.rv-edit{border-color:var(--line);color:#101828}
+@media(max-width:620px){.rv header,.rv-body,.rv footer{flex:none;padding-left:18px;padding-right:18px}.rv-row{flex-wrap:wrap;gap:4px 10px}.rv-k{width:100%}}
+.rv header .row{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:16px}
+.rv .ts-close{flex:none;display:grid;place-items:center;width:32px;height:32px;margin:0;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;font-size:14px;line-height:1;cursor:pointer}
+.rv-body>div:first-child{flex:none}
 </style>
 </head>
 <body>
@@ -1367,6 +1380,34 @@ function savedToast(name,pid){
   const t=document.getElementById('toasts');t.innerHTML=`<div class="toast">Saved to ${esc(name)} <a href="#workspace/${esc(pid)}" style="color:#93c5fd;margin-left:12px">Open workspace</a></div>`;
   t.firstChild.style.pointerEvents='auto';clearTimeout(toast.h);toast.h=setTimeout(()=>t.innerHTML='',6000);
 }
+// Save to workspace starts here: the test setup is read over and confirmed, then the workspace is picked
+const RV_CHECKS=n=>[`The changes in ${n} match the hypothesis`,'The primary metric and the guardrails are the right ones','The dates and the sample size are realistic'];
+function reviewBox(){
+  const p=P(S.studio), old=reviewOf(p), t=testOf(p,old), list=variantsOf(p), arms=list.length, d=defaultTest(p,arms), name='Variant '+(Math.min(dsState().v,arms-1)+1);
+  const n=sampleSize(t), ctl=num(t.control)>0&&num(t.control)<100?Math.round(num(t.control)):Math.ceil(100/(arms+1)), each=Math.floor((100-ctl)/arms);
+  const src=(k,from)=>tsChip(JSON.stringify(t[k])!==JSON.stringify(d[k])?'you':tsSrc(from),true);
+  const rel=num(t.mde)&&num(t.baseline)?` (${t.down?'−':'+'}${Math.round(num(t.mde)/num(t.baseline)*100)}% relative)`:'';
+  const owner=old?.creator||meId(), g=groups().find(x=>x.id===old?.group)||groups()[0], others=(g?.members||[]).filter(k=>k!==owner).map(k=>who(k).name);
+  const row=(k,v,chip)=>`<div class="rv-row"><span class="rv-k">${k}</span><span class="rv-v">${esc(v||'Not decided yet')}</span>${chip}</div>`;
+  const ticks=S.rv||[];
+  return `<div class="overlay"><div class="card modal rv" role="dialog" aria-modal="true" aria-labelledby="rv-title">
+    <header><div class="row between"><h2 id="rv-title">Review the test setup before you save</h2><button type="button" class="ts-close" data-act="close" aria-label="Close">✕</button></div><p>Check that the design in ${name} matches this test setup. You can still edit it.</p></header>
+    <div class="rv-body"><div>
+      ${row('Hypothesis',t.hypothesis,src('hypothesis','ai'))}
+      ${row('Primary metric',t.metric&&t.metric+(t.baseline?' (baseline '+t.baseline+')':''),src('metric','goals'))}
+      ${row('Secondary metrics',t.secondary.join(', ')||'None',src('secondary','ai'))}
+      ${row('Guardrail metrics',t.guardrails.join(', ')||'None',src('guardrails','ai'))}
+      ${row('Variants and traffic split',splitText(t,arms),src('control','ai'))}
+      ${row('Minimum detectable effect',t.mde&&(t.down?'−':'+')+t.mde+(/%/.test(t.baseline)?' pts':'')+rel+`, ${t.confidence}% confidence, ${t.power}% power`,src('mde','ai'))}
+      ${row('Sample size per variant',n?n.toLocaleString('en-US')+' visitors ('+(Math.ceil(n*100/Math.min(ctl,each)/100)*100).toLocaleString('en-US')+' in total)':'',tsChip('calc',true))}
+      ${row('Test dates',datesText(t),tsChip('calc',true))}
+      ${row('Success criteria',t.criteria,src('criteria','ai'))}
+      ${row('Owner and reviewers',who(owner).name+'. Reviewers: '+(others.join(', ')||'none yet'),tsChip('set',true))}</div>
+      <fieldset class="rv-confirm"><legend class="sr">Before you save, confirm</legend><b aria-hidden="true">Before you save, confirm</b>${RV_CHECKS(name).map((c,i)=>`<label><input type="checkbox" data-change="rvTick" value="${i}" ${ticks.includes(i)?'checked':''}><span>${c}</span></label>`).join('')}</fieldset></div>
+    <footer class="row between wrap">${canDesign()&&can('studio')?'<button type="button" class="btn alt rv-edit" data-act="rvEdit">✎ Edit test setup</button>':'<span></span>'}<button type="button" class="btn" id="rv-ok" data-act="rvOk" ${ticks.length===3?'':'disabled'}>Looks right, continue</button></footer></div></div>`;
+}
+root.addEventListener('change',e=>{if(e.target.dataset.change!=='rvTick')return;
+  const all=[...root.querySelectorAll('[data-change=rvTick]')];S.rv=all.filter(c=>c.checked).map(c=>+c.value);root.querySelector('#rv-ok').disabled=S.rv.length<all.length});
 async function saveDesign(gid){
   const p=P(S.studio), g=(S.groups||[]).find(x=>x.id===gid); if(!p||!g||!canDesign()) return;
   const from=keyOf(p), old=reviewOf(p), variants=JSON.parse(JSON.stringify(variantsOf(p))), approvals={};
@@ -2927,7 +2968,7 @@ const ACT={
   nav:a=>{S.editHome=false;S.bell=false;S.tab='Overview';if(a!=='settings/add')S.wiz=null;go(a);window.scrollTo(0,0)}, range:a=>{S.range=a;render()}, filter:a=>{S.filter=a;render()},
   openConn:a=>{modal={type:'conn',id:a};render();root.querySelector('.modal input').focus()},
   unconn:a=>{delete S.conn[a];render()}, unsocial:a=>{delete S.social[a];S.filter='All';render()},
-  close:()=>{modal=null;render()}, analyze,
+  close:()=>{const back=S.tsBack;S.tsBack=false;modal=null;back?rePop(reviewBox):render()}, analyze,  // back to the review if the setup was opened from it
   rec:a=>{S.rec=+a;render()}, rmOwn:i=>{FILES.splice(+i,1);keepFiles();JOB=null;render()}, trimOwn:()=>{const big=tooBig();FILES=FILES.filter(f=>!big.includes(f));keepFiles();JOB=null;render()}, delrec:a=>{S.recs.splice(+a,1);S.rec=0;render()},
   mark:a=>{const [pc,label]=a.split('|');const v=root.querySelector('video');if(v&&v.duration)v.currentTime=v.duration*pc/100;toast(label)},
   show:a=>{const [id,i]=a.split('|');if(!S.tasks.some(t=>t.pid===id))S.chosen[id]=+i;S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
@@ -2968,7 +3009,9 @@ const ACT={
   drPick:k=>{S.dr={cmp:true,...S.dr,k};S.drOpen=k==='custom';render();root.querySelector('.dr-btn')?.focus({preventScroll:true})},
   dsOpen:a=>{const [pid,k]=a.split('|');dsState().v=+k;dsState().after=true;(S.dsFrom=S.dsFrom||{})[probOf(pid)]=pid;go('studio/'+probOf(pid));window.scrollTo(0,0)},
   wsAdd:pid=>{const id=probOf(pid);(S.dsFrom=S.dsFrom||{})[id]=pid;S.studio=id;dsState().after=true;dsEdit(null,true);go('studio/'+id);window.scrollTo(0,0)},
-  dsSave:()=>{if(!P(S.studio)||!canDesign()||!may('send'))return;S.wsm={sel:reviewOf(P(S.studio))?.group};rePop(saveBox)},
+  dsSave:()=>{if(!P(S.studio)||!canDesign()||!may('send'))return;S.rv=[];S.tsBack=false;rePop(reviewBox)},
+  rvEdit:()=>{S.tsBack=true;ACT.tsOpen(keyOf(P(S.studio))||S.studio)},
+  rvOk:()=>{S.wsm={sel:reviewOf(P(S.studio))?.group};rePop(saveBox)},
   wsNew:back=>{const mine=activePeople().find(p=>idOf(p)===meId());S.wsm={...S.wsm,back,teams:mine?[mine.team]:[],gone:[],title:'',bio:''};rePop(createBox)},
   wsDrop:id=>{S.wsm.gone.push(id);rePop(createBox)},
   wsPeek:a=>{const [pid,k]=a.split('|'),r=S.reviews[pid];pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Design"><div class="row between"><h2>Variant ${+k+1}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${dsBoard(isGift(r.title)?'gift':'rows',probOf(pid),r.variants[+k].style,{after:true,phone:true})}</div></div>`)},
@@ -3081,7 +3124,7 @@ const SETFORMS={
     const test={...t,by:meId()};
     if(r){r.test=test;delete (S.tests||{})[p.id+p.t];if(shared())send({op:'test',pid:key,test})}
     else (S.tests=S.tests||{})[p.id+p.t]=test;
-    modal=null;render();toast('Test setup saved')},
+    modal=null;if(S.tsBack){S.tsBack=false;rePop(reviewBox)}else render();toast('Test setup saved')},
   teamsabout:d=>{S.teams.forEach((t,i)=>t.about=String(d['t'+i]||'').trim());modal=null;render();toast('Saved')},
   dsDel:()=>{const p=P(S.studio), vid=S.wsm?.delV;if(!p||!vid||!canDesign())return;
     const me=meId(), list=variantsOf(p), key=keyOf(p), r=reviewOf(p), shown=r?.variants.some(x=>x.id===vid&&x.by===me), rest=list.filter(x=>x.by===me&&x.id!==vid);
