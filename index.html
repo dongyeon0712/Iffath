@@ -3520,7 +3520,7 @@ const SETFORMS={
 };
 // ----- the company's own website: "before" is the real page, "after" is that page with the change added -----
 const siteOn=()=>shared()&&!!SESSION&&!!(S.website||'').trim();
-let SITE=null, siteBusy='', sitePages=[], siteFrames=[], siteSeq=0;
+let SITE=null, siteBusy='', siteFrames=[], siteSeq=0;
 const siteErrors={}, siteHeights={};
 function siteLoad(){
   if(SITE?.url===S.website) return;
@@ -3535,12 +3535,12 @@ function siteFrame(pid,style,o){
   const cfg={pid,sols,vid:o.vid||'',after:!!o.after,phone:!!o.phone,style};
   if(SITE.error) return `<div class="site-msg" role="alert"><b>Your website could not be shown.</b><p class="small mid">${esc(SITE.error)}</p><button type="button" class="btn alt sm" data-act="siteAgain">Try again</button></div>`;
   if(!SITE.html) return '<div class="site-msg" role="status"><b>Opening your website…</b><p class="small mid">A site that has been asleep can take a minute.</p></div>';
-  const route=st.route?.[pid]||patch?.route||'';
+  const route=patch?.route||'';
   const id=++siteSeq, height=siteHeights[pid+o.phone]||640;
   siteFrames=siteFrames.filter(f=>document.querySelector(`[data-site="${f.id}"]`));
   siteFrames.push({id,cfg,route,patch});
-  return `<div class="site">${sitePages.length?`<label class="small row">Page <select data-change="sitePage" data-pid="${esc(pid)}">${sitePages.map(p=>`<option value="${esc(p[0])}" ${p[0]===(route||st.shown)?'selected':''}>${esc(p[1])}</option>`).join('')}</select></label>`:''}
-    <p class="small mid" role="status" data-site-note="${id}">${o.after&&patch?.route===(route||patch?.route)&&patch?esc(patch.note):''}</p>
+  return `<div class="site">
+    <p class="small mid" role="status" data-site-note="${id}">${o.after&&patch?esc(patch.note):''}</p>
     <div class="site-box ${o.phone?'phone':''}" data-site="${id}" style="height:${height}px"></div>
     <p class="small soft">${esc(S.website)}${o.after&&patch?' · <button type="button" class="link small" data-act="siteRedo">Make the change again</button>':''}</p></div>`;
 }
@@ -3641,9 +3641,8 @@ addEventListener('message',e=>{
   const d=e.data, f=d&&siteFrames.find(x=>x.id===d.kd&&x.frame?.contentWindow===e.source); if(!f) return;
   const h=Math.min(6000,Math.max(300,+d.height||0)), box=f.frame.parentElement, pid=f.cfg.pid;
   f.frame.style.height=h+'px';if(box) box.style.height=Math.round(h*f.scale)+'px';siteHeights[pid+f.cfg.phone]=Math.round(h*f.scale);
-  const st=dsState(), links=(Array.isArray(d.links)?d.links:[]).slice(0,80).map(l=>[String(l[0]).slice(0,200),String(l[1]).slice(0,80)]);
-  const fresh=sitePages.length>=120?[]:links.filter(l=>!sitePages.some(p=>p[0]===l[0])), route=String(d.route||'').slice(0,200);
-  if(fresh.length||st.shown!==route){sitePages=sitePages.concat(fresh).slice(0,120);st.shown=route;return render()}
+  const st=dsState(), route=String(d.route||'').slice(0,200);
+  st.shown=route;
   if(!f.cfg.after) return;
   const patch=f.patch;
   if(patch&&patch.route===route){const note=document.querySelector(`[data-site-note="${f.id}"]`);if(note&&!d.done) note.textContent='The page has changed since this was made. Choose “Make the change again”.';return}
@@ -3681,7 +3680,6 @@ function siteAsk(request){
 }
 ACT.siteAgain=()=>{SITE=null;render()};
 ACT.siteRedo=()=>siteAsk('').then(a=>a&&toast(a));
-root.addEventListener('change',e=>{const t=e.target;if(t.dataset.change!=='sitePage') return;const st=dsState();(st.route=st.route||{})[t.dataset.pid]=t.value;render()});
 root.addEventListener('submit',e=>{const f=e.target,run=SETFORMS[f.dataset.form];if(!run||S.ob)return;e.preventDefault();e.stopImmediatePropagation();run(Object.fromEntries(new FormData(f)),f)});
 root.addEventListener('change',e=>{const t=e.target,set=t.dataset.set;if(!set||S.ob)return;
   if(set==='role'){const o=S.access[t.dataset.role]=S.access[t.dataset.role]||{};o.pages={...o.pages,[t.dataset.page]:t.value}}
