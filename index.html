@@ -669,6 +669,19 @@ button:not(.btn):not(:disabled):not(.on):not(.fab):not(.ds-btn):not(.ob-btn):not
 @media(min-width:768px) and (max-width:1023px){h1,.ob-content h1,.ob-hello h1{font-size:24px;line-height:30px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
+/* Home: top problems */
+.card.top{padding:28px;border-radius:20px}.card.top>.row:first-child{margin:0 0 8px}.card.top h2{font-size:22px}.card.top .top-all{display:flex;padding:0;color:#475467}
+.card.top>.prob{gap:10px;padding:18px 22px;border-radius:16px;margin-top:12px}
+.card.top .prob-head{gap:12px}.card.top .prob-head>.grow{display:flex;flex-direction:column;gap:4px}
+.card.top .prob .prob-title{line-height:normal}.card.top .prob p.prob-where{font-size:14px;color:#6a7282}
+.card.top .prob-sev.high,.card.top .prob-sev.medium{background:#fef3f2;color:#b42318}.card.top .prob-sev.medium{background:#fffaeb;color:#b54708}
+.card.top .prob .prob-x{display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0 -5px 0 -7px;color:#98a2b3}.card.top .prob .prob-x:hover{color:var(--ink)}
+.prob-goals{display:flex;flex-wrap:wrap;gap:8px}.prob-goal{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 10px 4px 4px;font-size:13px;color:#344054}
+.prob-goal em{font-style:normal;font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;background:var(--surface);color:var(--gray)}
+.prob-goal em.kpi{background:#f4f3ff;color:#5925dc}.prob-goal em.guard{background:#ecfdff;color:#0e7090}.prob-goal em.north{background:#eff4ff;color:#155dfc}
+.card.top .prob p.prob-nums{display:flex;flex-wrap:wrap;gap:0 8px;font-size:13px;color:#6a7282}.prob-nums b{color:#344054;font-weight:600}
+.card.top .prob-go{display:flex;color:#98a2b3}
+@media(max-width:600px){.card.top{padding:18px}.card.top>.prob{padding:14px}}
 </style>
 </head>
 <body>
@@ -1141,20 +1154,35 @@ const estimateRows=(p,x,i)=>{const e=estimateOf(p,x,i);
       <span class="est-scale"><span>${count(k.normal)} healthy</span><b>${count(e.after.best)}–${count(e.after.worst)}</b><span>${count(k.A)} today</span></span></span>
     <span class="est-chips">${e.value?`<span class="est-chip" title="Estimated value per ${k.days} days">${icon('money')}${count(e.value.expected)}</span>`:''}<span class="est-chip" title="Time an A/B test needs">${icon('clock')}${weeks}</span><span class="est-chip" title="Confidence">${confBars(e.conf)}${e.conf}</span>${e.slow?`<span class="est-chip warn" title="Too small to prove with an A/B test on this page alone">${icon('warn')}Hard to test</span>`:''}</span></span>`;
 };
-// one line of figures: how often it came up, how many it affects, and what could be won back
+// one line of figures: how often it came up, how many it affects, what is at stake and over how long
+const compact=n=>n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':count(n);
+const money=n=>n>=1e6?'$'+compact(n):n>=1e4?'$'+(n/1e3).toFixed(1).replace(/\.0$/,'')+'k':usd(n);
 const figuresOf=p=>{
-  const said=+p.mentions||0, seen=+p.struggles||0, k=sizeOf(p);
-  const out=[said?'Mentioned '+times(said):seen?'Found in '+seen+(seen===1?' recording':' recordings'):''];
-  if(k&&!k.missing&&k.G>0) out.push(count(k.A)+' '+(k.z.short||(k.z.noun||'visitors')+' affected')+' ('+pc(k.r)+')', k.atStake===null?'':usd(k.atStake)+' recoverable', k.days+' days');
-  else if(/\d/.test(p.impact||'')) out.push(p.impact.replace(/[.]$/,''));
-  return out.filter(Boolean).join(', ');
+  const said=+p.mentions||0, seen=+p.struggles||0, k=sizeOf(p), num=t=>`<b>${esc(t)}</b>`;
+  const out=[said?num(said.toLocaleString('en-US'))+(said===1?' mention':' mentions'):seen?'Found in '+num(seen)+(seen===1?' recording':' recordings'):''];
+  if(k&&!k.missing&&k.G>0) out.push(num(compact(k.A))+' '+esc(k.z.short||(k.z.noun||'visitors')+' affected')+' ('+pc(k.r)+')', k.atStake===null?'':num(money(k.atStake))+' at stake', k.days+' days');
+  else if(/\d/.test(p.impact||'')) out.push(esc(p.impact.replace(/[.]$/,'')));
+  return out.filter(Boolean).map(x=>`<span>${x}</span>`).join('<span aria-hidden="true">·</span>');
 };
+// the company goals a problem touches, each labelled with what kind of goal it is
+const goalsOf=p=>{
+  const text=(shortName(p.kpi)+' '+(p.kpi||'')+' '+(p.impact||'')).toLowerCase();
+  const all=[...(S.north?.name?[{name:S.north.name,kind:'North Star'}]:[]),...S.teams.flatMap(t=>t.kpis||[]).filter(x=>x.name)];
+  const out=[], add=(name,kind)=>{if(!out.some(x=>x.name.toLowerCase()===name.toLowerCase())) out.push({name,kind})};
+  String(p.kpi||'').split(/[;+]| and /).map(shortName).filter(Boolean).forEach(name=>{
+    const n=name.toLowerCase(), hit=all.find(x=>x.name.toLowerCase()===n)||all.find(x=>x.name.toLowerCase().includes(n));
+    add(hit?hit.name:name,hit?hit.kind:'KPI')});
+  all.filter(x=>text.includes(x.name.toLowerCase())).forEach(x=>add(x.name,x.kind));
+  return out.slice(0,3);
+};
+const GOAL_TONE={'North Star':'north',Guardrail:'guard','KPI and guardrail':'kpi',KPI:'kpi'};
+const svgIcon=(size,path)=>`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
 const topCard=p=>{
-  const nums=figuresOf(p), where=whereOf(p);
-  return `<article class="prob"><div class="prob-head"><span class="grow"><button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button></span>
-    ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':''}">${esc(p.sev)}</span>`:''}<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">✕</button></div>
-    ${nums?`<p class="prob-nums">${esc(nums)}</p>`:''}
-    <div class="prob-end"><p class="prob-where grow">${esc(where)}</p><span class="prob-go" aria-hidden="true">›</span></div>
+  const nums=figuresOf(p), where=whereOf(p), goals=goalsOf(p);
+  return `<article class="prob"><div class="prob-head"><span class="grow"><button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>${where?`<p class="prob-where">${esc(where)}</p>`:''}</span>
+    ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':p.sev==='Medium'?'medium':''}">${esc(p.sev)}</span>`:''}<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">${svgIcon(16,'M12 4L4 12M4 4l8 8')}</button></div>
+    ${goals.length?`<div class="prob-goals">${goals.map(g=>`<span class="prob-goal"><em class="${GOAL_TONE[g.kind]||''}">${esc(g.kind)}</em>${esc(g.name)}</span>`).join('')}</div>`:''}
+    <div class="prob-end"><p class="prob-nums grow">${nums}</p><span class="prob-go" aria-hidden="true">${svgIcon(16,'M6 12l4-4-4-4')}</span></div>
     </article>`};
 // hidden problems are left out of the card, and can always be brought back
 function topRows(){
@@ -1312,8 +1340,7 @@ V.home=()=>{
   const stats=S.mode==='demo'&&access(myRole()).features.sales?perf(true)+demoBehind():'';
   const cards={
     perf:['Performance',real()?ownPerf(true)||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
-    problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="card top" aria-label="Top problems"><div class="row between"><h2>Top problems</h2><button type="button" class="top-all" data-act="nav" data-arg="problems" aria-label="See all problem details">›</button></div>
-      <p class="small soft top-why">Ranked by how much they hold back your KPIs.</p>
+    problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="card top" aria-label="Top problems"><div class="row between"><h2>Top problems</h2><button type="button" class="top-all" data-act="nav" data-arg="problems" aria-label="See all problem details">${svgIcon(20,'M7.5 15l5-5-5-5')}</button></div>
       ${topRows()}${mentionState()}</section>`],
     say:['What customers say',sayCard()],
     todo:['Action items',todoCard()]};
