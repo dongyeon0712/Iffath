@@ -304,6 +304,12 @@ table.goal-tree{border-collapse:separate;border-spacing:0}.goal-tree tr.gap td{h
 .scan-tag b{font-size:16px}.scan-tag small{grid-column:2;color:var(--gray)}.scan-spin{grid-row:span 2;width:26px;height:26px;border-radius:50%;border:3px solid rgba(37,99,235,.25);border-top-color:var(--blue);animation:spin .8s linear infinite}
 @keyframes scan{to{top:calc(100% + 140px)}}@keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.scan i{display:none}.scan-spin{animation-duration:2.4s}}
+.pin{position:absolute;z-index:3}.pin:hover,.pin:focus-within{z-index:4}
+.pin>button,.pin-n{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--blue);color:var(--white);font:700 13px/28px inherit;text-align:center;flex:none}
+.pin>button{display:block;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.3)}
+.pin-card{display:none;position:absolute;top:28px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 14px 34px rgba(15,23,42,.2);text-align:left}
+.pin:hover .pin-card,.pin:focus-within .pin-card{display:block}.pin-card>div{display:flex;gap:10px;align-items:center;font-size:15px}
+.pin-card small{display:block;margin-top:10px;color:var(--gray);font-weight:600}.pin-card p{margin:2px 0 0;font-size:14px;line-height:1.4}
 .goal-tree tr.main .small{font-weight:400}.goal-tree tr.sub td:first-child{padding-left:32px;box-shadow:inset 2px 0 0 var(--line)}.goal-tree tr.sub td:nth-child(2){padding-left:28px}.goal-tree tr.sub .name{font-weight:500}.goal-tree .more{color:var(--gray);padding:4px 8px}
 .stepper{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:999px;padding:4px 10px}.stepper button{background:none;border:0;font-size:18px;cursor:pointer;width:24px}.stepper button:disabled{opacity:.3}
 .add-card{border-style:dashed;align-items:center;justify-content:center;text-align:center;cursor:pointer}
@@ -3566,6 +3572,7 @@ function siteRunner(){
     t.content.querySelectorAll('script,iframe,object,embed,link,meta,form,base').forEach(x=>x.remove());
     t.content.querySelectorAll('*').forEach(x=>[...x.attributes].forEach(a=>{if(/^on/i.test(a.name)||/^\s*(javascript|https?):|^\/\//i.test(a.value))x.removeAttribute(a.name)}));
     return t.content};
+  const marks=[];
   const apply=()=>{let done=0;
     const found=C.changes.map(c=>{try{return document.querySelector(c.path)}catch(e){return null}});  // all found before any edit moves them
     C.changes.forEach((c,i)=>{const el=found[i];if(!el) return;const made=safe(c.html), added=[...made.children];let mark=added[0];
@@ -3574,9 +3581,7 @@ function siteRunner(){
       else if(c.action==='append') el.append(made);
       else if(c.action==='insert_before') el.before(made);else el.after(made);
       mark=mark||el;done++;
-      mark.style.outline='3px dashed #2563eb';mark.style.outlineOffset='4px';mark.title=c.label;
-      const n=document.createElement('span');n.textContent=i+1;const r=mark.getBoundingClientRect();
-      n.style.cssText='position:absolute;z-index:99999;width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font:700 13px/26px system-ui;text-align:center;left:'+Math.max(2,r.left+scrollX-16)+'px;top:'+Math.max(2,r.top+scrollY-16)+'px';document.body.append(n)});
+      mark.style.outline='3px dashed #2563eb';mark.style.outlineOffset='4px';marks.push([i,mark])});
     return done};
   // the company's design system on the new version. The parts are found by how they look, so it works on any website
   const paint=()=>{const L=C.look, set=(el,k,v)=>el.style.setProperty(k,v,'important');
@@ -3603,7 +3608,8 @@ function siteRunner(){
     if(!links.some(l=>l[0]===route)) links.push([route,document.title.split('|')[0].trim()||route]);
     const page=outline(), done=C.changes?apply():0;
     if(C.look) paint();
-    const send=()=>parent.postMessage({kd:C.id,route,links,page,done,height:Math.ceil(document.documentElement.scrollHeight)},'*');
+    const spots=()=>marks.map(([i,el])=>{const r=el.getBoundingClientRect();return [i,r.left+scrollX,r.top+scrollY]});
+    const send=()=>parent.postMessage({kd:C.id,route,page,done,marks:spots(),height:Math.ceil(document.documentElement.scrollHeight)},'*');
     send();await wait(1200);send()};
   if(document.readyState==='complete') go(); else addEventListener('load',go);
 }
@@ -3613,6 +3619,18 @@ function siteScan(){
     const f=siteFrames.find(x=>x.id===+box.dataset.site), on=!!(f&&f.cfg.after&&siteBusy.startsWith(f.cfg.pid+'|')), has=box.querySelector('.scan');
     if(on&&!has) box.insertAdjacentHTML('beforeend','<div class="scan" aria-hidden="true"><i></i><div class="scan-tag"><span class="scan-spin"></span><b>Preparing the change on your page…</b><small>This can take a minute</small></div></div>');
     else if(!on&&has) has.remove();
+  }
+}
+function sitePins(box,f,marks){
+  box.querySelectorAll('.pin').forEach(x=>x.remove());
+  const wide=box.clientWidth, card=Math.min(300,wide-16);
+  for(const m of (Array.isArray(marks)?marks:[]).slice(0,5)){
+    const i=+m[0], c=f.patch.changes[i]; if(!c) continue;
+    const x=Math.min(wide-30,Math.max(2,(+m[1]||0)*f.scale-14)), y=Math.max(2,(+m[2]||0)*f.scale-14);
+    const why=c.why||(c.what?'':P(f.cfg.pid)?.sum)||'';
+    box.insertAdjacentHTML('beforeend',`<div class="pin" style="left:${Math.round(x)}px;top:${Math.round(y)}px"><button type="button" aria-label="Change ${i+1}: what changed and why">${i+1}</button>
+      <div class="pin-card" role="tooltip" style="width:${card}px;left:${Math.round(Math.min(0,wide-x-card-8))}px"><div><b class="pin-n">${i+1}</b><b>${esc(c.label)}</b></div>
+      <small>What changed</small><p>${esc(c.what||c.label)}</p>${why?`<small>Why</small><p>${esc(why)}</p>`:''}</div></div>`);
   }
 }
 function siteMount(){
@@ -3643,6 +3661,7 @@ addEventListener('message',e=>{
   f.frame.style.height=h+'px';if(box) box.style.height=Math.round(h*f.scale)+'px';siteHeights[pid+f.cfg.phone]=Math.round(h*f.scale);
   const st=dsState(), route=String(d.route||'').slice(0,200);
   st.shown=route;
+  if(box&&f.cfg.after&&f.patch) sitePins(box,f,d.marks);
   if(!f.cfg.after) return;
   const patch=f.patch;
   if(patch&&patch.route===route){const note=document.querySelector(`[data-site-note="${f.id}"]`);if(note&&!d.done) note.textContent='The page has changed since this was made. Choose “Make the change again”.';return}
@@ -3661,7 +3680,8 @@ async function siteChange(cfg,route,page,request){
   const fix=picked.map(x=>x.t+(x.note?'. '+x.note:'')).join(' + ')+' '+(cfg.style.rows||afterRows(cfg.pid,cfg.style.sols)||[]).filter(r=>r[2]==='new').map(r=>r[0]+': '+r[1]).join('; ');
   let answer='';
   try{
-    const r=await call('/api/patch',{key,title:p.t,problem:p.sum,fix,route,request,page:page.slice(0,220)});
+    const r=await call('/api/patch',{key,title:p.t,problem:p.sum,fix,route,request,page:page.slice(0,220),
+      evidence:JSON.stringify({kpi:p.kpi,now:p.now,goal:p.goal,shoppersAffected:p.users,found:p.evidence,sizing:p.sizing}).slice(0,5000)});
     S.patches={...S.patches,[key]:r.patch};delete siteErrors[tried];answer=r.patch.note||'Done. Your page now shows the change.';
   }catch(e){answer=siteErrors[tried]=e instanceof TypeError?'kae.do could not be reached. Try again in a minute.':e.message}
   siteBusy='';render();if(!request&&siteErrors[tried]) say(answer);
