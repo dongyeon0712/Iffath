@@ -679,7 +679,7 @@ button:not(.btn):not(:disabled):not(.on):not(.fab):not(.ds-btn):not(.ob-btn):not
 .prob-goals{display:flex;flex-wrap:wrap;gap:8px}.prob-goal{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 10px 4px 4px;font-size:13px;color:#344054}
 .prob-goal em{font-style:normal;font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;background:var(--surface);color:var(--gray)}
 .prob-goal em.kpi{background:#f4f3ff;color:#5925dc}.prob-goal em.guard{background:#ecfdff;color:#0e7090}.prob-goal em.north{background:#eff4ff;color:#155dfc}
-.card.top .prob p.prob-nums{display:flex;flex-wrap:wrap;gap:0 8px;font-size:13px;color:#6a7282}.prob-nums b{color:#344054;font-weight:600}
+.card.top .prob p.prob-nums{display:block;line-height:20px;font-size:13px;color:#6a7282}.prob-nums b{color:#344054;font-weight:600;white-space:nowrap}.prob-nums .dot{margin:0 4px}
 .card.top .prob-go{display:flex;color:#98a2b3}
 @media(max-width:600px){.card.top{padding:18px}.card.top>.prob{padding:14px}}
 </style>
@@ -1160,9 +1160,9 @@ const money=n=>n>=1e6?'$'+compact(n):n>=1e4?'$'+(n/1e3).toFixed(1).replace(/\.0$
 const figuresOf=p=>{
   const said=+p.mentions||0, seen=+p.struggles||0, k=sizeOf(p), num=t=>`<b>${esc(t)}</b>`;
   const out=[said?num(said.toLocaleString('en-US'))+(said===1?' mention':' mentions'):seen?'Found in '+num(seen)+(seen===1?' recording':' recordings'):''];
-  if(k&&!k.missing&&k.G>0) out.push(num(compact(k.A))+' '+esc(k.z.short||(k.z.noun||'visitors')+' affected')+' ('+pc(k.r)+')', k.atStake===null?'':num(money(k.atStake))+' at stake', k.days+' days');
+  if(k&&!k.missing&&k.G>0) out.push(num(compact(k.A))+' '+esc(k.z.short||(k.z.noun||'visitors')+' affected')+' ('+pc(k.r)+')', k.atStake===null?'':num(money(k.atStake))+'&nbsp;at&nbsp;stake', k.days+'&nbsp;days');
   else if(/\d/.test(p.impact||'')) out.push(esc(p.impact.replace(/[.]$/,'')));
-  return out.filter(Boolean).map(x=>`<span>${x}</span>`).join('<span aria-hidden="true">·</span>');
+  return out.filter(Boolean).join('&nbsp;<span class="dot" aria-hidden="true">·</span> ');
 };
 // the company goals a problem touches, each labelled with what kind of goal it is
 const goalsOf=p=>{
