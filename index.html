@@ -298,6 +298,12 @@ aside .demo{margin-top:0}
 .rows tr[data-act]{cursor:pointer}.rows tr[data-act]:hover{background:var(--surface-light)}.rows tr.main{background:var(--surface-light)}.rows .name{background:none;border:0;padding:0;font-weight:600;cursor:pointer;text-align:left;color:inherit}
 table.goal-tree{border-collapse:separate;border-spacing:0}.goal-tree tr.gap td{height:12px;padding:0;border:0}.goal-tree tr.main td{background:var(--surface);border:0;font-weight:600}.goal-tree tr.main td:first-child{border-radius:14px 0 0 14px}.goal-tree tr.main td:last-child{border-radius:0 14px 14px 0}
 .site{display:flex;flex-direction:column;gap:8px}.site-box{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--white);width:100%}.site-box.phone{max-width:390px;margin:0 auto}.site-box iframe{display:block}.site-msg{border:1px dashed var(--line);border-radius:12px;padding:48px 24px;text-align:center}
+.site-box{position:relative}.scan{position:absolute;left:0;right:0;top:0;height:min(100%,620px);overflow:hidden;z-index:2;background:rgba(37,99,235,.10);box-shadow:inset 0 0 0 3px var(--blue)}
+.scan i{position:absolute;left:0;right:0;top:0;height:140px;margin-top:-140px;background:linear-gradient(to bottom,transparent,rgba(37,99,235,.38));border-bottom:4px solid var(--blue);box-shadow:0 6px 22px rgba(37,99,235,.55);animation:scan 2.2s linear infinite}
+.scan-tag{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);display:grid;grid-template-columns:auto auto;gap:2px 12px;align-items:center;background:var(--white);border:2px solid var(--blue);border-radius:16px;padding:14px 22px;box-shadow:0 12px 32px rgba(15,23,42,.22);width:max-content;max-width:90%}
+.scan-tag b{font-size:16px}.scan-tag small{grid-column:2;color:var(--gray)}.scan-spin{grid-row:span 2;width:26px;height:26px;border-radius:50%;border:3px solid rgba(37,99,235,.25);border-top-color:var(--blue);animation:spin .8s linear infinite}
+@keyframes scan{to{top:calc(100% + 140px)}}@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.scan i{display:none}.scan-spin{animation-duration:2.4s}}
 .goal-tree tr.main .small{font-weight:400}.goal-tree tr.sub td:first-child{padding-left:32px;box-shadow:inset 2px 0 0 var(--line)}.goal-tree tr.sub td:nth-child(2){padding-left:28px}.goal-tree tr.sub .name{font-weight:500}.goal-tree .more{color:var(--gray);padding:4px 8px}
 .stepper{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:999px;padding:4px 10px}.stepper button{background:none;border:0;font-size:18px;cursor:pointer;width:24px}.stepper button:disabled{opacity:.3}
 .add-card{border-style:dashed;align-items:center;justify-content:center;text-align:center;cursor:pointer}
@@ -1947,8 +1953,9 @@ V.studio=id=>{
       ${dsSeg('Version','after',st.after?'1':'0',[['0','Before'],['1','After']])}</div>
     <div class="ds-scroll"><div style="zoom:${st.zoom/100}">${dsBoard(kind,id,st.after?{...s,sols:view==='all'?s.sols:String(view)}:dsStyle,{after:st.after,phone:st.phone,vid:v.id})}</div></div>${!siteOn()&&(kind==='rows'||st.after&&s.rows)?'<p class="small soft">Grey blocks stand for the parts of the page this design does not change.</p>':''}</div>
   <div class="col">${testCard(p,saved,keyOf(p)||id)}${edit?`
-    ${siteOn()?'':`<div class="card col"><div class="row between"><h2>${S.company?esc(S.company)+' design system':'Design system'}</h2><span class="small soft">Variant ${i+1}</span></div>${swatches('btn','Button color')}${swatches('card','Card color')}${group('corners','Corners')}${group('spacing','Spacing')}
-      <label class="f">Text<select data-change="dsFont">${DS.font.map(f=>`<option value="${f[0]}" ${s.font===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>`}
+    <div class="card col"><div class="row between"><h2>${S.company?esc(S.company)+' design system':'Design system'}</h2><span class="small soft">Variant ${i+1}</span></div>${swatches('btn','Button color')}${swatches('card','Card color')}${group('corners','Corners')}${group('spacing','Spacing')}
+      <label class="f">Text<select data-change="dsFont">${DS.font.map(f=>`<option value="${f[0]}" ${s.font===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label>
+      ${siteOn()?'<p class="small soft">These show on the After page. Before stays as your site is today.</p>':''}</div>
     <div class="card col"><h2 class="row"><svg class="ai-star" viewBox="4 4 22 22" aria-hidden="true"><defs><linearGradient id="ai-grad" gradientUnits="userSpaceOnUse" x1="4" y1="28" x2="28" y2="4"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#9d174d"/></linearGradient></defs><path d="M15 4c1.200 7 4 9.800 11 11-7 1.200-9.800 4-11 11-1.200-7-4-9.800-11-11 7-1.200 9.800-4 11-11z" fill="url(#ai-grad)"/></svg>Ask for a change</h2><p class="small soft">${siteOn()?'Ask for a change and it is made on your page.':shared()?'Chat with the AI. Ask for a change and it suggests ways to do it.':'In the demo, only simple style changes work.'}</p>
       <div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-4).map((m,k,all)=>`<p class="ds-you">${esc(m[0])}</p>${busy&&k===all.length-1?thinking:m[1]?`<p class="ds-ai">${esc(m[1])}</p>`:''}`).join('')}</div>
       ${(busy?[]:ideas).map((o,k)=>`<div class="ds-idea"><b class="small">${esc(o.name)}</b><p class="small mid">${esc(o.what)}</p><button type="button" class="btn alt sm" data-act="dsIdea" data-arg="${k}" aria-label="Use ${esc(o.name)}">Use this</button></div>`).join('')}
@@ -3567,11 +3574,24 @@ function siteRunner(){
       else if(c.action==='append') el.append(made);
       else if(c.action==='insert_before') el.before(made);else el.after(made);
       mark=mark||el;done++;
-      added.forEach(a=>{[a,...a.querySelectorAll('*')].forEach(x=>{const s=C.look;if(x.matches('button,.btn,[class*=btn]')){if(s.btn){x.style.background=s.btn;x.style.color=s.btnText}if(s.radius)x.style.borderRadius=s.radius}})});
       mark.style.outline='3px dashed #2563eb';mark.style.outlineOffset='4px';mark.title=c.label;
       const n=document.createElement('span');n.textContent=i+1;const r=mark.getBoundingClientRect();
       n.style.cssText='position:absolute;z-index:99999;width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font:700 13px/26px system-ui;text-align:center;left:'+Math.max(2,r.left+scrollX-16)+'px;top:'+Math.max(2,r.top+scrollY-16)+'px';document.body.append(n)});
     return done};
+  // the company's design system on the new version. The parts are found by how they look, so it works on any website
+  const paint=()=>{const L=C.look, set=(el,k,v)=>el.style.setProperty(k,v,'important');
+    const tone=c=>{const m=(c.match(/[\d.]+/g)||[]).map(Number);return m.length<3||m[3]===0?null:(.2126*m[0]+.7152*m[1]+.0722*m[2])/255};
+    const all=[...document.body.querySelectorAll('*')].filter(el=>!el.closest('svg')&&el.getClientRects().length);
+    const looks=all.map(el=>{const cs=getComputedStyle(el), box=el.getBoundingClientRect(), t=tone(cs.backgroundColor);
+      const control=el.matches('button,input[type=submit],input[type=button],[class*=btn],[class*=cta],a');
+      const solid=control&&t!==null&&t<.62&&box.height>24&&box.height<90&&!el.closest('header,nav,footer');
+      const card=!control&&!el.matches('input,select,textarea,img,header,nav,footer,main')&&!el.closest('header,nav,footer')&&box.width>110&&box.height>40&&box.width<innerWidth*.97&&box.height<900&&(t!==null&&t>.62&&t<.99||/(^|[\s_-])p?card/i.test(el.getAttribute('class')||''));
+      return {el,solid,card,round:control&&(solid||cs.borderTopWidth!=='0px')||el.matches('input,select,textarea,img')&&box.width>40}});
+    looks.forEach(({el,solid,card,round})=>{
+      if(solid){set(el,'background',L.btn);set(el,'border-color',L.btn);set(el,'color',L.btnText);if(L.pad){set(el,'padding-top',L.pad+'px');set(el,'padding-bottom',L.pad+'px')}}
+      if(card){set(el,'background',L.card);if(L.pad) set(el,'padding',L.pad+'px')}
+      if(card||solid||round) set(el,'border-radius',L.radius)});
+    const css=document.createElement('style');css.textContent='body,body *{font-family:'+L.font+'!important}';document.head.append(css)};
   const go=async()=>{
     await wait(350);
     let links=pages(), route=C.route;
@@ -3582,16 +3602,27 @@ function siteRunner(){
     const seen=new Set(links.map(l=>l[0]));links=links.concat(pages().filter(l=>!seen.has(l[0])));
     if(!links.some(l=>l[0]===route)) links.push([route,document.title.split('|')[0].trim()||route]);
     const page=outline(), done=C.changes?apply():0;
+    if(C.look) paint();
     const send=()=>parent.postMessage({kd:C.id,route,links,page,done,height:Math.ceil(document.documentElement.scrollHeight)},'*');
     send();await wait(1200);send()};
   if(document.readyState==='complete') go(); else addEventListener('load',go);
+}
+// while a change is being made, a scan line sweeps the page from top to bottom
+function siteScan(){
+  for(const box of root.querySelectorAll('.site-box')){
+    const f=siteFrames.find(x=>x.id===+box.dataset.site), on=!!(f&&f.cfg.after&&siteBusy.startsWith(f.cfg.pid+'|')), has=box.querySelector('.scan');
+    if(on&&!has) box.insertAdjacentHTML('beforeend','<div class="scan" aria-hidden="true"><i></i><div class="scan-tag"><span class="scan-spin"></span><b>Preparing the change on your page…</b><small>This can take a minute</small></div></div>');
+    else if(!on&&has) has.remove();
+  }
 }
 function siteMount(){
   for(const box of document.querySelectorAll('.site-box:not([data-on])')){
     const f=siteFrames.find(x=>x.id===+box.dataset.site); if(!f||!SITE?.html) continue;
     box.dataset.on='1';
-    const {cfg,patch}=f, p=P(cfg.pid), s=cfg.style, look={};
-    for(const k of ['btn','corners']) if(s[k]&&s[k]!==dsStyle[k]){if(k==='btn'){look.btn=s.btn;look.btnText=onColor(s.btn)}else look.radius=dsPick('corners',s.corners)[2]+'px'}
+    const {cfg,patch}=f, p=P(cfg.pid), s=cfg.style;
+    const btn=dsPick('btn',s.btn)[0], space=dsPick('spacing',s.spacing);
+    const look=cfg.after?{btn,btnText:onColor(btn),card:dsPick('card',s.card)[0],radius:dsPick('corners',s.corners)[2]+'px',
+      pad:space[0]===dsStyle.spacing?0:space[2],font:dsPick('font',s.font)[2]}:null;
     const hint=[DESIGN[cfg.pid]?.screen,p?.t].join(' '), kind=/cart|checkout|basket/i.test(hint)?'cart':/product|dimension|size|item/i.test(hint)?'product':/categor|list|search|gift|sale/i.test(hint)?'list':'home';
     const changes=cfg.after&&patch&&(!f.route||f.route===patch.route)?patch.changes:null;
     const data=JSON.stringify({id:f.id,route:f.route,kind,words:p?.t||'',changes,look}).replace(/</g,'\\u003c');
@@ -3603,6 +3634,7 @@ function siteMount(){
     frame.style.cssText=`width:${width}px;height:${Math.round(parseInt(box.style.height)/scale)}px;transform:scale(${scale});transform-origin:0 0;border:0`;
     f.frame=frame;f.scale=scale;box.append(frame);
   }
+  siteScan();
 }
 new MutationObserver(siteMount).observe(root,{childList:true,subtree:true});
 addEventListener('message',e=>{
@@ -3625,7 +3657,7 @@ async function siteChange(cfg,route,page,request){
   if(siteBusy) return say('Preparing the change on your page…');
   if(siteErrors[tried]&&!request) return say(siteErrors[tried]);
   if(!Array.isArray(page)||!page.length) return say('This page had nothing to change.');
-  siteBusy=tried;say('Preparing the change on your page… This can take a minute.');
+  siteBusy=tried;say('Preparing the change on your page…');siteScan();
   const picked=String(cfg.sols).split(',').map(i=>solsOf(cfg.pid)[+i]).filter(Boolean);
   const fix=picked.map(x=>x.t+(x.note?'. '+x.note:'')).join(' + ')+' '+(cfg.style.rows||afterRows(cfg.pid,cfg.style.sols)||[]).filter(r=>r[2]==='new').map(r=>r[0]+': '+r[1]).join('; ');
   let answer='';
