@@ -241,7 +241,7 @@ def can_design(db, user):
     if user["role"] in EDIT_ROLES:
         return True
     settings = db["companies"][user["company"]]["ws"].get("settings") or {}
-    teams = settings.get("teams") or [{"name": "Digital"}, {"name": "Marketing"}, {"name": "Merchandising"}]
+    teams = settings.get("teams") or [{"name": "Digital"}, {"name": "Marketing"}]
     n = db["members"][user["email"]].get("team")
     return isinstance(n, int) and 0 <= n < len(teams) and "marketing" in str(teams[n].get("name", "")).lower()
 

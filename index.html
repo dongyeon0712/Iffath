@@ -296,6 +296,8 @@ aside .demo{margin-top:0}
 .crumbs{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.crumbs button{background:none;border:0;padding:0;color:var(--soft);cursor:pointer}.crumbs button:hover{color:var(--blue)}
 .chip{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.chip.on{border-color:var(--blue);background:var(--blue-tint);color:var(--blue)}
 .rows tr[data-act]{cursor:pointer}.rows tr[data-act]:hover{background:var(--surface-light)}.rows tr.main{background:var(--surface-light)}.rows .name{background:none;border:0;padding:0;font-weight:600;cursor:pointer;text-align:left;color:inherit}
+table.goal-tree{border-collapse:separate;border-spacing:0}.goal-tree tr.gap td{height:12px;padding:0;border:0}.goal-tree tr.main td{background:var(--surface);border:0;font-weight:600}.goal-tree tr.main td:first-child{border-radius:14px 0 0 14px}.goal-tree tr.main td:last-child{border-radius:0 14px 14px 0}
+.goal-tree tr.main .small{font-weight:400}.goal-tree tr.sub td:first-child{padding-left:32px;box-shadow:inset 2px 0 0 var(--line)}.goal-tree tr.sub td:nth-child(2){padding-left:28px}.goal-tree tr.sub .name{font-weight:500}.goal-tree .more{color:var(--gray);padding:4px 8px}
 .stepper{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:999px;padding:4px 10px}.stepper button{background:none;border:0;font-size:18px;cursor:pointer;width:24px}.stepper button:disabled{opacity:.3}
 .add-card{border-style:dashed;align-items:center;justify-content:center;text-align:center;cursor:pointer}
 .note{background:var(--blue-tint)}.note-ok{background:var(--success-bg);color:var(--success-text)}
@@ -658,7 +660,7 @@ button:not(.btn):not(:disabled):not(.on):not(.fab):not(.ds-btn):not(.ob-btn):not
 (() => {
 // ---------- icons ----------
 const I={
- home:'M3 11l9-7 9 7M5 10v10h14V10',studio:'M4 20l4-1 11-11-3-3L5 16zM13 7l3 3',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',gear:'M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2M14 4v4M6 10v4M14 16v4',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',chat:'M4 5h16v11H9l-5 4z',
+ home:'M3 11l9-7 9 7M5 10v10h14V10',studio:'M4 20L15 9M13 7l4 4M18 2v4M16 4h4M7 3v4M5 5h4M20 13v4M18 15h4',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',gear:'M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2M14 4v4M6 10v4M14 16v4',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',chat:'M4 5h16v11H9l-5 4z',
  video:'M3 6h12v12H3zM15 10l6-3v10l-6-3',list:'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',check:'M4 4h16v16H4zM8 12l3 3 5-6',
  chart:'M4 4v16h16M8 15l4-4 3 2 5-6',search:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',dot:'M12 9a3 3 0 100 6 3 3 0 000-6z',play:'M7 5l12 7-12 7z'
 };
@@ -670,12 +672,12 @@ const KPIS=[ // name, owner, 2024, 2025, 2026 to Dec 21, target end of 2027
  ['Online conversion rate','Jonah Whitfield','2.11%','2.09%','2.12%','2.5%'],
  ['Phone conversion rate','Danielle Okafor','1.53%','1.55%','1.62%','2.1%'],
  ['Checkout completion','Danielle Okafor','45.5%','45.5%','47.1%','52%'],
- ['Average order value','Grace Nwosu','$46.40','$47.97','$48.28','$52'],
- ['Orders at $49 or more','Grace Nwosu','40.5%','41.0%','43.3%','50%'],
+ ['Average order value','Sam Reyes','$46.40','$47.97','$48.28','$52'],
+ ['Orders at $49 or more','Sam Reyes','40.5%','41.0%','43.3%','50%'],
  ['Orders from repeat customers','Sam Reyes','30.4%','31.0%','32.5%','36%'],
  ['Orders from Hearth Club members','Sam Reyes','41.5%','44.0%','46.6%','52%'],
  ['Searches with no results','Danielle Okafor','15.7%','16.0%','11.9%','5%'],
- ['Online return rate','Grace Nwosu','6.4%','6.5%','6.3%','5.5%'],
+ ['Online return rate','Danielle Okafor','6.4%','6.5%','6.3%','5.5%'],
  ['Mobile category page load','Victor Chen','4.2 s','4.1 s','3.7 s','2.5 s'],
 ];
 const CHANGES=[['Sep 15, 2026','Hearth Club app pilot launches on iOS (Android Oct 6)','App reviews begin'],
@@ -871,9 +873,8 @@ function agentHTML(){
 
 const P0=(name,title,role,team,status='Active')=>({name,title,role,team,status});
 const seedTeams=()=>[
-  {name:'Digital, product and engineering',seats:12,about:'',docs:[],goals:{}},{name:'Marketing',seats:6,about:'',docs:[],goals:{}},
-  {name:'Merchandising and sourcing',seats:5,about:'',docs:[],goals:{}}];
-const demoPeople=()=>[P0('Jonah Whitfield','VP of Digital','Admin',0),P0('Danielle Okafor','Senior Product Manager','Product manager',0),P0('Hannah Lindqvist','Lead UX Designer','Designer',0),P0('Victor Chen','Engineering Manager','Engineer',0),P0('Sam Reyes','Product Manager, Growth and Loyalty','Product manager',0),P0('Elena Torres','Chief Marketing Officer','Marketer',1),P0('Grace Nwosu','Head of Online Merchandising','Product manager',2),P0('Tyrone Mills','Head of Customer Care','Viewer',0)];
+  {name:'Digital, product and engineering',seats:12,about:'',docs:[],goals:{}},{name:'Marketing',seats:6,about:'',docs:[],goals:{}}];
+const demoPeople=()=>[P0('Jonah Whitfield','VP of Digital','Admin',0),P0('Danielle Okafor','Senior Product Manager','Product manager',0),P0('Hannah Lindqvist','Lead UX Designer','Designer',0),P0('Victor Chen','Engineering Manager','Engineer',0),P0('Sam Reyes','Product Manager, Growth and Loyalty','Product manager',0),P0('Elena Torres','Chief Marketing Officer','Marketer',1),P0('Tyrone Mills','Head of Customer Care','Viewer',0)];
 // ---------- state ----------
 const KEY='kaedo-v4';
 const blank = () => ({updated:null,people:[{name:'You',title:'',role:'Admin',team:0,status:'Active'}],teams:seedTeams(),team:-1,teamTab:'Context',roleSel:'Designer',roleTab:'Pages',access:{},wiz:null,mode:null,role:'admin',conn:{},social:{},recs:[],analyzed:false,chosen:{},notes:{},design:{},made:{},custom:{},chat:{},tab:'Overview',agent:false,msgs:[],tasks:[],range:'1M',rec:0,filter:'All'});
@@ -888,6 +889,9 @@ const demo = () => ({...blank(),updated:Date.now(),mode:'demo',people:demoPeople
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S=S&&'mode'in S?{...blank(),...S}:blank();
+// demos saved while there was a Merchandising team still hold it
+for(const d of [S,S.kept]) if(d?.mode==='demo'){const gone=(d.teams||[]).findIndex(t=>/^merchandising/i.test(t.name));
+  if(gone>-1){d.teams.splice(gone,1);d.people=(d.people||[]).filter(p=>p.team!==gone);d.people.forEach(p=>{if(p.team>gone)p.team--})}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S,(k,v)=>k==='url'?undefined:v))}catch(e){}};
 let modal=null, busy=null, navOpen=false;
 
@@ -2179,10 +2183,9 @@ function seedGoals(){
   });
   if(S.mode!=='demo') return;
   S.north={name:'Online revenue per visit',now:'$1.03',target:'$1.25',by:'End of 2027',owner:'Jonah Whitfield'};
-  const [a,b,c]=S.teams;
+  const [a,b]=S.teams;
   a.kpis=[k('KPI','Phone conversion rate','1.62%','2.1%','Danielle Okafor',''),k('Metric','Mobile category page load time','3.7 sec','2.5 sec','Victor Chen',''),k('Guardrail','Open accessibility issues','88','No more than 88','Hannah Lindqvist'),k('KPI','Checkout completion','47.1%','52%','Danielle Okafor',''),k('Metric','Carts that start checkout','48.4%','','Danielle Okafor','Google Analytics'),k('Metric','Searches with no results','11.9%','5%','Danielle Okafor',''),k('Guardrail','Shipping and fulfillment cost','11%','No more than 11%','')];
   if(b) b.kpis=[k('KPI','Cost per new customer','No data yet','$13','Elena Torres','Your document'),k('Metric','First-time customers’ share of orders','43.6%','','Elena Torres',''),k('KPI','Questions answered','30%','','Elena Torres','Instagram and YouTube')];
-  if(c) c.kpis=[k('KPI','Average order value','$48.28','$52','Grace Nwosu',''),k('Guardrail','Gross margin','46%','At least 45%','Susan Roman'),k('KPI','Online return rate','6.3%','5.5%','Grace Nwosu','')];
   const doc=(name,type,kind,by,added)=>({name,type,kind,by,added});
   a.context=[doc('Mobile category page speed PRD','Product requirements','PDF','Victor Chen','Dec 8'),doc('Checkout redesign PRD','Product requirements','Word','Danielle Okafor','Nov 18'),doc('Checkout redesign in Figma','Design files','Link','Hannah Lindqvist','Nov 12'),doc('Phone checkout usability report','User research','PDF','Hannah Lindqvist','Sep 25')];
 }
@@ -2300,8 +2303,11 @@ async function goalFiles(input){
   if(n==='drop') goalFiles(e.dataTransfer.files);
 }));
 function teamGoals(t,i){
+  let under=false;
+  const rows=t.kpis.map((k,n)=>{const main=k.kind==='KPI', child=!main&&under; if(main) under=true;
+    return `${main&&n?'<tr class="gap" aria-hidden="true"><td colspan="6"></td></tr>':''}<tr class="${main?'main':child?'sub':''}" data-act="editKpi" data-arg="${i}|${n}"><td>${pill(k.kind,main?'brand':k.kind==='Guardrail'?'wait':'')}</td><td><button class="name">${esc(k.name)}</button>${k.source?`<div class="small soft">${esc(k.source)}</div>`:''}</td><td>${esc(k.now||'—')}</td><td>${k.target?esc(k.target):'<span class="brand">Add a target</span>'}</td><td>${esc(k.owner||'Not set')}</td><td><button type="button" class="more" aria-label="Edit ${esc(k.name)}">···</button></td></tr>`}).join('');
   return `<div class="card col"><div class="row between wrap"><h2>KPIs, metrics and guardrails</h2><span class="row">${templates(['KPI list','Metrics and guardrails'])}${importButton(i)}${btn('Add a KPI','editKpi',i+'|-1','alt sm')}</span></div>
-    <div style="overflow-x:auto"><table class="rows"><tr><th>Type</th><th>Name</th><th>Now</th><th>Target</th><th>Owner</th></tr>${t.kpis.map((k,n)=>`<tr class="${k.kind==='KPI'?'main':''}" data-act="editKpi" data-arg="${i}|${n}"><td>${pill(k.kind,k.kind==='KPI'?'brand':k.kind==='Guardrail'?'wait':'')}</td><td><button class="name">${esc(k.name)}</button>${k.source?`<div class="small soft">From ${esc(k.source)}</div>`:''}</td><td>${esc(k.now||'—')}</td><td>${k.target?esc(k.target):'<span class="brand">Add a target</span>'}</td><td>${esc(k.owner||'Not set')}</td></tr>`).join('')||'<tr><td colspan="5" class="mid">No KPIs yet.</td></tr>'}</table></div></div>`;
+    <div style="overflow-x:auto"><table class="rows goal-tree"><tr><th>Type</th><th>Name</th><th>Now</th><th>Target</th><th>Owner</th><th></th></tr>${rows||'<tr><td colspan="6" class="mid">No KPIs yet.</td></tr>'}</table></div></div>`;
 }
 
 // ----- roles -----
@@ -2458,7 +2464,10 @@ const AN_PANELS=[
  [/new customer|first.time/i,'Where visits come from','',()=>anTable(['Channel','Share of visits','Buy rate'],[['Organic search','25.2%','2.37%'],['Paid social','24.3%','1.26%'],['Paid search','17.5%','2.90%'],['Email and text','17.2%','3.73%'],['Direct','11.4%','3.56%'],['Other websites','4.4%','1.98%']])],
  [/question|sentiment|rating/i,'Customer voice','Instagram, YouTube, App Store and Google Play',()=>anTable(['Measure','Sep 23 to Dec 21'],[['Net sentiment','+22.1'],['Questions waiting','4,145'],['Average store rating','3.97']])]];
 // the teams this person may see: everyone for company-wide roles, otherwise their own
-const anTeams=()=>S.teams.map((t,i)=>[t,i]).filter(x=>access(myRole()).scope==='all'||x[1]===myTeam());
+// this test account may also see the Marketing team's numbers
+const EXTRA_TEAMS={'test.hearth.and.co@gmail.com':/^marketing/i};
+const anTeams=()=>{const extra=shared()&&EXTRA_TEAMS[String(SESSION?.user.email||'').toLowerCase()];
+  return S.teams.map((t,i)=>[t,i]).filter(x=>access(myRole()).scope==='all'||x[1]===myTeam()||(extra&&extra.test(x[0].name)))};
 function anItems(i){
   const own=S.north?.board?.cards;
   if(i<0&&own?.length) return own.map(k=>({...anItem(k),plain:true}));
@@ -2773,7 +2782,7 @@ const OB_STEPS=['Your website','Analytics tools (optional)','Customer feedback (
 const OB_AT={website:0,tools:1,feedback:2,data:3,profile:4,summary:4,teams:4,seats:4,ready:5};
 const OB_PREV={password:'signin',website:'welcome',tools:'website',feedback:'tools',data:'feedback',profile:'data',summary:'profile',teams:'summary',seats:'teams'};
 const OB_TOOLS=[['ga','Google Analytics'],['tableau',''],['adobe','Adobe Analytics'],['mix','Mixpanel'],['amp','Amplitude'],['looker','Looker Studio']];
-const OB_TEAMS=['Digital, product and engineering','Marketing','Merchandising and sourcing','Stores','Finance, HR and IT','Creative studio'];
+const OB_TEAMS=['Digital, product and engineering','Marketing','Stores','Finance, HR and IT','Creative studio'];
 const OB_ROLES={'Product manager':'Product manager','Senior product manager':'Product manager','Head of product':'Product manager','VP or director':'Admin',Designer:'Designer',Engineer:'Engineer','Data analyst':'Data analyst',Marketer:'Marketer',Other:'Viewer'};
 const OB_SEATS=25;
 const obNew=()=>({step:'signin',create:false,email:'',company:'',website:'',agree:false,tools:[],tab:null,linked:{},requested:{},src:[],links:{},dataTeams:[],files:{},role:'Senior product manager',team:OB_TEAMS[0],own:'',teams:[],seats:{},invites:{},open:null});
@@ -2988,7 +2997,7 @@ async function analyseReal(){
     for(const f of FILES){if(video.test(f.name)) files.push(...await frames(f)); else files.push({name:f.name,data:await b64(f)});JOB.done++}
     if(!files.length&&!gaReady()) throw new Error('Those recordings could not be opened in this browser. Try MP4 (H.264) or add screenshots.');
     JOB.phase='upload';
-    const start=await upload('/api/analyze',{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Session':SESSION?.token||''},JSON.stringify({files,company:S.company||'',website:S.website||'',goal:S.goalText||'',context:companyContext()}),p=>JOB.sent=p);
+    const start=await upload('/api/analyze',{'Content-Type':'application/json','X-Kaedo':'1','X-Kaedo-Session':SESSION?.token||''},JSON.stringify({files,company:S.company||'',website:S.website||'',context:companyContext()}),p=>JOB.sent=p);
     JOB.phase='read';JOB.since=Date.now();
     const began=Date.now(), mine=S;
     let job={status:'running'}, missed=0;
@@ -3121,7 +3130,6 @@ function filesCard(){
       <b>Drop files or a folder here</b><span class="small soft">CSV, PDF, Word, text, images, MP4 or WebM. Save Excel files as CSV.</span>
       <span class="filedrop-btns"><label class="btn sm">Choose files<input type="file" multiple hidden data-change="own"></label><label class="btn sm alt">Choose folder<input type="file" webkitdirectory multiple hidden data-change="own"></label></span></div>
     ${FILES.length?`<div class="filelist"><p class="small mid">${FILES.length} ${FILES.length===1?'file':'files'} · ${size({size:FILES.reduce((t,f)=>t+f.size,0)})}</p><ul>${FILES.map((f,i)=>`<li><span class="filekind" aria-hidden="true">${esc((f.name.includes('.')?f.name.split('.').pop():'file').slice(0,4).toUpperCase())}</span><span class="grow"><span class="filename">${esc(f.name)}</span><span class="small soft">${size(f)}${video.test(f.name)?' · still frames are sent':''}</span></span><button type="button" class="filex" data-act="rmOwn" data-arg="${i}" aria-label="Remove ${esc(f.name)}" title="Remove">✕</button></li>`).join('')}</ul></div>`:''}
-    <label class="f">What are you trying to improve? <span class="soft">(optional)</span><textarea rows="2" data-goal placeholder="Example: more people finishing checkout on phones">${esc(S.goalText||'')}</textarea></label>
     <p class="small soft">Your files stay listed in this browser until you remove them. Copies are sent to Claude to be analyzed, then deleted once the analysis finishes. Remove anything private about your customers first.</p>
     ${sizeWarning()||jobBox()}<div>${S.role!=='admin'?'<span class="small soft">Only your admin can run an analysis.</span>':JOB?.running||again?'':`<button class="btn" data-act="analyze" ${(FILES.length||gaReady())&&!tooBig().length?'':'disabled'}>Find my problems</button>`}</div></section>`;
 }
@@ -3205,7 +3213,6 @@ root.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;
   else if(c==='dsFont')dsEdit((list,i)=>list[i].style.font=t.value);
   else if(c==='dsDecide'){const r=S.reviews[t.dataset.pid];r.decisions[t.dataset.key]=t.value.trim();save();if(shared())send({op:'decide',pid:t.dataset.pid,key:t.dataset.key,text:t.value.trim()})}
 });
-root.addEventListener('input',e=>{if(e.target.dataset.goal!==undefined){S.goalText=e.target.value;save()}});
 document.addEventListener('click',e=>{if(S.drOpen&&e.target.isConnected&&!e.target.closest('.dr')){S.drOpen=false;render()}});
 document.addEventListener('keydown',e=>{if(S.drOpen&&e.key==='Escape'){S.drOpen=false;render()}});
 root.addEventListener('dragover',e=>{if(real()&&e.target.closest?.('[data-drop]'))e.preventDefault()});
