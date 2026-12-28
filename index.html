@@ -215,7 +215,8 @@ td select{width:auto}
 .homecol{display:flex;flex-direction:column;gap:22px;min-width:0}.homecol>.slot:last-child{flex:1}.homecol>.slot>:not(.movebar){margin:0}.homecol>.slot:last-child>:not(.movebar){flex:1}
 .slot{min-width:0;display:flex;flex-direction:column;gap:8px}
 .editing .slot{border:2px dashed var(--blue);border-radius:12px;padding:10px;cursor:grab}.editing .slot.over{border-color:var(--blue);background:var(--blue-tint)}
-.editing .slot>:not(.movebar){pointer-events:none}.movebar{font-weight:600}
+.editing .slot>:not(.movebar){pointer-events:none}.movebar{font-weight:600;flex-wrap:wrap;gap:4px}
+.editing .homecol{min-height:200px;border-radius:12px}.editing .homecol.over{outline:2px dashed var(--blue);outline-offset:6px}
 @media(max-width:900px){.homegrid{grid-template-columns:minmax(0,1fr)}}
 .homegrid.measure{align-items:start}.homegrid.measure .slot,.homegrid.measure .slot>*{flex:none!important}
 /* a card stretched to match its neighbour spreads its content over the height */
@@ -250,7 +251,7 @@ td select{width:auto}
 .ob-right{padding:40px 24px 48px;display:flex;flex-direction:column;align-items:center}.ob-back{width:100%;max-width:460px;margin-bottom:8px}.ob-back{display:flex;justify-content:space-between}.ob-back .ob-link{padding:0}.ob-link.inverse{color:var(--white)}
 .ob-plain{min-height:100vh;background:var(--white);padding:28px 48px 48px;display:flex;flex-direction:column}.ob-plain .ob-content{margin:48px auto 0;max-width:380px;text-align:center}.ob-plain .ob-field{text-align:left}
 .ob-content{width:100%;max-width:460px;display:flex;flex-direction:column;gap:22px;font-size:15px}
-.ob-content h1{font-size:34px;line-height:1.1}.ob-sub{color:var(--mid,var(--gray))}
+.ob-content h1{font-size:34px;line-height:1.1}.ob-content h1.ob-signin{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}.ob-signin .ob-logo{font-size:inherit}.ob-sub{color:var(--mid,var(--gray))}
 .ob-field{display:flex;flex-direction:column;gap:9px}.ob-field small{float:right;font-weight:400;color:var(--gray)}.ob-help{font-size:14px;color:var(--gray)}
 .ob-field input,.ob-field select{width:100%;padding:16px 20px;border:1px solid var(--border-strong);border-radius:16px;font:inherit;background:var(--white);color:inherit}
 .ob-field input:focus,.ob-field select:focus{outline:2px solid var(--blue);border-color:var(--blue)}
@@ -361,7 +362,7 @@ form.modal{max-height:90vh;overflow:auto}
 .m-pos{background:radial-gradient(circle,var(--white) 1.3px,transparent 1.6px) 0 0/6px 6px var(--success-text)}.m-neu{background:repeating-linear-gradient(90deg,var(--border-strong) 0 4px,var(--gray) 4px 5.5px)}.m-neg{background:repeating-linear-gradient(135deg,var(--danger-text) 0 4px,var(--danger-bg) 4px 6.5px)}
 .say-bar{display:flex;gap:4px;height:22px}.say-bar i{border-radius:8px;min-width:6px}
 .say-row{display:flex;align-items:center;gap:10px;padding:4px 0}.say-row .key{width:18px;height:18px;border-radius:3px;margin:0;flex:none}.say-row .soft{width:42px;text-align:right}
-.say-change{margin:0;font-size:14px;color:var(--gray)}.say-change.worse{color:var(--danger-text)}.say-change.better{color:var(--success-text)}
+.say-change{margin:0;font-size:14px;color:var(--gray)}.say-change .worse{color:var(--danger-text)}.say-change .better{color:var(--success-text)}
 .mood.m3{height:12px}
 .key{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 @media(forced-colors:active){.m-pos,.m-neu,.m-neg{forced-color-adjust:none}}
@@ -450,6 +451,8 @@ table.rows.people tr{cursor:default}table.people .acts{justify-content:flex-end;
 .todo-go b{line-height:22px;font-size:15px}.todo-go>.top-num,.todo>.grip{align-self:flex-start}.todo-go>.top-num{margin-top:-6px}.todo>.grip{margin-top:18px}
 .todo-go>.grow{display:flex;flex-direction:column;gap:2px;min-width:0}.todo-go .soft{font-size:13px}
 .goal-bar{height:8px;border-radius:999px;background:var(--border);overflow:hidden}.goal-bar i{display:block;height:100%;background:var(--blue);border-radius:999px}
+.mbar{display:flex;flex-direction:column;gap:4px;margin-top:6px}.mbar-now{position:relative;height:18px}.mbar-now span{position:absolute;top:0;white-space:nowrap;font-size:13px;font-weight:600}.mbar-goal{text-align:right;font-size:13px;color:var(--gray)}
+.north-box{background:var(--blue-tint);border-radius:12px;padding:16px 18px}.north-box .goal-bar{background:var(--white)}
 .north-goal{display:flex;flex-direction:column;gap:6px;margin-top:10px}.behind-h{margin:0;font-size:14px}.behind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.behind>div{display:flex;flex-direction:column;gap:6px}.behind b{font:600 20px var(--font),sans-serif}.behind .gap{font-weight:600;color:var(--danger-text)}
 @media(max-width:700px){.behind{grid-template-columns:minmax(0,1fr)}}
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.team-box{display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);border-radius:14px;padding:16px}.team-box h3{margin:0;font-size:15px}.team-box>div{display:flex;flex-direction:column;gap:4px}.team-box>div>.row{gap:10px;align-items:baseline;flex-wrap:nowrap}.team-box .gap{font-weight:600;color:var(--danger-text)}.team-all{margin-top:auto;align-self:flex-start}
@@ -502,8 +505,12 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .ds-module>.ds-iter{border:0;border-radius:0}.ds-module>.ds-ticket{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;margin:0;max-width:none}
 @media(max-width:600px){.ds-iter{flex-direction:column}.ds-iter .ds-thumb{width:100%}.ds-facts{grid-template-columns:1fr}}
 .opt.best:not(.on){border:1px solid var(--line);background:var(--side,var(--white));box-shadow:none}
-.ds-tabs{display:flex;gap:8px;flex-wrap:wrap}
-.ds-tabs button{flex:1;min-width:180px;text-align:left;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:12px;background:none;padding:10px 12px;font:inherit;font-size:13px;cursor:pointer;color:inherit}
+.st-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.st-top .pt{min-width:0}
+.card.st-problem{padding:20px 24px;gap:10px;margin:0}.st-problem.pstate h1{font-size:20px}.st-problem .pwhere{margin-top:4px;font-size:14px}
+.ds-tabs{display:flex;gap:12px;flex-wrap:wrap}
+.ds-tabs button i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--surface);font-style:normal;font-size:13px;font-weight:600}.ds-tabs button.on i{background:var(--blue);color:#fff}
+.ds-tabs .opt-text{display:flex;flex-direction:column;gap:2px;min-width:0}.ds-tabs .opt-text b{font-size:14px;color:var(--ink)}.ds-tabs .opt-text span{font-size:13px}
+.ds-tabs button{flex:1;min-width:220px;text-align:left;display:flex;align-items:flex-start;gap:12px;border:1px solid var(--line);border-radius:12px;background:none;padding:10px 12px;font:inherit;font-size:13px;cursor:pointer;color:inherit}
 .ds-tabs button span{color:var(--mid);font-size:12px}
 .ds-tabs button.on{border:2px solid var(--blue);background:var(--blue-tint);padding:9px 11px}
 .an-kpi .an-chip{margin-left:0}.an-kpi .v{margin-right:8px}
@@ -707,7 +714,7 @@ button:not(.btn):not(:disabled):not(.on):not(.fab):not(.ds-btn):not(.ob-btn):not
 .slow{display:inline-flex;gap:6px;align-items:center;background:#fffaeb;color:#b54708;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600}
 .impact-box{display:flex;flex-direction:column;gap:6px;margin-top:auto;border-top:1px solid #eaecf0;padding-top:12px}
 .impact-label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:500;color:#6a7282}.impact-label .est-eye button{width:20px;height:20px;border:0;background:none;padding:0}.impact-label .est-tip{right:auto;left:-110px;top:auto;bottom:calc(100% + 6px)}
-.impact-num{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:20px;color:#475467}.impact-num b{color:var(--ink)}.impact-num em{font-style:normal;font-size:13px;font-weight:600;background:#ecfdf3;color:#067647;border-radius:999px;padding:2px 8px}
+.impact-num{display:flex;gap:8px;align-items:center;font-size:15px;color:#475467}.impact-num>span{min-width:0}.impact-num em{flex:none;white-space:nowrap}.impact-num b{color:var(--ink)}.impact-num em{font-style:normal;font-size:13px;font-weight:600;background:#ecfdf3;color:#067647;border-radius:999px;padding:2px 8px}
 .sbar{justify-content:flex-end;gap:16px}.pview{padding-bottom:64px}.proofs>details{padding:16px 22px;border-top:1px solid #f2f4f7}
 @media(max-width:600px){.card.pstate{padding:18px}.pstate h1{font-size:20px}.proof{flex-wrap:wrap;padding:14px}.proof-share{align-items:flex-start;width:100%}.scard{min-height:0}}
 </style>
@@ -785,25 +792,25 @@ let PROBLEMS = [
   funnel:[],
   evidence:[['📊','Shopify returns','43% of returned value says “different from expected”','2025'],['📊','Shopify','Online return rate is 6.3%, target 5.5%','2026 to Dec 21'],['💬','Instagram and YouTube','About 8% of comments ask about size','data pack'],['🎥','Recording','Shopper zoomed the photo 4 times, then left','illustrative, not in your file']],
   causes:[['Dimensions missing from the product template',70],['Details are hidden in a collapsed tab',20],['Photos give no sense of scale',10]],
-  sols:[{t:'Show a size line under the product name',lift:'−0.8 pt returns',days:3,eff:'Low',cost:'$',conf:'High',pro:'Fast, visible before add to cart',con:'Needs size data for 38 products',who:'Engineer'},
-        {t:'Add a size guide with scale photos',lift:'−1.1 pt returns',days:10,eff:'Medium',cost:'$$',conf:'Medium',pro:'Answers “will it fit” visually',con:'Needs a photo shoot',who:'Designer'},
-        {t:'“Will it fit?” calculator',lift:'−1.3 pt returns',days:25,eff:'High',cost:'$$$',conf:'Low',pro:'Most personal answer',con:'Slow to build, untested',who:'Engineer'}]},
+  sols:[{name:'Size line',t:'Show a size line under the product name',lift:'−0.8 pt returns',days:3,eff:'Low',cost:'$',conf:'High',pro:'Fast, visible before add to cart',con:'Needs size data for 38 products',who:'Engineer'},
+        {name:'Size guide',t:'Add a size guide with scale photos',lift:'−1.1 pt returns',days:10,eff:'Medium',cost:'$$',conf:'Medium',pro:'Answers “will it fit” visually',con:'Needs a photo shoot',who:'Designer'},
+        {name:'Fit calculator',t:'“Will it fit?” calculator',lift:'−1.3 pt returns',days:25,eff:'High',cost:'$$$',conf:'Low',pro:'Most personal answer',con:'Slow to build, untested',who:'Engineer'}]},
  {id:'gift',mentions:395,seen:['Website','Customer feedback'],t:'Gift shoppers see wrap and delivery dates too late, so they leave checkout',e:'🎁',c:'#2a2925',sev:'High',kpi:'Checkout completion',now:'47.1%',goal:'52%',impact:'52.9% of started checkouts do not finish',users:'',
   sum:'They only appear on the last step of checkout.',
   funnel:[['Checkout started',100],['Order placed',47.1]],
   evidence:[['📊','Shopify','Checkout completion is 47.1%, target 52%','2026 to Dec 21'],['💬','Instagram and YouTube','Some comments ask about shipping and gifts','data pack'],['🎥','Recording','Shopper left payment to look for a delivery date','illustrative, not in your file']],
   causes:[['Delivery estimate is calculated only at payment',60],['Gift options live on the final step',30],['No mention on product or cart pages',10]],
-  sols:[{t:'Show delivery date and gift wrap in the cart',lift:'+4 pt completion',days:5,eff:'Low',cost:'$',conf:'High',pro:'Reaches every buyer before checkout',con:'Date is an estimate until address',who:'Engineer'},
-        {t:'Redesign checkout into one page',lift:'+6 pt completion',days:20,eff:'High',cost:'$$$',conf:'Medium',pro:'Removes all late surprises',con:'Large change with more risk',who:'Designer'},
-        {t:'Announcement banner about gift wrap',lift:'+1 pt completion',days:1,eff:'Low',cost:'$',conf:'Low',pro:'Ships today',con:'Easy to ignore',who:'Designer'}]},
+  sols:[{name:'Cart dates',t:'Show delivery date and gift wrap in the cart',lift:'+4 pt completion',days:5,eff:'Low',cost:'$',conf:'High',pro:'Reaches every buyer before checkout',con:'Date is an estimate until address',who:'Engineer'},
+        {name:'One-page checkout',t:'Redesign checkout into one page',lift:'+6 pt completion',days:20,eff:'High',cost:'$$$',conf:'Medium',pro:'Removes all late surprises',con:'Large change with more risk',who:'Designer'},
+        {name:'Wrap banner',t:'Announcement banner about gift wrap',lift:'+1 pt completion',days:1,eff:'Low',cost:'$',conf:'Low',pro:'Ships today',con:'Easy to ignore',who:'Designer'}]},
  {id:'btn',struggles:2,seen:['Website'],t:'Phone shoppers can’t read the terracotta buttons, so they don’t buy',e:'🎨',c:'#2a2925',sev:'Medium',kpi:'Phone conversion',now:'1.62%',goal:'2.1%',impact:'Phone conversion 1.62%, target 2.1%',users:'',
   sum:'The button text fails the contrast check on many pages.',
   funnel:[['Phone visits',100],['Purchased',1.62]],
   evidence:[['📊','Shopify','Phone conversion is 1.62%, target 2.1%','2026 to Dec 21'],['🔍','Accessibility check','Button text contrast is too low','illustrative, not in your file'],['🎥','Recording','Repeated taps beside the button','illustrative, not in your file']],
   causes:[['White text on a light terracotta',75],['Button text is small and thin',15],['Outline buttons look disabled',10]],
-  sols:[{t:'Darken terracotta to pass 4.5:1',lift:'+0.3 pt conversion',days:1,eff:'Low',cost:'$',conf:'High',pro:'One color token fixes every page',con:'Brand shade shifts slightly',who:'Designer'},
-        {t:'New button style with larger text',lift:'+0.4 pt conversion',days:6,eff:'Medium',cost:'$$',conf:'Medium',pro:'Also improves tap size',con:'Needs design review',who:'Designer'},
-        {t:'A/B test three button colors',lift:'+0.2 pt conversion',days:14,eff:'Medium',cost:'$$',conf:'Medium',pro:'Measured before rollout',con:'Delays the fix two weeks',who:'Engineer'}]},
+  sols:[{name:'Darker color',t:'Darken terracotta to pass 4.5:1',lift:'+0.3 pt conversion',days:1,eff:'Low',cost:'$',conf:'High',pro:'One color token fixes every page',con:'Brand shade shifts slightly',who:'Designer'},
+        {name:'Larger button',t:'New button style with larger text',lift:'+0.4 pt conversion',days:6,eff:'Medium',cost:'$$',conf:'Medium',pro:'Also improves tap size',con:'Needs design review',who:'Designer'},
+        {name:'Color test',t:'A/B test three button colors',lift:'+0.2 pt conversion',days:14,eff:'Medium',cost:'$$',conf:'Medium',pro:'Measured before rollout',con:'Delays the fix two weeks',who:'Engineer'}]},
 ];
 const RECS = [
  {name:'Phone · product page · shower curtain',len:'2:14',marks:[[31,'Zoomed photo 4 times'],[62,'Opened and closed Details'],[88,'Left without adding']],problem:'size'},
@@ -1231,6 +1238,11 @@ function gapWords(k){
   return by+(!g.low?' to go':k.unit==='seconds'?' too slow':' over goal');
 }
 const goalBar=k=>`<div class="goal-bar" role="img" aria-label="${Math.round(goalState(k).done)}% of the way to the goal"><i style="width:${goalState(k).done}%"></i></div>`;
+// where we are at the end of the filled part, the goal and its year at the end of the bar
+const goalYear=by=>(String(by||S.north?.by||'').match(/20\d\d/)||[''])[0];
+const markedBar=(x,by)=>{const done=Math.max(0,Math.min(100,goalState(x).done)), year=goalYear(by);
+  return `<div class="mbar"><div class="mbar-now"><span style="left:${done}%;transform:translateX(-${done}%)">${amount(x.unit,x.now)} (now)</span></div>${goalBar(x)}<div class="mbar-goal">${amount(x.unit,x.goal)}${year?' ('+year+')':''}</div></div>`};
+const northCard=(now,goal)=>(seedGoals(),`<div class="north-box"><div class="small mid">Online revenue per visit (North Star)</div><div class="big">$${now.toFixed(2)}</div>${goal?markedBar({name:'revenue per visit',unit:'USD',now,goal}):''}</div>`);
 const northGoal=(now,target,when)=>{const k={name:'revenue per visit',unit:'USD',now,goal:target};
   return `<div class="north-goal">${goalBar(k)}<div class="small mid">Goal ${amount('USD',target)}${when} · <b>${gapWords(k)}</b></div></div>`};
 // one card for each team that has KPIs in its goals. A guardrail is listed only when it is broken
@@ -1250,7 +1262,8 @@ function teamRow(k){
     return {far:9,html:`<div><div class="row between small"><span>${esc(k.name)}</span><b>${value}</b></div><span class="small gap">Guardrail broken · ${esc(k.target)}</span></div>`};
   }
   const state=x.goal&&isFinite(x.now)?goalState(x):null;
-  return {far:state?state.far:-9,html:`<div><div class="row between small"><span>${esc(x.name)}</span><b>${value}</b></div>${state?goalBar(x):''}<span class="small ${state&&!state.met?'gap':'soft'}">${x.goal?'Goal '+amount(x.unit,x.goal)+(state?' · '+gapWords(x):''):'No goal set'}</span></div>`};
+  return {far:state?state.far:-9,html:state?`<div><div class="small">${esc(x.name)}</div>${markedBar(x,k.by)}</div>`
+    :`<div><div class="row between small"><span>${esc(x.name)}</span><b>${value}</b></div><span class="small soft">${x.goal?'Goal '+amount(x.unit,x.goal):'No goal set'}</span></div>`};
 }
 // Home: guardrails that have gone past their limit. Those sitting exactly on it are only named
 function guardCard(){
@@ -1289,6 +1302,7 @@ function perf(home){
     <select style="width:auto" aria-label="Period" data-change="pickPeriod">${list.map((p,i)=>`<option value="${i}" ${i===at?'selected':''}>${p.name}</option>`).join('')}</select></div>`;
   const values=kind==='year'?[.98,1,1.03]:list.map(p=>+p.rpv.toFixed(3));
   const axis=kind==='year'?['2024','2025','2026 to Dec 21']:list.map(p=>p.short);
+  if(home) return controls+northCard(cur.rpv,1.25)+(kind==='year'?'':'<p class="small soft">Monthly and quarterly figures are sample splits of the 2026 totals, not taken from your data.</p>');
   return controls+`<div class="metric"><div><div class="soft">Online revenue per visit (north star)</div><div class="big">$${cur.rpv.toFixed(2)}</div><div class="small mid">${was('rpv',v=>'$'+v.toFixed(2))}.</div>${northGoal(cur.rpv,1.25,' by end of 2027')}</div>
     <div>${chart(values,'#155dfc',110)}<div class="row between small soft">${axis.map(a=>`<span>${a}</span>`).join('')}</div></div></div>
   ${home?'':`<div class="stats">${[['Online revenue','rev',money],['Orders','ord',big],['Average order','aov',money],['Sessions','ses',big]].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[2](cur[x[1]])}</b><span class="small mid">${was(x[1],x[2])}</span></div>`).join('')}</div>`}
@@ -1319,8 +1333,8 @@ function ownPerf(home){
     const goal=K.find(k=>k.key==='revenue_per_visit')?.target;
     top=`<div class="row wrap between"><div class="seg" role="group" aria-label="Show performance by">${[['month','Monthly'],['quarter','Quarterly'],['year','Annual']].map(x=>`<button class="${kind===x[0]?'on':''}" aria-pressed="${kind===x[0]}" data-act="period" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
       <select style="width:auto" aria-label="Period" data-change="pickPeriod">${list.map((p,i)=>`<option value="${i}" ${i===at?'selected':''}>${p.name}</option>`).join('')}</select></div>
-    <div class="metric"><div><div class="soft">Online revenue per visit (north star)</div><div class="big">$${cur.rpv.toFixed(2)}</div><div class="small mid">${was('rpv',v=>'$'+v.toFixed(2))}.</div>${goal?northGoal(cur.rpv,+goal,' by end of 2027'):''}</div>
-      <div>${list.length>1?chart(list.map(p=>+p.rpv.toFixed(3)),'#155dfc',110):''}<div class="row between small soft">${list.map(p=>`<span>${kind==='year'?p.name:p.short}</span>`).join('')}</div></div></div>
+    ${home?northCard(cur.rpv,+goal||0):`<div class="metric"><div><div class="soft">Online revenue per visit (north star)</div><div class="big">$${cur.rpv.toFixed(2)}</div><div class="small mid">${was('rpv',v=>'$'+v.toFixed(2))}.</div>${goal?northGoal(cur.rpv,+goal,' by end of 2027'):''}</div>
+      <div>${list.length>1?chart(list.map(p=>+p.rpv.toFixed(3)),'#155dfc',110):''}<div class="row between small soft">${list.map(p=>`<span>${kind==='year'?p.name:p.short}</span>`).join('')}</div></div></div>`}
     ${home?'':`<div class="stats">${[['Online revenue','rev',money],['Orders','ord',big],['Average order','aov',money],['Sessions','ses',big]].map(x=>`<div><span class="small soft">${x[0]}</span><b>${x[2](cur[x[1]])}</b><span class="small mid">${was(x[1],x[2])}</span></div>`).join('')}</div>`}
     ${home?'':`<p class="small soft">Added up from ${d.source.startsWith('google_analytics')?'Google Analytics':d.source}.</p>`}`;
   }
@@ -1330,39 +1344,57 @@ function ownPerf(home){
     const far=k=>k.target!==''&&+k.target&&Math.abs(k.years[now]-k.target)/k.target>=.15;
     const flag=k=>PROBLEMS.some(p=>p.kpi&&k.name.toLowerCase().includes(p.kpi.toLowerCase()))?'Top problem':far(k)?'Far from target':'';
     const north=K.find(k=>k.key==='revenue_per_visit');
-    if(home&&!d&&north) top=`<div><div class="soft">Online revenue per visit (north star)</div><div class="big">${unit(north,north.years[now])}</div>${+north.target?northGoal(+north.years[now],+north.target,' by end of 2027'):''}</div>`;
+    if(home&&!d&&north) top=northCard(+north.years[now],+north.target||0);
     score=home?behind(K.filter(k=>k!==north).map(k=>({name:k.name,unit:k.unit,now:+k.years[now],goal:k.target===''?0:+k.target})),K.filter(flag).length,K.length,now):`<div class="kpibar"><button class="row between wrap" style="width:100%" aria-expanded="${!!S.kpiOpen}" data-act="kpi"><span class="row wrap"><b>KPI scorecard</b>${pill(K.filter(flag).length+' of '+K.length+' need attention','#e5484d')}</span><span class="small brand">${S.kpiOpen?'Hide ▴':'Show all ▾'}</span></button>
       ${S.kpiOpen?`<div style="overflow-x:auto;margin-top:12px"><table><tr><th>KPI</th>${years.map(y=>`<th>${y}</th>`).join('')}<th>Target</th><th>Status</th></tr>${K.map(k=>`<tr><td>${k.name}<div class="small soft">${k.owner}</div></td>${years.map(y=>`<td>${unit(k,k.years[y])}</td>`).join('')}<td>${unit(k,k.target)}</td><td>${flag(k)?pill(flag(k),'#e5484d'):''}</td></tr>`).join('')}</table></div>`:''}</div>`;
   }
-  return `<section class="card panel"><h2>${home?'Performance':'Sales and all KPIs'}</h2>${top}${score}</section>`;
+  return `<section class="card panel"><h2>${home?'Goals':'Sales and all KPIs'}</h2>${top}${score}</section>`;
 }
-const layout=()=>S.homeOrder?.length===CARDS.length?S.homeOrder:CARDS;
-function placeCard(from,to){
-  if(!from||!to||from===to) return;
-  const list=[...layout()], at=list.indexOf(to);
-  list.splice(list.indexOf(from),1); list.splice(at,0,from); S.homeOrder=list; render();
+// which card sits in which column. Until someone arranges them: everything on the left, goals on the right
+let editStart=null;
+const screenCols=()=>{const grid=root.querySelector('.homegrid');if(!grid) return null;
+  const cols=[...grid.querySelectorAll(':scope>.homecol')].map(c=>[...c.querySelectorAll(':scope>[data-slot]')].map(x=>x.dataset.slot));
+  while(cols.length<2) cols.push([]);
+  cols[0].push(...[...grid.querySelectorAll(':scope>[data-slot]')].map(x=>x.dataset.slot));return cols};
+function homeCols(shown){
+  const kept=S.homeCols||(S.editHome&&editStart);
+  if(!kept){const side=shown.includes('perf')?'perf':'say';return [shown.filter(k=>k!==side),shown.filter(k=>k===side)]}
+  const cols=kept.map(c=>c.filter(k=>shown.includes(k)));
+  cols[0].push(...shown.filter(k=>!cols.flat().includes(k)));return cols;
+}
+// put a card in a column, before another card or at the end
+function placeCard(key,col,before){
+  const cols=screenCols();if(!cols||!key||before===key) return;
+  cols.forEach(c=>{const i=c.indexOf(key);if(i>=0)c.splice(i,1)});
+  const at=before?cols[col].indexOf(before):-1;
+  cols[col].splice(at<0?cols[col].length:at,0,key);S.homeCols=cols;render();
+}
+function moveCard(key,way){
+  const cols=screenCols(), col=cols.findIndex(c=>c.includes(key)), i=cols[col].indexOf(key);
+  if(way==='left'||way==='right') return placeCard(key,way==='left'?0:1);
+  const to=i+(way==='up'?-1:1);
+  if(to>=0&&to<cols[col].length){[cols[col][i],cols[col][to]]=[cols[col][to],cols[col][i]];S.homeCols=cols;render()}
 }
 V.home=()=>{
   countMentions();
   if(!S.analyzed) return homeHead(setupCard()?'Finish setting up to get your first findings.':'Three steps to your first problems.')+setupCard()+(JOB?.running?'':needData());
   const stats=S.mode==='demo'&&access(myRole()).features.sales?perf(true)+demoBehind():'';
   const cards={
-    perf:['Performance',real()?ownPerf(true)||ownNumbers():stats?`<section class="card panel"><h2>Performance</h2>${stats}</section>`:''],
+    perf:['Goals',real()?ownPerf(true)||ownNumbers():stats?`<section class="card panel"><h2>Goals</h2>${stats}</section>`:''],
     problems:['Top 3 problems',!PROBLEMS.length?`<section class="card panel"><h2>No clear problem yet</h2><p class="mid">Add analytics, comments or screenshots and run it again.</p></section>`:`<section class="card top" aria-label="Top problems"><div class="row between"><h2>Top problems</h2><button type="button" class="top-all" data-act="nav" data-arg="problems" aria-label="See all problem details">${svgIcon(20,'M7.5 15l5-5-5-5')}</button></div>
       ${topRows()}${mentionState()}</section>`],
     say:['What customers say',sayCard()],
     todo:['Action items',todoCard()]};
-  const shown=layout().filter(k=>cards[k][1]), edit=!!S.editHome, half=k=>k==='problems'||k==='perf';
-  // two packed columns: analytics on one side, everything else stacked on the other, both ending level
-  const side=shown.includes('perf')?'perf':'say', main=shown.filter(k=>k!==side);
-  const flip=shown.includes('problems')&&shown.indexOf(side)<shown.indexOf('problems')&&shown.indexOf(side)<shown.indexOf('todo');
-  const slot=k=>{const i=shown.indexOf(k);return `<div class="slot" data-slot="${k}" ${edit?`draggable="true" data-card="${k}"`:''}>
-      ${edit?`<div class="movebar row"><span class="grow">⠿ ${cards[k][0]}</span><button class="btn alt sm" data-act="moveCard" data-arg="${k}|-1" aria-label="Move ${cards[k][0]} up" ${i?'':'disabled'}>↑</button><button class="btn alt sm" data-act="moveCard" data-arg="${k}|1" aria-label="Move ${cards[k][0]} down" ${i<shown.length-1?'':'disabled'}>↓</button></div>`:''}${cards[k][1]}</div>`};
-  const cols=[main,shown.includes(side)?[side]:[]].filter(c=>c.length);if(flip) cols.reverse();
+  const shown=CARDS.filter(k=>cards[k][1]), edit=!!S.editHome;
+  let cols=homeCols(shown);
+  const slot=(k,col,i,n)=>{const arrow=(way,sign,off)=>`<button class="btn alt sm" data-act="moveCard" data-arg="${k}|${way}" aria-label="Move ${cards[k][0]} ${way}" ${off?'disabled':''}>${sign}</button>`;
+    return `<div class="slot" data-slot="${k}" ${edit?`draggable="true" data-card="${k}"`:''}>
+      ${edit?`<div class="movebar row"><span class="grow">⠿ ${cards[k][0]}</span>${arrow('left','←',col===0)}${arrow('right','→',col===1)}${arrow('up','↑',i===0)}${arrow('down','↓',i===n-1)}</div>`:''}${cards[k][1]}</div>`};
+  if(!edit) cols=cols.filter(c=>c.length);
   return homeHead([S.mode==='demo'?'Invented data pack · through Dec 21, 2026':'',updatedNote()].filter(Boolean).join(' · '),
     `<div class="row">${edit?btn('Reset','resetLayout','','alt sm'):''}${btn(edit?'Done':'Rearrange cards','editHome','',edit?'sm':'alt sm')}</div>`)+
     `${edit?'<p class="small mid">Drag a card to a new spot, or use the arrows.</p>':''}
-    <div class="homegrid ${edit?'editing':''} ${cols.length<2?'one':''}">${cols.map(c=>`<div class="homecol">${c.map(slot).join('')}</div>`).join('')}</div>${guardCard()}`;
+    <div class="homegrid ${edit?'editing':''} ${cols.length<2?'one':''}">${cols.map((c,col)=>`<div class="homecol" data-col="${col}">${c.map((k,i)=>slot(k,col,i,c.length)).join('')}</div>`).join('')}</div>${guardCard()}`;
 };
 
 const mentions=()=>MENTIONS.filter(m=>S.social[m[0]]);
@@ -1406,7 +1438,7 @@ const todoList=()=>{
 };
 const todoCard=()=>{
   const items=todoList();
-  if(!items.length) return ''; // nothing waiting, so Home leaves the card out
+  if(!items.length) return `<section class="card next" aria-label="Action items"><h2>Action items</h2><p class="mid caught">You are caught up.</p></section>`;
   return `<section class="card next" aria-label="Action items"><div class="row between"><h2>Action items</h2><span class="small soft">${items.length} open</span></div>
    ${items.map(([id,x],i)=>`<div class="todo" data-pid="${esc(id)}"><button type="button" class="grip" data-grip="${esc(id)}" aria-label="Number ${i+1}: ${esc(x.t)}. Drag, or use the up and down arrow keys, to change it"></button>
      <span class="next-p">P${i}</span><div class="next-t"><button type="button" class="next-title" data-act="nav" data-arg="${esc(x.go)}">${esc(x.t)}</button><span class="soft">${esc(x.sub)}</span>${x.note?`<p class="next-note">${x.note}</p>`:''}</div>
@@ -1905,7 +1937,7 @@ function testCard(p,r,pid){
   const t=testOf(p,r), fin=r?finalOf(r):[], arms=fin.length||(r?r.variants.length:variantsOf(p).length), n=sampleSize(t), by=(S.tests||{})[p.id+p.t]?.by||r?.test?.by;
   const lift=num(t.mde)&&num(t.baseline)?` (${t.down?'−':'+'}${Math.round(num(t.mde)/num(t.baseline)*100)}% relative)`:'';
   const row=(k,v)=>`<div><span class="k">${k}</span><span class="t">${esc(v||'Not decided yet')}</span></div>`;
-  return `<div class="card ts"><div class="row between"><h2>Test setup</h2><span class="ts-src">${by?'✎ Saved by '+esc(who(by).name.split(' ')[0]):'✦ Filled in by kae.do'}</span></div>
+  return `<div class="card ts"><div class="row between"><h2>Test setup</h2>${by?`<span class="ts-src">✎ Saved by ${esc(who(by).name.split(' ')[0])}</span>`:tsChip('ai',true)}</div>
     ${row('Hypothesis',t.hypothesis)}${row('Primary metric',t.metric&&t.metric+(t.baseline?'. Baseline '+t.baseline+'.':''))}${row('Minimum detectable effect',t.mde&&(t.down?'−':'+')+t.mde+(/%/.test(t.baseline)?' pts':'')+lift)}
     ${row('Variants and traffic split',splitText(t,arms,fin.length?fin.map(x=>numOf(r,x)):null))}${row('Sample size',n?n.toLocaleString('en-US')+' visitors per variant':'')}${row('Test dates',datesText(t))}${r&&t.rationale?row('Rationale',t.rationale):''}
     <div><button type="button" class="link" data-act="tsOpen" data-arg="${esc(pid)}">${r&&(fin.length||!can('studio'))?'View full test setup':'View and edit test setup'} →</button></div></div>`;
@@ -1918,7 +1950,7 @@ const TS_AUDIENCE=['All visitors to this page','New visitors','Returning visitor
 function testBox(){
   const {p,key,t,edit,d}=S.ts, r=(S.reviews||{})[key], full=P(p.id)||p, n=sampleSize(t), arms=r?r.variants.length:variantsOf(p).length, off=edit?'':'disabled';
   const changed=k=>JSON.stringify(t[k])!==JSON.stringify(d[k]);
-  const tag=(k,src,short)=>src?tsChip(changed(k)?'you':tsSrc(src),short):'';
+  const tag=(k,src,short)=>src?tsChip(changed(k)?'you':tsSrc(src),short||(!changed(k)&&(src==='ai'||src==='calc'))):'';
   const field=(k,label,src,body,hint,short)=>`<div class="ts-f"><div class="ts-l"><label for="ts-${k}">${label}</label>${tag(k,src,short)}</div>${body}${hint?`<p class="ts-hint">${esc(hint)}</p>`:''}</div>`;
   const area=(k,label,src,ph='')=>field(k,label,src,`<textarea id="ts-${k}" rows="3" maxlength="600" placeholder="${ph}" data-change="tsF" data-key="${k}" ${off}>${esc(t[k])}</textarea>`);
   const pick=(k,label,src,opts)=>field(k,label,src,`<select id="ts-${k}" data-change="tsF" data-key="${k}" ${off}>${[...new Set([...opts,t[k]])].filter(Boolean).map(o=>`<option ${t[k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`);
@@ -1937,7 +1969,7 @@ function testBox(){
   const people=(label,list,none)=>`<div class="ts-f"><div class="ts-l"><span>${label}</span>${tsChip('set')}</div><div class="ts-chips">${list.length?list.map(person).join(''):`<em>${none}</em>`}</div></div>`;
   const used=['ai',tsSrc('ga'),tsSrc('goals'),tsSrc('doc'),'set','calc','you'];
   return `<div class="overlay drawer"><form class="card modal ts-panel" role="dialog" aria-modal="true" aria-label="Test setup" data-form="tsSave" novalidate>
-    <div class="ts-body"><header class="ts-head"><div class="ts-title"><h2>Test setup</h2><span class="ts-chip ai"><i aria-hidden="true">✦</i>${t.by?'Saved by '+esc(who(t.by).name.split(' ')[0]):'Generated by kae.do'}</span><button type="button" class="ts-close" data-act="close" aria-label="Close">✕</button></div>
+    <div class="ts-body"><header class="ts-head"><div class="ts-title"><h2>Test setup</h2>${t.by?`<span class="ts-chip ai"><i aria-hidden="true">✦</i>Saved by ${esc(who(t.by).name.split(' ')[0])}</span>`:tsChip('ai',true)}<button type="button" class="ts-close" data-act="close" aria-label="Close">✕</button></div>
       <p class="ts-sub">${esc(shortName(full.t))}. ${arms===1?'Variant 1 is':arms+' variants are'} tested against the current page (control).</p>
       <p class="ts-hint" style="font-weight:600">Where each field comes from</p><div class="ts-legend">${[...new Set(used)].map(k=>tsChip(k)).join('')}</div></header>
     ${section('1. Hypothesis',area('hypothesis','Hypothesis','ai')+`<div class="ts-f"><div class="ts-l"><span>Problem statement</span>${tsChip(tsSrc('doc'))}</div><div class="ts-box">${esc(full.sum||full.t)}</div><p class="ts-hint">Taken from the problem you opened.</p></div>`)}
@@ -1954,12 +1986,12 @@ function testBox(){
       <div class="ts-two">${step('mde','Minimum detectable effect','ai',t.mde?(t.down?'−':'+')+t.mde+' pts':'Not set',.1,rel,true)}
         <div class="ts-f"><div class="ts-l"><span>Statistical power</span>${tag('power','ai',true)}</div><div class="ts-seg">${seg('power','80','80%',t.power==='80')}${seg('power','90','90%',t.power==='90')}</div></div>
         ${pick('type','Test type','ai',['Two-sided','One-sided'])}${pick('unit','Randomization unit','ai',['Visitor (cookie)','Signed-in customer','Session'])}
-        <div class="ts-f"><div class="ts-l"><span>Sample size per variant</span>${tsChip('calc')}</div>${locked(n?n.toLocaleString('en-US')+' visitors':'Needs a % baseline')}<p class="ts-hint">${n?(Math.ceil(n*100/Math.min(ctl,each)/100)*100).toLocaleString('en-US')+' visitors in total.':''}</p></div>
-        <div class="ts-f"><div class="ts-l"><label for="ts-start">Test dates</label>${tsChip('calc')}</div><div class="ts-dates">${date('start',t.start,'First day of the test')}<span>to ${esc(dayText(end,true))}</span></div>
+        <div class="ts-f"><div class="ts-l"><span>Sample size per variant</span>${tsChip('calc',true)}</div>${locked(n?n.toLocaleString('en-US')+' visitors':'Needs a % baseline')}<p class="ts-hint">${n?(Math.ceil(n*100/Math.min(ctl,each)/100)*100).toLocaleString('en-US')+' visitors in total.':''}</p></div>
+        <div class="ts-f"><div class="ts-l"><label for="ts-start">Test dates</label>${tsChip('calc',true)}</div><div class="ts-dates">${date('start',t.start,'First day of the test')}<span>to ${esc(dayText(end,true))}</span></div>
           <p class="ts-hint">${+t.weeks||4} weeks. ${edit?`<button type="button" class="link" data-act="tsStep" data-arg="weeks|-1">Shorter</button> <button type="button" class="link" data-act="tsStep" data-arg="weeks|1">Longer</button>`:''}</p></div>
         ${step('minDays','Minimum run time','ai',t.minDays+' days',7,'Covers '+Math.floor(t.minDays/7)+' full weekly cycles.')}
         ${field('decide','Decision date','ai',date('decide',decide,'Decision date'))}</div>`)}
-    ${section('5. Decision',area('criteria','Success criteria','ai')+`<div class="ts-f"><div class="ts-l"><span>Stopping rules</span>${tsChip('ai')}</div>${tick('stopGuard','Stop early if a guardrail metric is more than 5% worse than control')}${tick('stopEarly','Do not call a winner before the sample size is reached')}${tick('stopDate','Stop if the sample size cannot be reached by '+(esc(dayText(end))||'the end date'))}</div>`+chips('risks','Risks and assumptions','ai'))}
+    ${section('5. Decision',area('criteria','Success criteria','ai')+`<div class="ts-f"><div class="ts-l"><span>Stopping rules</span>${tsChip('ai',true)}</div>${tick('stopGuard','Stop early if a guardrail metric is more than 5% worse than control')}${tick('stopEarly','Do not call a winner before the sample size is reached')}${tick('stopDate','Stop if the sample size cannot be reached by '+(esc(dayText(end))||'the end date'))}</div>`+chips('risks','Risks and assumptions','ai'))}
     ${section('6. People',`<div class="ts-two">${people('Owner',[owner],'')}${people('Reviewers',g?g.members.filter(x=>x!==owner):[],'Chosen when you save to a workspace')}</div>`)}
     ${section('7. Rationale and notes',area('rationale','Rationale','','Write why you believe this will work and what you checked. This shows on the iteration page.')
       +t.extra.map((x,i)=>`<div class="ts-row"><input id="ts-extra${i}" data-change="tsExtra" data-key="${i}" value="${esc(x)}" maxlength="300" aria-label="Added field ${i+1}" placeholder="Budget, link to a document, a note" ${off}>${edit?`<button type="button" class="ts-close" data-act="tsDrop" data-arg="extra|${i}" aria-label="Remove field ${i+1}">✕</button>`:''}</div>`).join('')
@@ -2015,28 +2047,26 @@ V.studio=id=>{
   const me=meId(), okd=saved?.approvals[me]||[], member=saved&&groupOf(saved)?.members.includes(me), isSaved=saved?.variants.some(x=>x.id===v.id), eFirst=myRole()==='Engineer';
   const busy=aiBusy===id, ideas=st.ideas?.[id]||[];
   const sols=solsOf(id), mine=solKey(id).split(',').map(Number).filter(i=>sols[i]), n=mine[0]??0,
-    seen=(st.view||{})[id], view=mine.length<2?n:seen==='all'?'all':mine.includes(seen)?seen:n,
-    letter=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i], order=[...mine,'all'], at=order.indexOf(view), T=real()?TECH[id][n]||TECH[id][0]:TECH[id],
-    none=optOf(p,v,i)!==null&&optOf(p,v,i)!==view&&mine.length>1;
+    seen=(st.view||{})[id], view=mine.length<2?n:mine.includes(seen)?seen:n,
+    letter=i=>sols[i].ai?'AI revision':'Option '+'ABC'[i], T=real()?TECH[id][n]||TECH[id][0]:TECH[id],
+    none=optOf(p,v,i)!==null&&optOf(p,v,i)!=='all'&&optOf(p,v,i)!==view&&mine.length>1;
   const eng=real()?mine.map(i=>`<b>${esc(sols[i].t)}</b>${ownEng(id,i)}`).join(''):T?`<div class="card col"><h2>Where to change</h2><dl class="kv"><dt>Page</dt><dd>${T.page}</dd><dt>Element</dt><dd>${T.el}</dd><dt>What we found</dt><dd>${T.found}</dd></dl></div>`:'';
   const prompt=`${mine.map(i=>sols[i].t).join(' + ')||p.t}. Problem: ${p.sum} Keep checkout logic unchanged. Add a tracking event so the result can be measured.`;
   const swatches=(key,label)=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${label}</span><div class="row">${DS[key].map(([c,name])=>`<button type="button" class="ds-sw ${s[key]===c?'on':''}" style="background:${c}" aria-label="${label}: ${name}" title="${name}" aria-pressed="${s[key]===c}" ${edit?'':'disabled'} data-act="dsSet" data-arg="${key}|${c}">${s[key]===c?`<span style="color:${onColor(c)}">✓</span>`:''}</button>`).join('')}</div></div>`;
   const group=(key,label)=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${label}</span>${dsSeg(label,key,s[key],DS[key])}</div>`;
   const engBox=`<details class="card" ${eFirst?'open':''}><summary><b>Notes for engineering</b></summary><div class="col" style="margin-top:12px">${eng}<div class="card col"><h2>Prompt for your coding tool</h2><div class="box">${esc(prompt)}</div><div>${btn('Copy prompt','copy','','alt sm')}</div></div></div></details>`;
-  return `${studioTabs(id)}<header><div class="grow"><p class="small soft">Studio</p><h1>${p.t}</h1><p class="row wrap small">${p.sev?pill(esc(p.sev),p.sev==='High'?'#e5484d':''):''}<span class="mid">${kind==='gift'?'Gift shopping › Gifts page and Gift guide':DESIGN[id]?.screen||''}</span><span class="mid">Impacts</span><span class="an-chip">${shortName(p.kpi)}${p.now?' · '+figure(p.now)+' → '+figure(p.goal):''}</span></p></div>
-    <div class="row wrap"><button type="button" class="btn alt" data-act="dsFigma">Copy to Figma</button>${edit&&may('send')?`<button class="btn" data-act="dsSave" ${unsaved?'':'disabled'}>${unsaved?'Save to workspace':'Saved to workspace'}</button>`:''}</div></header>
+  const where=whereOf(p), goals=goalsOf(p), nums=figuresOf(p), sevTone={Critical:'critical',High:'high',Medium:'medium'}[p.sev]||'';
+  return `<div class="st-top">${studioTabs(id)}<span class="grow"></span><button type="button" class="btn alt" data-act="dsFigma">Copy to Figma</button>${edit&&may('send')?`<button class="btn" data-act="dsSave" ${unsaved?'':'disabled'}>${unsaved?'Save to workspace':'Saved to workspace'}</button>`:''}</div>
+  <section class="card pstate st-problem"><div class="pstate-head"><div class="grow"><h1>${p.t}</h1>${where?`<p class="pwhere">${where.length?esc(where):''}</p>`:''}</div>${p.sev?`<span class="prob-sev ${sevTone}">${esc(p.sev)}</span>`:''}</div>
+    ${goals.length?`<div class="prob-goals">${goals.map(g=>`<span class="prob-goal"><em class="${GOAL_TONE[g.kind]||''}">${esc(g.kind)}</em>${esc(g.name)}</span>`).join('')}</div>`:''}
+    ${nums?`<p class="prob-nums">${nums}</p>`:''}</section>
   ${redo?'<p class="small" role="status"><span class="an-chip">Needs approval again</span> You changed an approved variant. Its approvals are removed when you save.</p>':''}
   ${eFirst?engBox:''}
-  ${edit&&mine.length>1?`<section class="card col ds-sols" aria-label="Solutions">
-    <div class="row between wrap"><span class="small soft">${mine.length>1?'Your '+mine.length+' picked solutions':'Your picked solution'}</span><a class="small" href="#problem/${id}">Change picks</a></div>
-    ${mine.length>1?`<div class="ds-tabs" role="group" aria-label="Choose which solution to see">${order.map(i=>`<button type="button" class="${i===view?'on':''}" aria-pressed="${i===view}" data-act="dsSol" data-arg="${id}|${i}">${i==='all'?'<b>All together</b><span>Every pick in one design</span>':`<b>${letter(i)}</b><span>${esc(sols[i].t)}</span>`}</button>`).join('')}</div>`:''}
-    <div class="row between wrap"><p role="status"><span class="small soft">Now showing${view==='all'?'':' '+letter(view)}</span><br><b>${view==='all'?'All '+mine.length+' solutions together':esc(sols[view].t)}</b></p>
-      ${mine.length>1?`<span class="row"><button type="button" class="btn alt sm" data-act="dsSol" data-arg="${id}|${order[(at+order.length-1)%order.length]}">← Previous</button><span class="small soft">${at+1} of ${order.length}</span><button type="button" class="btn alt sm" data-act="dsSol" data-arg="${id}|${order[(at+1)%order.length]}">Next →</button></span>`:''}</div>
-    ${kind==='gift'&&mine.length>1?'<p class="small soft">The Gift pages screen is the same for every solution.</p>':''}</section>`:''}
-  ${none?`<p class="small mid" role="status">No variant for ${view==='all'?'all together':letter(view)} yet. ${edit?'Add variant, or change the design, to start one.':''}</p>`:''}
-  <div class="vchips" role="group" aria-label="Variants">${list.map((x,k)=>{const o=optOf(p,x,k), on=k===i&&!none;return `<button type="button" class="v ${on?'on':''}" aria-pressed="${on}" data-act="dsVar" data-arg="${k}" title="${esc(byline(x.by))}">Variant ${k+1}${mine.length>1&&o!==null?' · '+(o==='all'?'All together':sols[o]?letter(o):''):''}${saved&&!saved.variants.some(o=>o.id===x.id)?' · not saved':''}</button>`}).join('')}<span class="grow"></span>
+  ${edit?`<div class="ds-tabs" role="group" aria-label="Choose which solution to see">${mine.map(i=>`<button type="button" class="${i===view?'on':''}" aria-pressed="${i===view}" data-act="dsSol" data-arg="${id}|${i}"><i aria-hidden="true">${sols[i].ai?'✦':'ABC'[i]}</i><span class="opt-text"><b>${letter(i)}${/\w/.test(sols[i].name||'')?' · '+esc(sols[i].name):''}</b><span>${esc(sols[i].t)}</span></span></button>`).join('')}</div>`:''}
+  ${none?`<p class="small mid" role="status">No variant for ${letter(view)} yet. ${edit?'Add variant, or change the design, to start one.':''}</p>`:''}
+  <div class="vchips" role="group" aria-label="Variants">${list.map((x,k)=>{const o=optOf(p,x,k), on=k===i&&!none;return `<button type="button" class="v ${on?'on':''}" aria-pressed="${on}" data-act="dsVar" data-arg="${k}" title="${esc(byline(x.by))}">Variant ${k+1}${mine.length>1&&o!==null&&sols[o]?' · '+letter(o):''}${saved&&!saved.variants.some(o=>o.id===x.id)?' · not saved':''}</button>`}).join('')}<span class="grow"></span>
     ${edit&&v.by===meId()&&list.length>1&&!isSaved?`<button type="button" class="link small" data-act="dsDelAsk" data-arg="${esc(v.id)}">Remove variant ${i+1}</button>`:''}${edit?'<button class="btn alt" data-act="dsAdd">Add variant</button>':''}</div>
-  ${edit&&mine.length>1&&v.by===meId()&&optOf(p,v,i)===null?`<div class="row wrap" role="group" aria-label="Option for Variant ${i+1}"><span class="small mid">Which option is Variant ${i+1} for?</span>${order.map(o=>`<button type="button" class="btn alt sm" data-act="dsTie" data-arg="${o}">${o==='all'?'All together':letter(o)}</button>`).join('')}</div>`:''}
+  ${edit&&mine.length>1&&v.by===meId()&&optOf(p,v,i)===null?`<div class="row wrap" role="group" aria-label="Option for Variant ${i+1}"><span class="small mid">Which option is Variant ${i+1} for?</span>${mine.map(o=>`<button type="button" class="btn alt sm" data-act="dsTie" data-arg="${o}">${letter(o)}</button>`).join('')}</div>`:''}
   ${!edit&&!saved?'<p class="small mid">No design has been shared with you yet. This is the suggested screen.</p>':''}
   <div class="ds-studio"><div class="card col ds-canvas"><div class="row wrap between">${dsSeg('Screen','phone',st.phone?'1':'0',[['0','Desktop'],['1','Phone']])}
       <label class="small row">Zoom <select data-change="dsZoom" class="level">${[75,100,125].map(z=>`<option value="${z}" ${st.zoom===z?'selected':''}>${z}%</option>`).join('')}</select></label>
@@ -2426,12 +2456,11 @@ function roleView(r){
   if(!roleList()[r]) return rolesView();
   const a=access(r), locked=r==='Admin', tab=S.roleTab||'Pages';
   const body=tab==='Pages'?`<div class="row wrap"><b class="small">Data this role can see</b>${[['own','Own teams only'],['all','All teams']].map(o=>`<button class="chip ${a.scope===o[0]?'on':''}" aria-pressed="${a.scope===o[0]}" data-act="scope" data-arg="${esc(r)}|${o[0]}" ${locked?'disabled':''}>${o[1]}</button>`).join('')}</div>
-      <div style="overflow-x:auto"><table><tr><th>Page</th><th>What it has</th><th>Access</th></tr>${PAGES.map(p=>`<tr><td><b>${p[1]}</b></td><td class="mid">${p[2]}</td><td>${levels(a.pages[p[0]],`data-set="role" data-role="${esc(r)}" data-page="${p[0]}" aria-label="${p[1]} access"`,locked||(p[0]==='studio'&&!EDIT_ROLES.includes(r)))}</td></tr>`).join('')}</table></div>`
+      <div style="overflow-x:auto"><table><tr><th>Page</th><th>What it has</th><th>Access</th></tr>${PAGES.map(p=>`<tr><td><b>${p[1]}</b></td><td class="mid">${p[2]}</td><td>${locked||!editLevel('roles')||(p[0]==='studio'&&!EDIT_ROLES.includes(r))?`<span class="mid">${locked?'Full access':LEVELS[a.pages[p[0]]]}</span>`:levels(a.pages[p[0]],`data-set="role" data-role="${esc(r)}" data-page="${p[0]}" aria-label="${p[1]} access"`)}</td></tr>`).join('')}</table></div>`
     :tab==='Features'?`<div class="two">${FEATURE_GROUPS.map(g=>`<div class="group"><span class="small soft">${g[0]}</span>${g[1].map(f=>`<div class="line"><span class="grow">${f[1]}</span>${f[2]?pill('Sensitive'):''}<button class="sw" role="switch" aria-checked="${a.features[f[0]]}" aria-label="${f[1]}" data-act="toggle" data-arg="${esc(r)}|${f[0]}" ${locked?'disabled':''}></button></div>`).join('')}</div>`).join('')}</div>`
     :`<div>${S.people.map((p,i)=>[p,i]).filter(x=>x[0].role===r).map(([p,i])=>`<button class="line" data-act="nav" data-arg="settings/person/${i}">${ava(p.name)}<span class="grow"><b>${esc(p.name)}</b></span><span class="small soft">${esc(S.teams[p.team].name)} ›</span></button>`).join('')||'<p class="mid">No one has this role yet.</p>'}</div>`;
   return crumbs(['Roles and access','settings/roles'],[r])+head(esc(r),locked?'Admin always has full access, so this is locked.':'Changes save as you make them.')+
-    `<nav class="tabs">${['Pages','Features','People'].map(x=>`<button class="${tab===x?'on':''}" data-act="roleTab" data-arg="${x}">${x}</button>`).join('')}</nav><div class="card col">${body}</div>
-    <p class="small soft">In this prototype, “No access” hides pages and the sales switch hides Home numbers. Other switches are saved but not enforced.</p>`;
+    `<nav class="tabs">${['Pages','Features','People'].map(x=>`<button class="${tab===x?'on':''}" data-act="roleTab" data-arg="${x}">${x}</button>`).join('')}</nav><div class="card col">${body}</div>`;
 }
 // ----- analytics: only the KPIs a team has set up, with the data that matches each one -----
 const AN_WEEKS=['Sep 23','Sep 30','Oct 7','Oct 14','Oct 21','Oct 28','Nov 4','Nov 11','Nov 18','Nov 25','Dec 2','Dec 9','Dec 14'];
@@ -2891,7 +2920,7 @@ const OB_TOOLS=[['ga','Google Analytics'],['tableau',''],['adobe','Adobe Analyti
 const OB_TEAMS=['Digital, product and engineering','Marketing','Stores','Finance, HR and IT','Creative studio'];
 const OB_ROLES={'Product manager':'Product manager','Senior product manager':'Product manager','Head of product':'Product manager','VP or director':'Admin',Designer:'Designer',Engineer:'Engineer','Data analyst':'Data analyst',Marketer:'Marketer',Other:'Viewer'};
 const OB_SEATS=25;
-const obNew=()=>({step:'signin',create:false,email:'',company:'',website:'',agree:false,tools:[],tab:null,linked:{},requested:{},src:[],links:{},dataTeams:[],files:{},role:'Senior product manager',team:OB_TEAMS[0],own:'',teams:[],seats:{},invites:{},open:null});
+const obNew=()=>({step:'signin',create:location.hash==='#/join',email:'',company:'',website:'',agree:false,tools:[],tab:null,linked:{},requested:{},src:[],links:{},dataTeams:[],files:{},role:'Senior product manager',team:OB_TEAMS[0],own:'',teams:[],seats:{},invites:{},open:null});
 const obName=()=>{const n=S.ob.email.split('@')[0].split(/[._-]/)[0];return n?n[0].toUpperCase()+n.slice(1):'there'};
 const obCompany=()=>{const set=S.ob.company?.trim()||(ACCOUNTS&&SESSION?.user.company);if(set)return set;const d=(S.ob.email.split('@')[1]||'').split('.')[0];return d==='hearthandco'?'Hearth and Co.':d?d[0].toUpperCase()+d.slice(1):'your company'};
 const obLogo=()=>`<div class="ob-logo">${WORDMARK}</div>`;
@@ -2910,9 +2939,13 @@ const obTabs=(list,name,done)=>{const o=S.ob,on=list.includes(o.tab)?o.tab:list[
   return [on,`<div class="tabs">${list.map(v=>`<button type="button" class="${v===on?'on':''}" data-act="obTab" data-arg="${esc(v)}">${done(v)?'✓ ':''}${esc(name(v))}</button>`).join('')}</div>`]};
 
 const OB={
-  signin:()=>{const o=S.ob;return `<h1>${o.create?(ACCOUNTS?'Create your account':'Create your workspace'):'Sign in to kae.do'}</h1><p class="ob-sub">Use your work email to continue.</p>
-    ${obField('Work email','email',o.email,'name@company.com','email','We will never share your email.')}${obMain()}<p class="ob-sub">or</p>${obAlt('Continue with Google','obGoogle')}
-    ${obLink(o.create?(ACCOUNTS?'Already have an account? Sign in':'Already have a workspace? Sign in'):(ACCOUNTS?'New here? Create an account':'New to kae.do? Create a workspace'),'obMode')}`},
+  signin:()=>{const o=S.ob;
+    // one screen to sign in. Creating an account is only reachable from the invite link (#/join)
+    if(!o.create) return `<h1 class="ob-signin">Sign in to <span class="ob-logo">${WORDMARK}</span></h1>
+    ${obField('Work email','email',o.email,'name@company.com','email').replace('autocomplete="off"','autocomplete="username"')}<label class="ob-field"><b>Password</b><input type="password" name="password" autocomplete="current-password"></label>${obMain('Sign in')}<p class="ob-sub">or</p>${obAlt('Continue with Google','obGoogle')}`;
+    return `<h1>${ACCOUNTS?'Create your account':'Create your workspace'}</h1>
+    ${obField('Work email','email',o.email,'name@company.com','email')}${obMain()}<p class="ob-sub">or</p>${obAlt('Continue with Google','obGoogle')}
+    ${obLink(ACCOUNTS?'Already have an account? Sign in':'Already have a workspace? Sign in','obMode')}`},
   password:()=>{const o=S.ob;return `<h1>${o.create?'Create your password':'Welcome back, '+esc(obName())}</h1>
     <div class="ob-email"><span>${esc(o.email)}</span>${obLink('Change','obGo','signin')}</div>
     <label class="ob-field"><b>Password</b><input type="password" name="password" autocomplete="${o.create?'new-password':'current-password'}"><span class="ob-help">${!ACCOUNTS?'Prototype: do not use a real password. It is not checked or saved.':o.create?'8 characters or more. Use one you do not use anywhere else.':''}</span></label>
@@ -2960,7 +2993,7 @@ function obView(){
   const step=S.ob.step;
   if(step==='welcome') return `<div class="ob-hello"><div class="ob-logo">${obLogo()}</div><h1>Welcome to kae.do,<br>${esc(obName())}.</h1><p>Let’s find the first wins for ${esc(obCompany())}</p><button class="ob-btn inverse" data-act="obGo" data-arg="website">Get started</button><button class="ob-link inverse" data-act="obFinish">Skip setup</button></div>`;
   const form=`<form class="ob-content" data-form="ob" novalidate>${OB[step]()}</form>`;
-  if(!(step in OB_AT)) return `<div class="ob-plain"><div class="ob-top">${obLogo()}<button class="ob-demo" data-act="startDemo">Try the demo →</button></div>${form}</div>`;
+  if(!(step in OB_AT)) return `<div class="ob-plain"><div class="ob-top">${step==='signin'&&!S.ob.create?'<span></span>':obLogo()}<button class="ob-demo" data-act="startDemo">Try the demo →</button></div>${form}</div>`;
   const at=OB_AT[step];
   return `<div class="ob-split"><div class="ob-side">${obLogo()}<div><h2>Set up ${esc(obCompany())}</h2><p>A few quick steps, and your first findings are ready.</p></div>
     <ol>${OB_STEPS.slice(0,obMember()?4:5).map((n,i)=>`<li class="${i===at?'on':i<at?'done':''}" ${i===at?'aria-current="step"':''}><i>${i<at?'✓':i+1}</i>${n}</li>`).join('')}</ol>
@@ -2994,7 +3027,11 @@ function obReturn(){
   delete S.out;delete S.ob;modal=null;go('home');return true;
 }
 const obSubmit={
-  signin:()=>{const o=S.ob;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email.trim()))return toast('Enter a valid work email');o.email=o.email.trim();obTo('password')},
+  signin:d=>{const o=S.ob;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email.trim()))return toast('Enter a valid work email');o.email=o.email.trim();
+    if(o.create) return obTo('password');
+    if(!d.password) return toast('Enter your password');
+    if(ACCOUNTS) return enter(d);
+    if(!obReturn()) obTo('welcome')},
   password:d=>{if(!d.password)return toast('Enter a password');if(!obReturn())obTo('welcome')},
   website:()=>{const o=S.ob;if(!obIsLink(o.website))return toast('Enter your website address');if(!o.agree)return toast('Agree to the Terms to continue');obTo('tools')},
   tools:()=>obTo('feedback'), feedback:()=>obTo('data'), data:()=>obTo('profile'), profile:()=>obTo('summary'),
@@ -3041,7 +3078,7 @@ function useData(){
     PROBLEMS.push({id,mentions:p.mentions,struggles:p.struggle_count,seen:p.seen?.length?[...new Set(p.seen)]:[...new Set(p.evidence.map(e=>SEEN[e.type]).filter(Boolean))],t:p.title,e:'🧩',c:'#2a2925',sev:p.severity,kpi:p.kpi,now:p.now,goal:p.goal,impact:p.impact,users:'',sum:p.summary,
       funnel:p.funnel.map(f=>[f.step,Math.max(0,Math.min(100,Math.round(f.percent*10)/10))]),
       evidence:p.evidence.map(e=>[icon[e.type]||'🔍',e.source,e.text,'']),causes:p.causes,
-      sols:sols.map(x=>({t:x.title,lift:x.expected||'—',eff:x.effort,conf:x.confidence,pro:x.upside,con:x.tradeoff,who:x.owner,size_class:x.size_class,evidence_type:x.evidence_type,share:x.share,coverage:x.coverage,evidence_note:x.evidence_note})),sizing:p.sizing});
+      sols:sols.map(x=>({name:x.name,t:x.title,lift:x.expected||'—',eff:x.effort,conf:x.confidence,pro:x.upside,con:x.tradeoff,who:x.owner,size_class:x.size_class,evidence_type:x.evidence_type,share:x.share,coverage:x.coverage,evidence_note:x.evidence_note})),sizing:p.sizing});
     IMPACT[id]=sols.map(x=>x.impact_sentence);
     TECH[id]=sols.map(x=>({where:x.where,changes:x.changes,checks:x.checks,guard:x.guardrails}));
     DESIGN[id]={title:first.title,screen:p.screen,before:rows(p.before),after:rows(first.after),notes:[p.before_note,first.after_note],why:p.evidence.slice(0,3).map(e=>e.text)};
@@ -3269,11 +3306,12 @@ function sayCard(){
   if(!t) return head(days.length?dateMenu(range):'')+(data?`<p class="mid">${days.length?'No comments in this period.':'No customer comments in your files yet.'}</p>`:countState())+'</section>';
   const pct=c.map(n=>Math.round(n/t*100)), was=sum(range.from-len,range.to-len), wt=vSum(was);
   const dr=S.dr||{k:'90',cmp:true}, period={'7':'the 7 days before','30':'the 30 days before','90':'the 90 days before','180':'the 6 months before'}[dr.k]||'the period before';
-  const move=wt?pct[2]-Math.round(was[2]/wt*100):0;
+  const moved=j=>pct[j]-Math.round(was[j]/wt*100), signed=n=>(n>0?'+':n<0?'−':'')+Math.abs(n)+'%';
+  const word=(j,name,upIsGood)=>{const n=moved(j);return `<b class="${!n?'':(n>0)===upIsGood?'better':'worse'}">${signed(n)} ${name}</b>`};
   const change=!days.length?'These comments have no dates, so there is no earlier period to compare with.':!dr.cmp?'':!wt?'No comments from '+period+' to compare with.':
-    move?`<b>Negative ${move>0?'up':'down'} ${Math.abs(move)} ${Math.abs(move)===1?'point':'points'}</b> from ${period}`:`<b>Negative about the same</b> as ${period}`;
+    `${word(0,'positive',true)} &amp; ${word(2,'negative',false)} vs ${period}`;
   return head(days.length?dateMenu(range):'')+`
-    ${change?`<p class="say-change ${move>0?'worse':move<0?'better':''}" role="status">${move>0?'▲ ':move<0?'▼ ':''}${change}</p>`:''}
+    ${change?`<p class="say-change" role="status">${change}</p>`:''}
     <div class="say-bar" role="img" aria-label="${MOODS.map(([k,l],j)=>l+' '+pct[j]+'%').join(', ')}">${MOODS.map(([k,l],j)=>c[j]?`<i class="m-${k}" style="flex:${c[j]}" title="${l} · ${c[j].toLocaleString('en-US')} · ${(c[j]/t*100).toFixed(1)}% of all"></i>`:'').join('')}</div>
     <div>${MOODS.map(([k,l],j)=>`<div class="say-row"><span class="key m-${k}"></span><span class="grow">${l}</span><b>${c[j].toLocaleString('en-US')}</b><span class="soft">${pct[j]}%</span></div>`).join('')}</div>${sayFeed()}</section>`;
 }
@@ -3282,7 +3320,7 @@ const sayQuotes=()=>real()?(S.findings?.quotes||[]).map(q=>[q.text,q.source.repl
 const sayFeed=()=>{const list=sayQuotes().slice(0,30);return list.length?`<div class="say-fill"><div class="say-feed">${list.map(([text,from,mood])=>`<div class="say-q"><span>“${esc(text)}”</span><span class="small soft">${esc(from)}${mood?' · '+esc(mood):''}</span></div>`).join('')}</div></div>`:''};
 // Home is two columns. The comments go to whichever is shorter, and fill it up to the other
 function balanceHome(){
-  const grid=root.querySelector('.homegrid:not(.editing):not(.one)'); if(!grid) return;
+  const grid=!S.homeCols&&root.querySelector('.homegrid:not(.editing):not(.one)'); if(!grid) return;  // your own arrangement is left alone
   const say=grid.querySelector('[data-slot=say]'), cols=[...grid.querySelectorAll(':scope>.homecol')];
   grid.classList.add('measure');
   if(say&&cols.length===2){
@@ -3332,6 +3370,7 @@ function render(){
   useData();
   if(S.mode==='real'&&SESSION&&SESSION.user.email!==filesFor) loadFiles(SESSION.user.email);
   if((!S.mode||S.out)&&!S.ob) S.ob=obNew();
+  if(S.ob&&location.hash==='#/join'){S.ob.create=true;S.ob.step='signin';history.replaceState(history.state,'',location.pathname+location.search)}
   if(S.ob&&ACCOUNTS&&SESSION&&SESSION.user.role!=='Admin'&&(S.ob.step==='welcome'||S.ob.step in OB_AT)){
     S={...blank(),mode:'real',email:SESSION.user.email,company:SESSION.user.company,kept:S.kept};setTimeout(()=>{go('home');sync(true)});return;
   }
@@ -3389,9 +3428,9 @@ const ACT={
   anDownload, anCompare:()=>{S.anCompare=S.anCompare===false;render()},
   kpi:()=>{S.kpiOpen=!S.kpiOpen;render()}, moreSay:()=>{S.moreSay=!S.moreSay;render()},
   period:k=>{S.period=k;S.pick=null;render()},
-  editHome:()=>{S.editHome=!S.editHome;render()}, resetLayout:()=>{S.homeOrder=null;render()},
-  moveCard:a=>{const [k,d]=a.split('|'),seen=[...root.querySelectorAll('[data-card]')].map(x=>x.dataset.card);placeCard(k,seen[seen.indexOf(k)+ +d]);
-    const b=root.querySelector(`[data-arg="${a}"]:not([disabled])`)||root.querySelector(`[data-card="${k}"] button:not([disabled])`);b?.focus()},
+  editHome:()=>{editStart=S.editHome?null:screenCols();S.editHome=!S.editHome;render()}, resetLayout:()=>{S.homeCols=null;editStart=null;render()},
+  moveCard:a=>{const k=a.split('|')[0];moveCard(...a.split('|'));
+    (root.querySelector(`[data-arg="${a}"]:not([disabled])`)||root.querySelector(`[data-card="${k}"] button:not([disabled])`))?.focus()},
   choose:a=>{const [id,i]=a.split('|');if(S.tasks.some(t=>t.pid===id))return toast('Already assigned. The decision is locked.');S.chosen[id]=+i;render()},
   version:a=>{const [id,i]=a.split('|');S.design[id]=+i;render()},
   solution:id=>{if(!S.analyzed)return toast('Run the analysis first to see solutions');S.tab='For design';go('studio/'+id);window.scrollTo(0,0)},
@@ -3903,9 +3942,14 @@ root.addEventListener('keydown',e=>{const c=e.target.matches?.('[data-task]')&&e
   const keys=Object.keys(STAT),id=c.dataset.task;setStatus(id,keys[keys.indexOf(S.tasks.find(x=>x.id==id).status)+d]);root.querySelector(`[data-task="${id}"]`)?.focus()});
 let dragging=null;
 root.addEventListener('dragstart',e=>{const c=e.target.closest?.('[data-card]');if(!c)return;dragging=c.dataset.card;e.dataTransfer.setData('text/plain',dragging);e.dataTransfer.effectAllowed='move'});
-root.addEventListener('dragover',e=>{const c=e.target.closest?.('[data-card]');root.querySelectorAll('.slot.over').forEach(x=>x!==c&&x.classList.remove('over'));if(c&&dragging){e.preventDefault();c.classList.add('over')}});
-root.addEventListener('drop',e=>{const c=e.target.closest?.('[data-card]');if(c&&dragging){e.preventDefault();const from=dragging;dragging=null;placeCard(from,c.dataset.card)}});
-root.addEventListener('dragend',()=>{dragging=null;root.querySelectorAll('.slot.over').forEach(x=>x.classList.remove('over'))});
+const dropAt=e=>dragging&&(e.target.closest?.('[data-card]')||e.target.closest?.('.homecol'));
+root.addEventListener('dragover',e=>{const c=dropAt(e);root.querySelectorAll('.over').forEach(x=>x!==c&&x.classList.remove('over'));if(c){e.preventDefault();c.classList.add('over')}});
+root.addEventListener('drop',e=>{const c=dropAt(e);if(!c) return;e.preventDefault();const key=dragging;dragging=null;
+  const col=+c.closest('.homecol').dataset.col;
+  if(!c.dataset.card) return placeCard(key,col);
+  const r=c.getBoundingClientRect(), after=e.clientY>r.top+r.height/2;
+  placeCard(key,col,after?c.nextElementSibling?.dataset.card:c.dataset.card)});
+root.addEventListener('dragend',()=>{dragging=null;root.querySelectorAll('.over').forEach(x=>x.classList.remove('over'))});
 document.addEventListener('click',e=>{if(S.vMenu&&!e.target.closest('.vf')){S.vMenu=null;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.bell)ACT.bell();else if(modal)ACT.close();else if(S.agent)ACT.agent()}});
 window.addEventListener('hashchange',()=>{if(!history.state)history.replaceState({d:depth+1},'');depth=history.state.d;modal=null;navOpen=false;render();const to=location.hash.slice(2);if(to==='social'||to==='recordings')document.getElementById('src-'+to)?.scrollIntoView()});
@@ -4016,7 +4060,7 @@ async function withGoogle(d){
   if(!S.ob) return;
   try{
     const r=await call('/api/google',d);
-    if(r.needsCode){GCRED=d.credential;S.ob.email=r.email;return obTo('gjoin')}
+    if(r.needsCode){if(!S.ob.create) return toast('There is no account for that email. Ask your admin for an invite.');GCRED=d.credential;S.ob.email=r.email;return obTo('gjoin')}
     GCRED=null;await arrived(r);
   }catch(e){toast(e.message)}
 }
@@ -4027,7 +4071,7 @@ ACT.move=a=>{demoMove(a);const [id,status]=a.split('|');if(shared())send({op:'st
 // real accounts: people create their own, so hand the admin a ready-made invite to send
 function inviteText(){
   const code=SESSION?.user.teamPassword;
-  return `Join us on kae.do: ${location.origin+location.pathname}\nChoose “New here? Create an account”, pick your job, and enter the team password${code?': '+code:' (ask your admin for it)'}`;
+  return `Join us on kae.do: ${location.origin+location.pathname}#/join\nOpen that link, pick your job, and enter the team password${code?': '+code:' (ask your admin for it)'}`;
 }
 // opens the admin’s own mail app with the message written; they press Send there
 const mailLink=emails=>'mailto:'+encodeURIComponent(emails).replace(/%40/g,'@').replace(/%2C/g,',')+'?subject='+encodeURIComponent('Join us on kae.do')+'&body='+encodeURIComponent(inviteText());

@@ -911,7 +911,7 @@ arr = lambda item: {"type": "array", "items": item}
 level = lambda *v: {"type": "string", "enum": list(v)}
 ROW = obj({"label": S, "text": S, "kind": level("plain", "button", "new", "missing")})
 SOLUTION = obj({
-    "title": S, "impact_sentence": S, "expected": S, "size_class": level("Small", "Medium", "Big"), "evidence_type": level("1", "2", "3", "4"), "share": S, "coverage": S, "evidence_note": S, "effort": level("Low", "Medium", "High"),
+    "name": S, "title": S, "impact_sentence": S, "expected": S, "size_class": level("Small", "Medium", "Big"), "evidence_type": level("1", "2", "3", "4"), "share": S, "coverage": S, "evidence_note": S, "effort": level("Low", "Medium", "High"),
     "confidence": level("High", "Medium", "Low"), "upside": S, "tradeoff": S, "owner": level("Designer", "Engineer"),
     "after": arr(ROW), "after_note": S, "where": S, "changes": arr(S), "checks": arr(S), "guardrails": arr(S)})
 PROBLEM = obj({
@@ -967,7 +967,7 @@ Honesty rules, which matter more than completeness:
 - seen: every place the files show this problem.
 - struggles: each separate moment in the session recording frames where someone is visibly having trouble with this problem.
   recording is that frame's file name, moment one short sentence. Empty when there are no recordings or none shows it.
-For each problem give 2 or 3 different solutions. Keep wording short and plain (titles under 70 characters).
+For each problem give 2 or 3 different solutions. Keep wording short and plain (titles under 70 characters). Each solution also has a name of 2 to 4 words that sets it apart from the others, like "Gift finder".
 "before" is a simple sketch of the whole screen where the problem happens, from header to the last section, as 6 to 10
 rows, top to bottom, not only the problem area; use kind "missing" for what is absent. Each solution's "after" is the same screen with its change, changed rows marked "new". Main buttons use "button".
 where, changes, checks and guardrails are notes for the engineer who builds it.
