@@ -62,7 +62,32 @@ def load_db():
         save_db(db)
         if os.path.exists(os.path.join(DATA_DIR, "ga.json")):
             os.replace(os.path.join(DATA_DIR, "ga.json"), ga_file(cid))
+    if drop_retired_teams(db):
+        save_db(db)
     return db
+
+
+def drop_retired_teams(db):
+    """Merchandising and sourcing no longer exists. Takes it out of saved workspaces, once."""
+    changed = False
+    for cid, company in db["companies"].items():
+        ws = company["ws"]
+        if ws.get("merchandisingDropped"):
+            continue
+        ws["merchandisingDropped"] = changed = True
+        teams = (ws.get("settings") or {}).get("teams") or []
+        gone = next((n for n, t in enumerate(teams) if str(t.get("name", "")).lower().startswith("merchandising")), None)
+        if gone is None or len(teams) < 2:
+            continue
+        teams.pop(gone)
+        # its people move to the first team, and everyone in a later team moves up a place
+        people = [m for m in db["members"].values() if m["company"] == cid] + list(ws.get("invites", {}).values())
+        for m in people:
+            place = m.get("team", 0)
+            m["team"] = 0 if place == gone else place - (place > gone)
+        ws["settingsVersion"] = ws.get("settingsVersion", 0) + 1
+        company["version"] = company.get("version", 0) + 1
+    return changed
 
 
 def new_code():

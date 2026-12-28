@@ -891,8 +891,8 @@ const demo = () => ({...blank(),updated:Date.now(),mode:'demo',people:demoPeople
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S=S&&'mode'in S?{...blank(),...S}:blank();
-// demos saved while there was a Merchandising team still hold it
-for(const d of [S,S.kept]) if(d?.mode==='demo'){const gone=(d.teams||[]).findIndex(t=>/^merchandising/i.test(t.name));
+// copies saved in this browser while there was a Merchandising team still hold it
+for(const d of [S,S.kept]) if(d){const gone=(d.teams||[]).findIndex(t=>/^merchandising/i.test(t.name));
   if(gone>-1){d.teams.splice(gone,1);d.people=(d.people||[]).filter(p=>p.team!==gone);d.people.forEach(p=>{if(p.team>gone)p.team--})}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S,(k,v)=>k==='url'?undefined:v))}catch(e){}};
 let modal=null, busy=null, navOpen=false;
