@@ -12,7 +12,7 @@ import sys
 import time
 
 DATA = os.path.expanduser(os.environ.get("KAEDO_DATA", "~/.kaedo-data"))
-DEFAULT_TEAMS = ["Digital, product and engineering", "Marketing", "Merchandising and sourcing"]
+DEFAULT_TEAMS = ["Digital, product and engineering", "Marketing"]
 COLUMNS = ["Company", "Name", "Email", "Role", "Team", "Status", "Signs in with", "Created"]
 
 

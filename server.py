@@ -261,6 +261,26 @@ def clean_test(new, old, me):
     return out
 
 
+# which page a change belongs to. Someone who can only view that page cannot make it
+NEEDS = {"choose": ("problems",), "note": ("studio", "tasks", "problems"), "status": ("tasks",), "group": ("workspace",),
+         "ungroup": ("workspace",), "archive": ("workspace",), "review": ("workspace",), "unvariant": ("workspace", "studio"),
+         "test": ("studio", "workspace"), "decide": ("workspace",), "approve": ("workspace",), "comment": ("workspace",),
+         "finalise": ("workspace",), "renameTeam": ("teams",)}
+
+
+def may_edit(db, user, page):
+    role = user["role"]
+    if role == "Admin":
+        return True
+    settings = db["companies"][user["company"]]["ws"].get("settings") or {}
+    saved = (((settings.get("access") or {}).get(role) or {}).get("pages") or {}).get(page)
+    if saved:
+        return saved == "edit"
+    if page in ("people", "roles") or (role == "Designer" and page == "connect"):
+        return False
+    return role != "Viewer"
+
+
 def change(db, user, body):
     """One small change to the shared workspace. Returns an error message, or None."""
     company = db["companies"][user["company"]]
@@ -270,6 +290,8 @@ def change(db, user, body):
     task = next((t for t in ws["tasks"] if t["id"] == body.get("id")), None)
     assigned = any(t["pid"] == pid for t in ws["tasks"])
     viewer = user["role"] == "Viewer"
+    if op in NEEDS and not any(may_edit(db, user, page) for page in NEEDS[op]):
+        return "You have view only access."
     if op == "choose" and can_design(db, user) and not assigned and body.get("sol") in (0, 1, 2):
         picked = body.get("sols")
         if isinstance(picked, list):  # several solutions can be chosen; the first stands for the problem
@@ -396,6 +418,26 @@ def change(db, user, body):
         if not isinstance(new["teams"], list) or len(json.dumps(new)) > 200000:
             return "Those settings cannot be saved. They may be too large."
         ws["settings"], ws["settingsVersion"] = new, ws.get("settingsVersion", 0) + 1
+    elif op == "goals" and isinstance(body.get("settings"), dict):
+        # a role set to "Can edit" on Goals changes goals only: never teams, roles or access
+        saved = ws.get("settings")
+        role = (((saved or {}).get("access") or {}).get(user["role"]) or {}).get("pages") or {}
+        if not admin and role.get("teams") != "edit":
+            return "You have view only access."
+        if not saved:
+            return "Ask your admin to open Settings once, then try again."
+        if body.get("base") != ws.get("settingsVersion", 0):
+            return "Someone else changed the settings just now. Showing theirs: make your change again."
+        teams, north = body["settings"].get("teams"), body["settings"].get("north")
+        if not isinstance(teams, list) or len(teams) != len(saved["teams"]) or not all(isinstance(x, dict) for x in teams) \
+                or not (north is None or isinstance(north, dict)) or len(json.dumps(body["settings"])) > 200000:
+            return "Those goals cannot be saved. They may be too large."
+        for kept, new in zip(saved["teams"], teams):
+            for key, kind in (("kpis", list), ("context", list), ("docs", list), ("goals", dict), ("about", str)):
+                if isinstance(new.get(key), kind):
+                    kept[key] = new[key]
+        saved["north"] = north
+        ws["settingsVersion"] = ws.get("settingsVersion", 0) + 1
     elif op == "member" and admin and colleague(body.get("email")) and body["email"] != user["email"]:
         # nobody can change their own role, so a company always keeps an admin
         member, role, team = db["members"][body["email"]], body.get("role"), body.get("team")

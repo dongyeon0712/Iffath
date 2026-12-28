@@ -651,6 +651,7 @@ button:not(.btn):not(:disabled):not(.on):not(.fab):not(.ds-btn):not(.ob-btn):not
 }
 @media(min-width:768px) and (max-width:1023px){h1,.ob-content h1,.ob-hello h1{font-size:24px;line-height:30px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -1557,7 +1558,7 @@ function variantsOf(p){
   });
 }
 const inMarketing=()=>!S.preview&&/marketing/i.test(S.teams[S.people.find(x=>(shared()?x.email:x.name)===meId())?.team]?.name||'');
-const canDesign=()=>access(myRole()).features.design&&(EDIT_ROLES.includes(myRole())||inMarketing());
+const canDesign=()=>editLevel('studio')&&access(myRole()).features.design&&(EDIT_ROLES.includes(myRole())||inMarketing());
 const canMake=()=>canDesign(); // whoever can change designs can set up a workspace
 const byline=id=>{if(!id) return 'Suggested screen';const w=who(id);if(w.role==='Viewer'){const t=S.teams[S.people.find(x=>(shared()?x.email:x.name)===id)?.team]?.name;if(t) w.role=t}return w.role&&w.role!==w.name?w.role+', '+w.name:w.name};
 const nextId=list=>'v'+(1+Math.max(0,...list.map(x=>+x.id.slice(1))));
@@ -2013,8 +2014,8 @@ const teamRoles=t=>(t?.roles||(isMarketing(t)?['Marketer','Designer','Data analy
 let teamTabOn='';
 // what a role can open and do, edited in a popup from the team's list of roles
 const ACCESS_PAGES=[['home','Home','Goals, top problems and the to-do list.'],['problems','Problems','The full list of customer problems.'],['studio','Studio','Fixes and designs.'],['workspace','Workspace','Studio changes, iterations and reviews.'],['analytics','Analytics','Team tabs with KPIs and customer voice.'],['people','People','Add, remove and organise people and roles.'],['teams','Goals','North Star, KPIs and context for each team.'],['connect','Data sources','Tools, social pages and recordings.'],['roles','Roles and access','Roles and who can do what.']];
-// the two locked ones are for admins only, which the server also checks
-const ACCESS_FEATURES=[['design','Create changes in Studio','Make new versions of a page and see the score.'],['send','Send a change for approval','Send a saved change to a reviewer.'],['approve','Approve or reject changes','Decide on changes sent by others.'],['goals','Edit goals and metrics','Change the North Star, KPIs and guardrails.',1],['tickets','See ticket prompts','Copy the ticket prompt for Jira.'],['export','Download analytics data','Export charts and tables.'],['invite','Invite and remove people','Add people to the workspace or remove them.',1]];
+// the locked one is for admins only, which the server also checks
+const ACCESS_FEATURES=[['design','Create changes in Studio','Make new versions of a page and see the score.'],['send','Send a change for approval','Send a saved change to a reviewer.'],['approve','Approve or reject changes','Decide on changes sent by others.'],['tickets','See ticket prompts','Copy the ticket prompt for Jira.'],['export','Download analytics data','Export charts and tables.'],['invite','Invite and remove people','Add people to the workspace or remove them.',1]];
 const may=f=>access(myRole()).features[f];
 function accessBox(i,r){
   const a=access(r);
@@ -2124,7 +2125,7 @@ function teamView(i){
 const WIZ=['Person','Team','Role','Review'];
 // the team of the person looking at the page
 const myTeam=()=>{const me=shared()?S.people.find(p=>p.email===SESSION?.user.email):S.mode==='demo'&&S.role!=='admin'?S.people.find(p=>p.name===TEAM[S.role].n):S.people[0];return S.teams[me?.team]?me.team:0};
-const canRename=i=>isAdmin()||(myRole()!=='Viewer'&&myTeam()===i);
+const canRename=i=>isAdmin()||(editLevel('teams',true)&&myTeam()===i);
 // real accounts: a full team takes what it needs from the company's spare seats
 const seatsFree=i=>S.teams[i].seats-used(i)+(shared()?Math.max(0,OB_SEATS-S.teams.reduce((n,t)=>n+t.seats,0)):0);
 const newWiz=team=>({step:0,name:'',email:'',title:'',team:team||0,role:'Viewer',bulk:false,emails:''});
@@ -2251,7 +2252,7 @@ function importKpis(text,here){
   render();
   toast(missing.size?`Imported ${added}. Skipped rows for teams you do not have: ${[...missing].join('; ')}`:`Imported ${added} KPIs and measures`);
 }
-const importButton=i=>isAdmin()?`<label class="btn alt sm">Import KPIs<input type="file" accept=".csv,text/csv" hidden data-change="kpiImport" data-team="${i}"></label>`:'';
+const importButton=i=>editLevel('teams')?`<label class="btn alt sm">Import KPIs<input type="file" accept=".csv,text/csv" hidden data-change="kpiImport" data-team="${i}"></label>`:'';
 function goalsView(i){
   seedGoals();
   const t=S.teams[i], tabs=tabBar(t?t.name:'Goals',[['Goals','settings/goals'],...S.teams.map((x,n)=>[x.name,'settings/goals/'+n])]);
@@ -2265,7 +2266,7 @@ function companyGoals(){
   const rows=list=>list.map(x=>`<span class="goal-row"><span>${esc(x.name)}</span><b>${esc(x.now||'—')} → ${esc(low(x.target||'set target'))}</b></span>`).join('');
   const guard=anTeams().flatMap(([t])=>t.kpis.filter(x=>x.kind==='Guardrail'));
   const state=list=>!list.length?pill('Not set'):list.every(x=>x.target)?pill('Ready','#10a85c'):pill('Needs targets','wait');
-  return `<div class="card ns-card">${n?`<div class="grow">${pill('North Star','brand')}<h2>${esc(n.name)}</h2><p class="small mid">${esc(n.note||'One number for the whole company.')}</p></div>${cell('Now',n.now,from)}${cell('Target',n.target,n.by&&(/^by /i.test(n.by)?n.by:'By '+n.by.charAt(0).toLowerCase()+n.by.slice(1)))}${cell('Owner',n.owner,boss?.title,'ns-name')}`:`<div class="grow"><h2>No North Star yet</h2><p class="small soft">One number for the whole company.</p></div>`}${isAdmin()?btn(n?'Edit':'Add the North Star','editNorth','','alt'):''}</div>
+  return `<div class="card ns-card">${n?`<div class="grow">${pill('North Star','brand')}<h2>${esc(n.name)}</h2><p class="small mid">${esc(n.note||'One number for the whole company.')}</p></div>${cell('Now',n.now,from)}${cell('Target',n.target,n.by&&(/^by /i.test(n.by)?n.by:'By '+n.by.charAt(0).toLowerCase()+n.by.slice(1)))}${cell('Owner',n.owner,boss?.title,'ns-name')}`:`<div class="grow"><h2>No North Star yet</h2><p class="small soft">One number for the whole company.</p></div>`}${editLevel('teams')?btn(n?'Edit':'Add the North Star','editNorth','','alt'):''}</div>
     ${isAdmin()?goalDrop():''}
     <h2>Team goals</h2><div class="goal-cards">${anTeams().map(([t,i])=>{const list=t.kpis.filter(x=>x.kind==='KPI'&&x.name), lead=S.people.find(p=>p.team===i);return `<button type="button" class="card goal-card" data-act="nav" data-arg="settings/goals/${i}"><span class="goal-head"><h3>${esc(t.name)}</h3>${state(list)}</span><span class="small soft">${lead?'Lead: '+esc(lead.name):'No one on this team yet'}</span>${rows(list)||'<span class="goal-row soft">No goals yet</span>'}</button>`}).join('')}
       <section class="card goal-card" aria-label="Company guardrails"><span class="goal-head"><h3>Company guardrails</h3>${state(guard)}</span><span class="small soft">Watched by every team</span>${rows(guard)||'<span class="goal-row soft">No guardrails yet</span>'}</section></div>`;
@@ -3471,7 +3472,7 @@ const SETFORMS={
   renameteam:d=>{const i=+d.team,name=d.name.trim().replace(/\s+/g,' ').slice(0,60);
     if(!name) return toast('Enter a team name');
     if(S.teams.some((t,k)=>k!==i&&t.name.toLowerCase()===name.toLowerCase())) return toast('That team already exists');
-    if(shared()&&isAdmin()&&(pushing||unsaved()||SYNCED===null)){pushSettings();return toast('Still saving your last change. Try again in a moment.')}
+    if(shared()&&(pushing||unsaved()||SYNCED===null)){pushSettings();return toast('Still saving your last change. Try again in a moment.')}
     modal=null;
     if(shared()){render();send({op:'renameTeam',team:i,name}).then(()=>{if(S.teams[i]?.name===name)toast('Team renamed')})}
     else{S.teams[i].name=name;render();toast('Team renamed')}},
@@ -3508,6 +3509,68 @@ root.addEventListener('change',e=>{const t=e.target,set=t.dataset.set;if(!set||S
   if(set==='role'){const o=S.access[t.dataset.role]=S.access[t.dataset.role]||{};o.pages={...o.pages,[t.dataset.page]:t.value}}
   else if(set==='wizTeam'){S.wiz.team=+t.value}
   render()});
+
+// ----- view only: a page someone can only view must not let them change anything on it -----
+function editLevel(page,renaming){
+  if(isAdmin()) return true;
+  const saved=S.access[myRole()]?.pages?.[page];
+  // renaming your own team stays open unless the role was set otherwise
+  if(renaming) return saved?saved==='edit':myRole()!=='Viewer';
+  // Studio stays open to the marketing team unless their role was set to view only
+  if(page==='studio') return saved?saved==='edit':myRole()!=='Viewer';
+  // only an admin can save these to a shared workspace, so nobody else is offered them
+  if(shared()&&['people','roles','connect'].includes(page)&&!(page==='connect'&&gaHelper())) return false;
+  return access(myRole()).pages[page]==='edit';
+}
+const EDITS={
+  teams:'editKpi kpi rmKpi kpiImport goalFiles editNorth north addContext context askTeams teamsabout',
+  people:'addPerson rmPerson showInviteFor changeRole role mailNow invite wiz2 wizBulk wizRole wizTeam',
+  roles:'roleEdit roleaccess createRole newrole teamRoleNew teamrole teamRoleDel toggle scope',
+  connect:'openConn conn unconn unsocial social analyze runAgain runNow rmOwn trimOwn own files delrec gaOn gaOff gaprop gaAccess countNow',
+  problems:'pick assign',
+  studio:'dsAdd dsDelAsk dsDel dsFont dsIdea dsSave dsSet dsTie dsChat useAI rvEdit rvOk tsSave tsAdd tsDrop tsExtra tsF tsTick tsField tsSet',
+  workspace:'dsApprove dsComment finPick finDo finUndo finClear wsNew wsCreate wsSave wsAdd wsArch wsDelAsk wsDelete wsDrop wsDropAsk',
+  tasks:'move',
+  company:'company logo logoRemove'};
+const EDIT_PAGE=Object.fromEntries(Object.entries(EDITS).flatMap(([page,list])=>list.split(' ').map(a=>[a,page])));
+function locked(act,arg){
+  if(isAdmin()||!act) return false;
+  if(act==='dsSet'&&/^(phone|after)\|/.test(arg||'')) return false;   // only changes what is on screen
+  if(act==='nav') return arg==='settings/add'&&!editLevel('people');
+  if(['askRename','renameteam'].includes(act)) return !editLevel('teams',true);
+  if(['addTeam','newteam','askDeleteTeam','delteam'].includes(act)) return shared()||!editLevel(location.hash.includes('goals')?'teams':'people');
+  if(act==='note') return !['studio','tasks','problems'].some(p=>editLevel(p));
+  const page=EDIT_PAGE[act];
+  return !!page&&(page==='company'||!editLevel(page));
+}
+// the "Viewing as" picker shares its name with the change-role form, and is not an edit
+const actionOf=el=>el.dataset.change==='role'?'':el.dataset.act||el.dataset.change||el.dataset.set||el.dataset.form||(el.dataset.note!==undefined?'note':'');
+// take the controls away, so nothing looks editable
+function lockView(){
+  if(isAdmin()||S.ob) return;
+  root.querySelectorAll('[data-act],[data-change],[data-set],[data-form],[data-note]').forEach(el=>{
+    if(!locked(actionOf(el),el.dataset.arg)) return;
+    if(el.matches('textarea')) el.readOnly=true;
+    else if(el.matches('input[type=file]')) el.closest('label')?.setAttribute('hidden','');
+    else if(el.matches('input,select')) el.disabled=true;
+    else if(el.matches('form')) el.querySelectorAll('input,textarea,select,button:not([data-act=close])').forEach(x=>x.disabled=true);
+    else if(el.matches('button')) el.hidden=true;
+    else{el.removeAttribute('data-act');el.classList.remove('lift');el.querySelectorAll('.more,.name').forEach(x=>{x.style.pointerEvents='none';if(x.matches('.more'))x.hidden=true});el.querySelectorAll('span.brand:not(.pill)').forEach(x=>x.textContent='Not set')}
+  });
+  if(!editLevel('teams')) root.querySelectorAll('[data-goaldrop]').forEach(x=>x.hidden=true);
+  if(!editLevel('connect')) root.querySelectorAll('[data-drop]').forEach(x=>x.hidden=true);
+  if(!editLevel('tasks')) root.querySelectorAll('[draggable=true][data-task]').forEach(x=>x.draggable=false);
+}
+// and refuse the action itself, however it was started
+['click','change','submit','drop'].forEach(type=>document.addEventListener(type,e=>{
+  if(isAdmin()||S.ob||!e.target.closest) return;
+  let act='', arg='';
+  if(type==='drop') act=e.target.closest('[data-goaldrop]')?'goalFiles':e.target.closest('[data-drop]')?'own':e.target.closest('[data-lane]')?'move':'';
+  else{const el=type==='submit'?e.target:e.target.closest('[data-act],[data-change],[data-set],[data-note]'); if(!el) return; act=actionOf(el); arg=el.dataset.arg}
+  if(!locked(act,arg)) return;
+  e.preventDefault();e.stopImmediatePropagation();toast('You have view only access here.');if(type==='change')render();
+},true));
+new MutationObserver(lockView).observe(root,{childList:true,subtree:true});
 
 root.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)ACT[a.dataset.act](a.dataset.arg);else if(e.target.classList.contains('overlay'))ACT.close()});
 root.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='role'){S.role=e.target.value;render()}else if(c==='files')addFiles(e.target.files);
@@ -3583,7 +3646,10 @@ function forget(){SESSION=null;VER=null;SYNCED=null;FILES=[];filesFor=null;JOB=n
 // goals, teams and roles: kept on the server so the whole company sees the same
 let SYNCED=null, SBASE=0, pushing=false;
 const settingsNow=()=>{seedGoals();return JSON.stringify({north:S.north||null,teams:S.teams.map(t=>({name:t.name,seats:t.seats,about:t.about||'',docs:t.docs||[],goals:t.goals||{},kpis:t.kpis||[],roles:t.roles,board:t.board,context:t.context||[]})),access:S.access||{},customRoles:S.customRoles||{}})};
-const unsaved=()=>SESSION?.user.role==='Admin'&&SYNCED!==null&&settingsNow()!==SYNCED;
+// admins save all settings; a role set to "Can edit" on Goals saves the goals only
+const savesShared=()=>{const r=SESSION?.user.role;return r==='Admin'||S.access?.[r]?.pages?.teams==='edit'};
+const goalsPart=json=>{const x=JSON.parse(json);return JSON.stringify({north:x.north,teams:x.teams.map(t=>({name:t.name,kpis:t.kpis,context:t.context,goals:t.goals,about:t.about,docs:t.docs}))})};
+const unsaved=()=>!!SYNCED&&savesShared()&&(SESSION.user.role==='Admin'?settingsNow()!==SYNCED:goalsPart(settingsNow())!==goalsPart(SYNCED))||SYNCED===''&&SESSION?.user.role==='Admin';
 function loadSettings(v){
   SESSION.user=v.user;
   if(pushing||unsaved()) return;  // a change here is still on its way
@@ -3594,7 +3660,7 @@ function loadSettings(v){
 async function pushSettings(){
   if(pushing||!shared()||!SESSION||S.ob||SYNCED===null||!unsaved()) return;
   const now=settingsNow();pushing=true;
-  try{const v=await call('/api/workspace',{op:'settings',base:SBASE,settings:JSON.parse(now)});SYNCED=now;SBASE=v.data.settingsVersion;pushing=false;pushSettings()}
+  try{const admin=SESSION.user.role==='Admin';const v=await call('/api/workspace',{op:admin?'settings':'goals',base:SBASE,settings:JSON.parse(admin?now:goalsPart(now))});SYNCED=now;SBASE=v.data.settingsVersion;pushing=false;pushSettings()}
   catch(e){pushing=false;SYNCED=null;toast(e.message);if(e.status===401)forget();else sync(true)}
 }
 function apply(v,force){
