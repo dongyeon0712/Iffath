@@ -452,7 +452,6 @@ table.rows.people tr{cursor:default}table.people .acts{justify-content:flex-end;
 .todo-go>.grow{display:flex;flex-direction:column;gap:2px;min-width:0}.todo-go .soft{font-size:13px}
 .goal-bar{height:8px;border-radius:999px;background:var(--border);overflow:hidden}.goal-bar i{display:block;height:100%;background:var(--blue);border-radius:999px}
 .mbar{display:flex;flex-direction:column;gap:4px;margin-top:6px}.mbar-now{position:relative;height:18px}.mbar-now span{position:absolute;top:0;white-space:nowrap;font-size:13px;font-weight:600}.mbar-goal{text-align:right;font-size:13px;color:var(--gray)}
-.north-box{background:var(--blue-tint);border-radius:12px;padding:16px 18px}.north-box .goal-bar{background:var(--white)}
 .north-goal{display:flex;flex-direction:column;gap:6px;margin-top:10px}.behind-h{margin:0;font-size:14px}.behind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.behind>div{display:flex;flex-direction:column;gap:6px}.behind b{font:600 20px var(--font),sans-serif}.behind .gap{font-weight:600;color:var(--danger-text)}
 @media(max-width:700px){.behind{grid-template-columns:minmax(0,1fr)}}
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.team-box{display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);border-radius:14px;padding:16px}.team-box h3{margin:0;font-size:15px}.team-box>div{display:flex;flex-direction:column;gap:4px}.team-box>div>.row{gap:10px;align-items:baseline;flex-wrap:nowrap}.team-box .gap{font-weight:600;color:var(--danger-text)}.team-all{margin-top:auto;align-self:flex-start}
@@ -1242,7 +1241,7 @@ const goalBar=k=>`<div class="goal-bar" role="img" aria-label="${Math.round(goal
 const goalYear=by=>(String(by||S.north?.by||'').match(/20\d\d/)||[''])[0];
 const markedBar=(x,by)=>{const done=Math.max(0,Math.min(100,goalState(x).done)), year=goalYear(by);
   return `<div class="mbar"><div class="mbar-now"><span style="left:${done}%;transform:translateX(-${done}%)">${amount(x.unit,x.now)} (now)</span></div>${goalBar(x)}<div class="mbar-goal">${amount(x.unit,x.goal)}${year?' ('+year+')':''}</div></div>`};
-const northCard=(now,goal)=>(seedGoals(),`<div class="north-box"><div class="small mid">Online revenue per visit (North Star)</div><div class="big">$${now.toFixed(2)}</div>${goal?markedBar({name:'revenue per visit',unit:'USD',now,goal}):''}</div>`);
+const northCard=(now,goal)=>(seedGoals(),`<div class="north-box"><div class="small mid">Online revenue per visit (North Star)</div><div class="big">$${now.toFixed(2)}</div>${goal?markedBar({name:'revenue per visit',unit:'USD',now,goal},S.north?.by||'2027'):''}</div>`);
 const trend=(values,axis)=>`<div>${chart(values,'#155dfc',110)}<div class="row between small soft">${axis.map(a=>`<span>${a}</span>`).join('')}</div></div>`;
 const northGoal=(now,target,when)=>{const k={name:'revenue per visit',unit:'USD',now,goal:target};
   return `<div class="north-goal">${goalBar(k)}<div class="small mid">Goal ${amount('USD',target)}${when} · <b>${gapWords(k)}</b></div></div>`};
