@@ -304,7 +304,8 @@ table.goal-tree{border-collapse:separate;border-spacing:0}.goal-tree tr.gap td{h
 .big-num{font-size:20px}
 .choice{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:12px}.choice.on{border-color:var(--blue);background:var(--blue-tint)}
 .link{background:none;border:0;padding:0;color:var(--blue);font-weight:600;cursor:pointer;align-self:flex-start}
-select.level{width:auto}
+select.level{width:auto;appearance:none;-webkit-appearance:none;padding:8px 42px 8px 16px;background:var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23556' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center/12px 8px;cursor:pointer}
+tr:has(select.level)>td{vertical-align:middle;padding-top:16px;padding-bottom:16px;padding-right:24px}
 .menu{position:relative}.menu summary{list-style:none;cursor:pointer}.menu>div{position:absolute;right:0;z-index:5;min-width:240px;background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-pop);padding:6px}.menu>div button{display:flex;justify-content:space-between;width:100%;background:none;border:0;padding:8px 10px;cursor:pointer;text-align:left}.menu>div button:hover{background:var(--surface-light)}
 form.modal{max-height:90vh;overflow:auto}
 .preview-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--blue);color:var(--white);border-radius:12px;padding:10px 16px}.preview-bar button{background:var(--white);color:var(--blue);border:0;border-radius:999px;padding:4px 14px;font-weight:600;cursor:pointer}
@@ -2324,7 +2325,7 @@ function roleView(r){
       <div style="overflow-x:auto"><table><tr><th>Page</th><th>What it has</th><th>Access</th></tr>${PAGES.map(p=>`<tr><td><b>${p[1]}</b></td><td class="mid">${p[2]}</td><td>${levels(a.pages[p[0]],`data-set="role" data-role="${esc(r)}" data-page="${p[0]}" aria-label="${p[1]} access"`,locked||(p[0]==='studio'&&!EDIT_ROLES.includes(r)))}</td></tr>`).join('')}</table></div>`
     :tab==='Features'?`<div class="two">${FEATURE_GROUPS.map(g=>`<div class="group"><span class="small soft">${g[0]}</span>${g[1].map(f=>`<div class="line"><span class="grow">${f[1]}</span>${f[2]?pill('Sensitive'):''}<button class="sw" role="switch" aria-checked="${a.features[f[0]]}" aria-label="${f[1]}" data-act="toggle" data-arg="${esc(r)}|${f[0]}" ${locked?'disabled':''}></button></div>`).join('')}</div>`).join('')}</div>`
     :`<div>${S.people.map((p,i)=>[p,i]).filter(x=>x[0].role===r).map(([p,i])=>`<button class="line" data-act="nav" data-arg="settings/person/${i}">${ava(p.name)}<span class="grow"><b>${esc(p.name)}</b></span><span class="small soft">${esc(S.teams[p.team].name)} ›</span></button>`).join('')||'<p class="mid">No one has this role yet.</p>'}</div>`;
-  return crumbs(['Roles and access','settings/roles'],[r])+head(esc(r),locked?'Admin always has full access, so this is locked.':'Changes save as you make them.',(locked?'':btn('Preview as '+esc(r),'preview',esc(r),'alt'))+btn('Save','saveRole'))+
+  return crumbs(['Roles and access','settings/roles'],[r])+head(esc(r),locked?'Admin always has full access, so this is locked.':'Changes save as you make them.')+
     `<nav class="tabs">${['Pages','Features','People'].map(x=>`<button class="${tab===x?'on':''}" data-act="roleTab" data-arg="${x}">${x}</button>`).join('')}</nav><div class="card col">${body}</div>
     <p class="small soft">In this prototype, “No access” hides pages and the sales switch hides Home numbers. Other switches are saved but not enforced.</p>`;
 }
@@ -3423,7 +3424,6 @@ Object.assign(ACT,{
     t.roles=teamRoles(t).filter(x=>x!==r);render();toast(r+' deleted from this team')},
   scope:a=>{const [r,v]=a.split('|');S.access[r]={...S.access[r],scope:v};render()},
   toggle:a=>{const [r,f]=a.split('|'),v=!access(r).features[f],o=S.access[r]=S.access[r]||{};o.features={...o.features,[f]:v};render()},
-  saveRole:()=>{save();toast('Role saved');go('settings/roles')},
   preview:r=>{S.preview=r;go('home');toast('Previewing as '+r)}, exitPreview:()=>{const r=S.preview;delete S.preview;go('settings/roles/'+encodeURIComponent(r))},
 });
 const today=()=>new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});
