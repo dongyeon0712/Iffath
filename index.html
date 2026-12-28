@@ -297,6 +297,7 @@ aside .demo{margin-top:0}
 .chip{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.chip.on{border-color:var(--blue);background:var(--blue-tint);color:var(--blue)}
 .rows tr[data-act]{cursor:pointer}.rows tr[data-act]:hover{background:var(--surface-light)}.rows tr.main{background:var(--surface-light)}.rows .name{background:none;border:0;padding:0;font-weight:600;cursor:pointer;text-align:left;color:inherit}
 table.goal-tree{border-collapse:separate;border-spacing:0}.goal-tree tr.gap td{height:12px;padding:0;border:0}.goal-tree tr.main td{background:var(--surface);border:0;font-weight:600}.goal-tree tr.main td:first-child{border-radius:14px 0 0 14px}.goal-tree tr.main td:last-child{border-radius:0 14px 14px 0}
+.site{display:flex;flex-direction:column;gap:8px}.site-box{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--white);width:100%}.site-box.phone{max-width:390px;margin:0 auto}.site-box iframe{display:block}.site-msg{border:1px dashed var(--line);border-radius:12px;padding:48px 24px;text-align:center}
 .goal-tree tr.main .small{font-weight:400}.goal-tree tr.sub td:first-child{padding-left:32px;box-shadow:inset 2px 0 0 var(--line)}.goal-tree tr.sub td:nth-child(2){padding-left:28px}.goal-tree tr.sub .name{font-weight:500}.goal-tree .more{color:var(--gray);padding:4px 8px}
 .stepper{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:999px;padding:4px 10px}.stepper button{background:none;border:0;font-size:18px;cursor:pointer;width:24px}.stepper button:disabled{opacity:.3}
 .add-card{border-style:dashed;align-items:center;justify-content:center;text-align:center;cursor:pointer}
@@ -1505,6 +1506,7 @@ function fullScreen(screen,rows,phone){
   return `<div class="ds-page">${top}${body}<div class="ds-foot">${sk('30%')}${sk('20%')}${sk('24%')}</div></div>`;
 }
 function dsBoard(kind,pid,style,o){
+  if(!o.thumb&&siteOn()) return siteFrame(pid,style,o);
   const b=dsPick('btn',style.btn)[0], vars=`--b:${b};--bt:${onColor(b)};--c:${dsPick('card',style.card)[0]};--r:${dsPick('corners',style.corners)[2]}px;--g:${dsPick('spacing',style.spacing)[2]}px;font-family:${dsPick('font',style.font)[2]}`;
   const mark=(n,body)=>o.after?`<div class="ds-mark" aria-label="Change ${n}"><em>${n}</em>${body}</div>`:'';
   if(kind!=='gift'||(o.after&&style.rows)){
@@ -1609,6 +1611,8 @@ function useIdea(k){
     rows:idea.rows.slice(0,10).map(r=>[r.label,r.text,r.kind==='new'?'new':r.kind==='button'?'cta':''])}));
 }
 function dsAsk(text){
+  if(siteOn()&&SITE?.html){const p=P(S.studio), st=dsState(), turn=[text,''];(st.chat[p.id]=st.chat[p.id]||[]).push(turn);st.after=true;render();
+    return setTimeout(()=>siteAsk(text).then(a=>{turn[1]=a||'';render()}),900)}
   if(shared()) return askAI(text);
   const t=text.toLowerCase(), done=[], c={};
   const color=/forest/.test(t)?'#2f6b4a':/terracotta|orange/.test(t)?'#cf7a59':/sage/.test(t)?'#9aa584':/(deep|dark) green/.test(t)?'#10291f':null;
@@ -1941,11 +1945,11 @@ V.studio=id=>{
   <div class="ds-studio"><div class="card col ds-canvas"><div class="row wrap between">${dsSeg('Screen','phone',st.phone?'1':'0',[['0','Desktop'],['1','Phone']])}
       <label class="small row">Zoom <select data-change="dsZoom" class="level">${[75,100,125].map(z=>`<option value="${z}" ${st.zoom===z?'selected':''}>${z}%</option>`).join('')}</select></label>
       ${dsSeg('Version','after',st.after?'1':'0',[['0','Before'],['1','After']])}</div>
-    <div class="ds-scroll"><div style="zoom:${st.zoom/100}">${dsBoard(kind,id,st.after?{...s,sols:view==='all'?s.sols:String(view)}:dsStyle,{after:st.after,phone:st.phone})}</div></div>${kind==='rows'||st.after&&s.rows?'<p class="small soft">Grey blocks stand for the parts of the page this design does not change.</p>':''}</div>
+    <div class="ds-scroll"><div style="zoom:${st.zoom/100}">${dsBoard(kind,id,st.after?{...s,sols:view==='all'?s.sols:String(view)}:dsStyle,{after:st.after,phone:st.phone,vid:v.id})}</div></div>${!siteOn()&&(kind==='rows'||st.after&&s.rows)?'<p class="small soft">Grey blocks stand for the parts of the page this design does not change.</p>':''}</div>
   <div class="col">${testCard(p,saved,keyOf(p)||id)}${edit?`
-    <div class="card col"><div class="row between"><h2>${S.company?esc(S.company)+' design system':'Design system'}</h2><span class="small soft">Variant ${i+1}</span></div>${swatches('btn','Button color')}${swatches('card','Card color')}${group('corners','Corners')}${group('spacing','Spacing')}
-      <label class="f">Text<select data-change="dsFont">${DS.font.map(f=>`<option value="${f[0]}" ${s.font===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>
-    <div class="card col"><h2 class="row"><svg class="ai-star" viewBox="4 4 22 22" aria-hidden="true"><defs><linearGradient id="ai-grad" gradientUnits="userSpaceOnUse" x1="4" y1="28" x2="28" y2="4"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#9d174d"/></linearGradient></defs><path d="M15 4c1.200 7 4 9.800 11 11-7 1.200-9.800 4-11 11-1.200-7-4-9.800-11-11 7-1.200 9.800-4 11-11z" fill="url(#ai-grad)"/></svg>Ask for a change</h2><p class="small soft">${shared()?'Chat with the AI. Ask for a change and it suggests ways to do it.':'In the demo, only simple style changes work.'}</p>
+    ${siteOn()?'':`<div class="card col"><div class="row between"><h2>${S.company?esc(S.company)+' design system':'Design system'}</h2><span class="small soft">Variant ${i+1}</span></div>${swatches('btn','Button color')}${swatches('card','Card color')}${group('corners','Corners')}${group('spacing','Spacing')}
+      <label class="f">Text<select data-change="dsFont">${DS.font.map(f=>`<option value="${f[0]}" ${s.font===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>`}
+    <div class="card col"><h2 class="row"><svg class="ai-star" viewBox="4 4 22 22" aria-hidden="true"><defs><linearGradient id="ai-grad" gradientUnits="userSpaceOnUse" x1="4" y1="28" x2="28" y2="4"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#9d174d"/></linearGradient></defs><path d="M15 4c1.200 7 4 9.800 11 11-7 1.200-9.800 4-11 11-1.200-7-4-9.800-11-11 7-1.200 9.800-4 11-11z" fill="url(#ai-grad)"/></svg>Ask for a change</h2><p class="small soft">${siteOn()?'Ask for a change and it is made on your page.':shared()?'Chat with the AI. Ask for a change and it suggests ways to do it.':'In the demo, only simple style changes work.'}</p>
       <div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-4).map((m,k,all)=>`<p class="ds-you">${esc(m[0])}</p>${busy&&k===all.length-1?thinking:m[1]?`<p class="ds-ai">${esc(m[1])}</p>`:''}`).join('')}</div>
       ${(busy?[]:ideas).map((o,k)=>`<div class="ds-idea"><b class="small">${esc(o.name)}</b><p class="small mid">${esc(o.what)}</p><button type="button" class="btn alt sm" data-act="dsIdea" data-arg="${k}" aria-label="Use ${esc(o.name)}">Use this</button></div>`).join('')}
       <form data-form="dsChat" class="row"><input name="msg" id="ds-msg" aria-label="Message the AI" placeholder="Message the AI" maxlength="400" ${busy?'disabled':''} style="flex:1;min-width:0"><button class="btn sm" aria-label="Send" ${busy?'disabled':''}>→</button></form></div>`
@@ -3326,7 +3330,7 @@ const ACT={
   rvOk:()=>{S.wsm={sel:reviewOf(P(S.studio))?.group};rePop(saveBox)},
   wsNew:back=>{const mine=activePeople().find(p=>idOf(p)===meId());S.wsm={...S.wsm,back,teams:mine?[mine.team]:[],gone:[],title:'',bio:''};rePop(createBox)},
   wsDrop:id=>{S.wsm.gone.push(id);rePop(createBox)},
-  wsPeek:a=>{const [pid,k]=a.split('|'),r=S.reviews[pid];pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Design"><div class="row between"><h2>Variant ${+k+1}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${dsBoard(isGift(r.title)?'gift':'rows',probOf(pid),r.variants[+k].style,{after:true,phone:true})}</div></div>`)},
+  wsPeek:a=>{const [pid,k]=a.split('|'),r=S.reviews[pid];pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Design"><div class="row between"><h2>Variant ${+k+1}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${dsBoard(isGift(r.title)?'gift':'rows',probOf(pid),r.variants[+k].style,{after:true,vid:r.variants[+k].id,phone:true})}</div></div>`)},
   tsOpen:key=>{const p=P(probOf(key));if(!p)return;const r=(S.reviews||{})[key]||null;
     S.ts={p:{id:p.id,t:p.t},key,t:JSON.parse(JSON.stringify(testOf(p,r))),d:defaultTest(p,r?r.variants.length:variantsOf(p).length),edit:canDesign()&&can('studio')};
     modal={type:'set',body:testBox()};render()},
@@ -3507,6 +3511,145 @@ const SETFORMS={
   newrole:d=>{const n=d.name.trim();if(!/^[\w][\w ,&-]{1,30}$/.test(n))return toast('Enter a name of 2 to 30 letters');if(roleList()[n])return toast('That role already exists');
     S.customRoles={...S.customRoles,[n]:'Custom role'};const a=access(d.from);S.access[n]={pages:{...a.pages},features:{...a.features},scope:a.scope};modal=null;go('settings/roles/'+encodeURIComponent(n))},
 };
+// ----- the company's own website: "before" is the real page, "after" is that page with the change added -----
+const siteOn=()=>shared()&&!!SESSION&&!!(S.website||'').trim();
+let SITE=null, siteBusy='', sitePages=[], siteFrames=[], siteSeq=0;
+const siteErrors={}, siteHeights={};
+function siteLoad(){
+  if(SITE?.url===S.website) return;
+  const url=S.website, held=SITE={url};
+  call('/api/site',{}).then(r=>Object.assign(held,r)).catch(e=>held.error=e.message).then(()=>{if(SITE===held) render()});
+}
+const patchKey=(pid,sols,vid)=>{const base=pid+'|'+sols, own=base+'|'+vid;return S.patches?.[own]?.title===P(pid)?.t?own:base};
+const patchFor=(pid,sols,vid)=>{const x=S.patches?.[patchKey(pid,sols,vid)];return x&&x.title===P(pid)?.t?x:null};
+function siteFrame(pid,style,o){
+  siteLoad();
+  const sols=String(o.after&&style.sols||solKey(pid)), patch=patchFor(pid,sols,o.vid), st=dsState();
+  const cfg={pid,sols,vid:o.vid||'',after:!!o.after,phone:!!o.phone,style};
+  if(SITE.error) return `<div class="site-msg" role="alert"><b>Your website could not be shown.</b><p class="small mid">${esc(SITE.error)}</p><button type="button" class="btn alt sm" data-act="siteAgain">Try again</button></div>`;
+  if(!SITE.html) return '<div class="site-msg" role="status"><b>Opening your website…</b><p class="small mid">A site that has been asleep can take a minute.</p></div>';
+  const route=st.route?.[pid]||patch?.route||'';
+  const id=++siteSeq, height=siteHeights[pid+o.phone]||640;
+  siteFrames=siteFrames.filter(f=>document.querySelector(`[data-site="${f.id}"]`));
+  siteFrames.push({id,cfg,route,patch});
+  return `<div class="site">${sitePages.length?`<label class="small row">Page <select data-change="sitePage" data-pid="${esc(pid)}">${sitePages.map(p=>`<option value="${esc(p[0])}" ${p[0]===(route||st.shown)?'selected':''}>${esc(p[1])}</option>`).join('')}</select></label>`:''}
+    <p class="small mid" role="status" data-site-note="${id}">${o.after&&patch?.route===(route||patch?.route)&&patch?esc(patch.note):''}</p>
+    <div class="site-box ${o.phone?'phone':''}" data-site="${id}" style="height:${height}px"></div>
+    <p class="small soft">${esc(S.website)}${o.after&&patch?' · <button type="button" class="link small" data-act="siteRedo">Make the change again</button>':''}</p></div>`;
+}
+// runs inside the frame, which cannot reach kae.do: it opens the page, adds the change and reports back
+function siteRunner(){
+  const C=window.__KD, mem=()=>{const m={};return {getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]},clear(){},key:()=>null,length:0}};
+  ['localStorage','sessionStorage'].forEach(n=>{try{Object.defineProperty(window,n,{value:mem()})}catch(e){}});
+  ['pushState','replaceState'].forEach(n=>{const f=history[n].bind(history);history[n]=(...a)=>{try{f(...a)}catch(e){}}});
+  document.addEventListener('click',e=>{if(e.target.closest('a,button,input,select,label')){e.preventDefault();e.stopPropagation()}},true);
+  document.addEventListener('submit',e=>e.preventDefault(),true);
+  const wait=ms=>new Promise(r=>setTimeout(r,ms)), pages=()=>{const seen={};
+    document.querySelectorAll('a[href^="#/"]').forEach(a=>{const h=a.getAttribute('href'), t=(a.textContent||'').trim().replace(/\s+/g,' ').slice(0,60);if(t&&!seen[h])seen[h]=t});
+    return Object.entries(seen).slice(0,60)};
+  const path=el=>{const p=[];while(el&&el!==document.body){p.unshift(el.tagName.toLowerCase()+':nth-child('+([...el.parentNode.children].indexOf(el)+1)+')');el=el.parentElement}return 'body>'+p.join('>')};
+  const outline=()=>{const out=[];for(const el of (document.querySelector('main')||document.body).querySelectorAll('*')){
+      if(out.length>=220) break;
+      if(el.closest('svg')&&el.tagName!=='svg'||!el.getClientRects().length) continue;
+      const own=[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim().replace(/\s+/g,' ').slice(0,90);
+      const cls=typeof el.className==='string'?el.className.trim().split(/\s+/).filter(Boolean).slice(0,3).join('.'):'';
+      if(own||cls||/^(H[1-6]|BUTTON|IMG|SECTION|FORM|UL)$/.test(el.tagName)) out.push([path(el),el.tagName.toLowerCase()+(cls?'.'+cls:'')+(own?' "'+own+'"':el.tagName==='IMG'?' "'+(el.alt||'')+'"':'')])}
+    return out};
+  const safe=html=>{const t=document.createElement('template');t.innerHTML=html;
+    t.content.querySelectorAll('script,iframe,object,embed,link,meta,form,base').forEach(x=>x.remove());
+    t.content.querySelectorAll('*').forEach(x=>[...x.attributes].forEach(a=>{if(/^on/i.test(a.name)||/^\s*(javascript|https?):|^\/\//i.test(a.value))x.removeAttribute(a.name)}));
+    return t.content};
+  const apply=()=>{let done=0;
+    const found=C.changes.map(c=>{try{return document.querySelector(c.path)}catch(e){return null}});  // all found before any edit moves them
+    C.changes.forEach((c,i)=>{const el=found[i];if(!el) return;const made=safe(c.html), added=[...made.children];let mark=added[0];
+      if(c.action==='hide'){el.style.opacity='.25';mark=el}
+      else if(c.action==='replace'){el.replaceChildren(made);mark=el}
+      else if(c.action==='append') el.append(made);
+      else if(c.action==='insert_before') el.before(made);else el.after(made);
+      mark=mark||el;done++;
+      added.forEach(a=>{[a,...a.querySelectorAll('*')].forEach(x=>{const s=C.look;if(x.matches('button,.btn,[class*=btn]')){if(s.btn){x.style.background=s.btn;x.style.color=s.btnText}if(s.radius)x.style.borderRadius=s.radius}})});
+      mark.style.outline='3px dashed #2563eb';mark.style.outlineOffset='4px';mark.title=c.label;
+      const n=document.createElement('span');n.textContent=i+1;const r=mark.getBoundingClientRect();
+      n.style.cssText='position:absolute;z-index:99999;width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font:700 13px/26px system-ui;text-align:center;left:'+Math.max(2,r.left+scrollX-16)+'px;top:'+Math.max(2,r.top+scrollY-16)+'px';document.body.append(n)});
+    return done};
+  const go=async()=>{
+    await wait(350);
+    let links=pages(), route=C.route;
+    if(!route){const words=(C.words||'').toLowerCase().match(/[a-z]{4,}/g)||[], kind=C.kind==='product'?/^#\/product\//:C.kind==='cart'?/^#\/(cart|checkout)/:C.kind==='list'?/^#\/(category|sale|search)/:null;
+      const fit=kind?links.filter(l=>kind.test(l[0])):[], score=l=>words.filter(w=>l[1].toLowerCase().includes(w)).length;
+      route=fit.sort((a,b)=>score(b)-score(a))[0]?.[0]||(C.kind==='cart'?'#/cart':'#/')}
+    if(location.hash!==route&&route!=='#/'){location.hash=route;await wait(700)}
+    const seen=new Set(links.map(l=>l[0]));links=links.concat(pages().filter(l=>!seen.has(l[0])));
+    if(!links.some(l=>l[0]===route)) links.push([route,document.title.split('|')[0].trim()||route]);
+    const page=outline(), done=C.changes?apply():0;
+    const send=()=>parent.postMessage({kd:C.id,route,links,page,done,height:Math.ceil(document.documentElement.scrollHeight)},'*');
+    send();await wait(1200);send()};
+  if(document.readyState==='complete') go(); else addEventListener('load',go);
+}
+function siteMount(){
+  for(const box of document.querySelectorAll('.site-box:not([data-on])')){
+    const f=siteFrames.find(x=>x.id===+box.dataset.site); if(!f||!SITE?.html) continue;
+    box.dataset.on='1';
+    const {cfg,patch}=f, p=P(cfg.pid), s=cfg.style, look={};
+    for(const k of ['btn','corners']) if(s[k]&&s[k]!==dsStyle[k]){if(k==='btn'){look.btn=s.btn;look.btnText=onColor(s.btn)}else look.radius=dsPick('corners',s.corners)[2]+'px'}
+    const hint=[DESIGN[cfg.pid]?.screen,p?.t].join(' '), kind=/cart|checkout|basket/i.test(hint)?'cart':/product|dimension|size|item/i.test(hint)?'product':/categor|list|search|gift|sale/i.test(hint)?'list':'home';
+    const changes=cfg.after&&patch&&(!f.route||f.route===patch.route)?patch.changes:null;
+    const data=JSON.stringify({id:f.id,route:f.route,kind,words:p?.t||'',changes,look}).replace(/</g,'\\u003c');
+    const head=`<base href="${esc(SITE.base)}"><script>window.__KD=${data};(${siteRunner})()<\/script>`;
+    const frame=document.createElement('iframe');
+    frame.sandbox='allow-scripts';frame.title=(cfg.after?'After: ':'Before: ')+'your website';frame.scrolling='no';
+    frame.srcdoc=/<head[^>]*>/i.test(SITE.html)?SITE.html.replace(/<head[^>]*>/i,m=>m+head):head+SITE.html;
+    const width=cfg.phone?390:1280, scale=Math.min(1,(box.clientWidth||width)/width);
+    frame.style.cssText=`width:${width}px;height:${Math.round(parseInt(box.style.height)/scale)}px;transform:scale(${scale});transform-origin:0 0;border:0`;
+    f.frame=frame;f.scale=scale;box.append(frame);
+  }
+}
+new MutationObserver(siteMount).observe(root,{childList:true,subtree:true});
+addEventListener('message',e=>{
+  const d=e.data, f=d&&siteFrames.find(x=>x.id===d.kd&&x.frame?.contentWindow===e.source); if(!f) return;
+  const h=Math.min(6000,Math.max(300,+d.height||0)), box=f.frame.parentElement, pid=f.cfg.pid;
+  f.frame.style.height=h+'px';if(box) box.style.height=Math.round(h*f.scale)+'px';siteHeights[pid+f.cfg.phone]=Math.round(h*f.scale);
+  const st=dsState(), links=(Array.isArray(d.links)?d.links:[]).slice(0,80).map(l=>[String(l[0]).slice(0,200),String(l[1]).slice(0,80)]);
+  const fresh=sitePages.length>=120?[]:links.filter(l=>!sitePages.some(p=>p[0]===l[0])), route=String(d.route||'').slice(0,200);
+  if(fresh.length||st.shown!==route){sitePages=sitePages.concat(fresh).slice(0,120);st.shown=route;return render()}
+  if(!f.cfg.after) return;
+  const patch=f.patch;
+  if(patch&&patch.route===route){const note=document.querySelector(`[data-site-note="${f.id}"]`);if(note&&!d.done) note.textContent='The page has changed since this was made. Choose “Make the change again”.';return}
+  siteChange(f.cfg,route,d.page,'');
+});
+// ask for the change once for each problem, pick and page. Everyone in the company then sees the same one
+async function siteChange(cfg,route,page,request){
+  const p=P(cfg.pid), key=cfg.pid+'|'+cfg.sols+(request&&cfg.vid?'|'+cfg.vid:''), tried=key+route;
+  const note=()=>[...document.querySelectorAll('[data-site-note]')].pop(), say=t=>{const n=note();if(n) n.textContent=t};
+  if(!p||!canDesign()) return say('No change has been made on this page yet.');
+  if(siteBusy) return say('Preparing the change on your page…');
+  if(siteErrors[tried]&&!request) return say(siteErrors[tried]);
+  if(!Array.isArray(page)||!page.length) return say('This page had nothing to change.');
+  siteBusy=tried;say('Preparing the change on your page… This can take a minute.');
+  const picked=String(cfg.sols).split(',').map(i=>solsOf(cfg.pid)[+i]).filter(Boolean);
+  const fix=picked.map(x=>x.t+(x.note?'. '+x.note:'')).join(' + ')+' '+(cfg.style.rows||afterRows(cfg.pid,cfg.style.sols)||[]).filter(r=>r[2]==='new').map(r=>r[0]+': '+r[1]).join('; ');
+  let answer='';
+  try{
+    const r=await call('/api/patch',{key,title:p.t,problem:p.sum,fix,route,request,page:page.slice(0,220)});
+    S.patches={...S.patches,[key]:r.patch};delete siteErrors[tried];answer=r.patch.note||'Done. Your page now shows the change.';
+  }catch(e){answer=siteErrors[tried]=e instanceof TypeError?'kae.do could not be reached. Try again in a minute.':e.message}
+  siteBusy='';render();if(!request&&siteErrors[tried]) say(answer);
+  return answer;
+}
+function siteLatest(){return siteFrames.filter(f=>f.cfg.after&&document.querySelector(`[data-site="${f.id}"]`)).pop()}
+// a fresh look at the page, then the change is made again from it
+function siteAsk(request){
+  const f=siteLatest(); if(!f) return Promise.resolve('Switch to After first, then ask again.');
+  return new Promise(done=>{
+    const clean=document.createElement('div');clean.className='site-box';clean.style.cssText='position:fixed;left:-9999px;width:1280px;height:800px';
+    const id=++siteSeq;clean.dataset.site=id;siteFrames.push({id,cfg:{...f.cfg,after:false,phone:false},route:dsState().shown,patch:null});
+    const hear=e=>{if(e.data?.kd!==id) return;removeEventListener('message',hear);clean.remove();done(siteChange(f.cfg,e.data.route,e.data.page,request||'Try it another way.'))};
+    addEventListener('message',hear);document.body.append(clean);siteMount();
+  });
+}
+ACT.siteAgain=()=>{SITE=null;render()};
+ACT.siteRedo=()=>siteAsk('').then(a=>a&&toast(a));
+root.addEventListener('change',e=>{const t=e.target;if(t.dataset.change!=='sitePage') return;const st=dsState();(st.route=st.route||{})[t.dataset.pid]=t.value;render()});
 root.addEventListener('submit',e=>{const f=e.target,run=SETFORMS[f.dataset.form];if(!run||S.ob)return;e.preventDefault();e.stopImmediatePropagation();run(Object.fromEntries(new FormData(f)),f)});
 root.addEventListener('change',e=>{const t=e.target,set=t.dataset.set;if(!set||S.ob)return;
   if(set==='role'){const o=S.access[t.dataset.role]=S.access[t.dataset.role]||{};o.pages={...o.pages,[t.dataset.page]:t.value}}
@@ -3531,7 +3674,7 @@ const EDITS={
   roles:'roleEdit roleaccess createRole newrole teamRoleNew teamrole teamRoleDel toggle scope',
   connect:'openConn conn unconn unsocial social analyze runAgain runNow rmOwn trimOwn own files delrec gaOn gaOff gaprop gaAccess countNow',
   problems:'pick assign',
-  studio:'dsAdd dsDelAsk dsDel dsFont dsIdea dsSave dsSet dsTie dsChat useAI rvEdit rvOk tsSave tsAdd tsDrop tsExtra tsF tsTick tsField tsSet',
+  studio:'siteRedo dsAdd dsDelAsk dsDel dsFont dsIdea dsSave dsSet dsTie dsChat useAI rvEdit rvOk tsSave tsAdd tsDrop tsExtra tsF tsTick tsField tsSet',
   workspace:'dsApprove dsComment finPick finDo finUndo finClear wsNew wsCreate wsSave wsAdd wsArch wsDelAsk wsDelete wsDrop wsDropAsk',
   tasks:'move',
   company:'company logo logoRemove'};
@@ -3674,7 +3817,7 @@ function apply(v,force){
   SESSION.user=v.user;localStorage.setItem(SKEY,JSON.stringify(SESSION));
   S.people=v.members.map(m=>({name:clean(m.name),email:clean(m.email),title:clean(m.title||''),role:m.role,team:S.teams[m.team]?m.team:0,status:'Active',ga:!!m.ga}))
     .concat(Object.entries(d.invites||{}).map(([email,x])=>({name:clean(x.name),email:clean(email),title:clean(x.title||''),role:x.role,team:S.teams[x.team]?x.team:0,status:'Invited'})));
-  Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,website:clean(d.website)||S.website,logo:d.logo||'',findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,picks:d.picks||S.picks||{},notes:clean(d.notes),
+  Object.assign(S,{email:v.user.email,company:clean(d.company)||S.company,website:clean(d.website)||S.website,logo:d.logo||'',findings:clean(d.findings),analyzed:!!d.findings,chosen:d.chosen,patches:d.patches||{},picks:d.picks||S.picks||{},notes:clean(d.notes),
     reviews:clean(d.reviews||{}),groups:clean(d.groups||[]),tasks:d.tasks.filter(t=>idx(t.who)>=0).map(t=>({...t,note:clean(t.note),who:'p'+idx(t.who)})),updated:d.updated});
   if(!typing()&&!modal) render(); else save();
   pushSettings();
