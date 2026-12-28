@@ -962,7 +962,7 @@ Honesty rules, which matter more than completeness:
   of the gap that test closed (types 1 and 2), else "—". coverage is the percent of the reasons people leave that this
   solution deals with, from counts in the files (type 3), else "—". evidence_note is one short plain sentence naming the
   evidence and its counts.
-- causes are likely explanations in plain words.
+- causes are likely explanations in plain words, each written as a short title, a colon, then one sentence.
 - match: 3 to 8 words or short phrases, as customers write them, that pick out comments about this problem and no other.
 - seen: every place the files show this problem.
 - struggles: each separate moment in the session recording frames where someone is visibly having trouble with this problem.
