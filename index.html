@@ -297,7 +297,7 @@ aside .demo{margin-top:0}
 .crumbs{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.crumbs button{background:none;border:0;padding:0;color:var(--soft);cursor:pointer}.crumbs button:hover{color:var(--blue)}
 .chip{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.chip.on{border-color:var(--blue);background:var(--blue-tint);color:var(--blue)}
 .rows tr[data-act]{cursor:pointer}.rows tr[data-act]:hover{background:var(--surface-light)}.rows tr.main{background:var(--surface-light)}.rows .name{background:none;border:0;padding:0;font-weight:600;cursor:pointer;text-align:left;color:inherit}
-table.goal-tree{border-collapse:separate;border-spacing:0}.goal-tree tr.gap td{height:12px;padding:0;border:0}.goal-tree tr.main td{background:var(--surface);border:0;font-weight:600}.goal-tree tr.main td:first-child{border-radius:14px 0 0 14px}.goal-tree tr.main td:last-child{border-radius:0 14px 14px 0}
+.goal-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}table.goal-tree{border-collapse:separate;border-spacing:0}.goal-tree tr.main td{background:var(--surface);font-weight:600}
 .site{display:flex;flex-direction:column;gap:8px}.site-box{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--white);width:100%}.site-box.phone{max-width:390px;margin:0 auto}.site-box iframe{display:block}.site-msg{border:1px dashed var(--line);border-radius:12px;padding:48px 24px;text-align:center}
 .site-box{position:relative}.scan{position:absolute;left:0;right:0;top:0;height:min(100%,620px);overflow:hidden;z-index:2;background:rgba(37,99,235,.10);box-shadow:inset 0 0 0 3px var(--blue)}
 .scan i{position:absolute;left:0;right:0;top:0;height:140px;margin-top:-140px;background:linear-gradient(to bottom,transparent,rgba(37,99,235,.38));border-bottom:4px solid var(--blue);box-shadow:0 6px 22px rgba(37,99,235,.55);animation:scan 2.2s linear infinite}
@@ -2436,9 +2436,9 @@ async function goalFiles(input){
 function teamGoals(t,i){
   let under=false;
   const rows=t.kpis.map((k,n)=>{const main=k.kind==='KPI', child=!main&&under; if(main) under=true;
-    return `${main&&n?'<tr class="gap" aria-hidden="true"><td colspan="6"></td></tr>':''}<tr class="${main?'main':child?'sub':''}" data-act="editKpi" data-arg="${i}|${n}"><td>${pill(k.kind,main?'brand':k.kind==='Guardrail'?'wait':'')}</td><td><button class="name">${esc(k.name)}</button>${k.source?`<div class="small soft">${esc(k.source)}</div>`:''}</td><td>${esc(k.now||'—')}</td><td>${k.target?esc(k.target):'<span class="brand">Add a target</span>'}</td><td>${esc(k.owner||'Not set')}</td><td><button type="button" class="more" aria-label="Edit ${esc(k.name)}">···</button></td></tr>`}).join('');
+    return `<tr class="${main?'main':child?'sub':''}" data-act="editKpi" data-arg="${i}|${n}"><td>${pill(k.kind,main?'brand':k.kind==='Guardrail'?'wait':'')}</td><td><button class="name">${esc(k.name)}</button>${k.source?`<div class="small soft">${esc(k.source)}</div>`:''}</td><td>${esc(k.now||'—')}</td><td>${k.target?esc(k.target):'<span class="brand">Add a target</span>'}</td><td>${esc(k.owner||'Not set')}</td><td><button type="button" class="more" aria-label="Edit ${esc(k.name)}">···</button></td></tr>`}).join('');
   return `<div class="card col"><div class="row between wrap"><h2>KPIs, metrics and guardrails</h2><span class="row">${templates(['KPI list','Metrics and guardrails'])}${importButton(i)}${btn('Add a KPI','editKpi',i+'|-1','alt sm')}</span></div>
-    <div style="overflow-x:auto"><table class="rows goal-tree"><tr><th>Type</th><th>Name</th><th>Now</th><th>Target</th><th>Owner</th><th></th></tr>${rows||'<tr><td colspan="6" class="mid">No KPIs yet.</td></tr>'}</table></div></div>`;
+    <div class="goal-wrap"><table class="rows goal-tree"><tr><th>Type</th><th>Name</th><th>Now</th><th>Target</th><th>Owner</th><th></th></tr>${rows||'<tr><td colspan="6" class="mid">No KPIs yet.</td></tr>'}</table></div></div>`;
 }
 
 // ----- roles -----
