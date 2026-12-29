@@ -467,9 +467,7 @@ table.rows.people tr{cursor:default}table.people .acts{justify-content:flex-end;
 .ax-switch{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;position:relative}.ax-switch .grow{display:flex;flex-direction:column;gap:2px}
 .ax-switch input{position:absolute;opacity:0;width:1px;height:1px}.ax-switch i{flex:none;width:44px;height:24px;border-radius:999px;background:var(--border-strong);position:relative;transition:background .15s}.ax-switch i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--white);transition:left .15s}
 .ax-state{width:26px;text-align:right;font-size:13px;color:var(--soft)}.ax-state::after{content:"Off"}.ax-switch input:checked~.ax-state{color:var(--blue)}.ax-switch input:checked~.ax-state::after{content:"On"}.ax-switch input:checked~i{background:var(--blue)}.ax-switch input:checked~i::after{left:22px}.ax-switch input:focus-visible~i{outline:2px solid var(--blue);outline-offset:2px}.ax-switch input:disabled~i{opacity:.5}.ax-switch:has(input:disabled){cursor:not-allowed}
-.pcards{display:flex;flex-direction:column;gap:10px}.pcard{display:flex;align-items:center;gap:16px;width:100%;margin:0;text-align:left;font:inherit;color:inherit;cursor:pointer}.pcard:hover{border-color:var(--blue)}
-.pcard-main{display:flex;flex-direction:column;align-items:flex-start;gap:4px;flex:1;min-width:0}.pcard-main>b{font-size:15px}.pcard-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:45%}.ptag{background:var(--surface);color:var(--gray);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;white-space:nowrap}.pcard-go{flex:none;font-weight:600;color:var(--soft)}
-@media(max-width:700px){.pcard{flex-wrap:wrap;gap:10px}.pcard-main{flex:1 1 calc(100% - 60px)}.pcard-tags{max-width:none;justify-content:flex-start;flex:1}}
+.pcards{display:flex;flex-direction:column;gap:12px}.pcards>.prob{margin:0;background:var(--white)}
 .setup{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:520px}.setup>.row{align-self:stretch}.setup h2{margin:0}.setup ul{list-style:none;margin:0;padding:0;align-self:stretch}
 .setup-step{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;padding:9px 0;text-align:left;font:inherit;color:inherit;cursor:pointer}.setup-step:hover span{color:var(--blue)}.setup-step i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--placeholder);display:grid;place-items:center;font-style:normal;font-size:13px;color:var(--white)}.setup-step.done{color:var(--soft)}.setup-step.done i{background:var(--blue);border-color:var(--blue)}
 .job-banner{display:flex;flex-direction:column;gap:12px;background:var(--blue-tint);border-radius:16px;padding:18px 20px}.job-banner p{margin:2px 0 0}.job-top{display:flex;gap:14px;align-items:center}.job-top b{color:var(--blue)}
@@ -551,7 +549,7 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .ts-row{display:flex;gap:8px;align-items:center}.ts-addf{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;border:1px dashed var(--placeholder);border-radius:8px;background:none;padding:12px;cursor:pointer;font-size:13px}.ts-addf b{color:var(--blue)}.ts-addf span{color:var(--gray);font-size:12px}
 .ts-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 28px;border-top:1px solid var(--line)}
 .vname{display:flex;gap:8px;align-items:center}.wait-chip{background:var(--warning-bg);color:var(--warning-text)}button.ds-thumb{display:flex;flex-direction:column;justify-content:flex-start;border:0;background:none;padding:0;text-align:left;pointer-events:auto}button.ds-thumb>div{pointer-events:none}
-.top>.prob{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+:is(.top,.pcards)>.prob{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
 .prob p{margin:0;font-size:13px;color:var(--gray)}.prob-head{display:flex;align-items:flex-start;gap:10px}
 .prob-title{flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;font:inherit;font-size:15px;font-weight:600;line-height:21px;color:inherit;cursor:pointer}.prob-title:hover{color:var(--blue)}
 .prob-sev{flex:none;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--surface);color:var(--gray)}.prob-sev.high{background:var(--danger-bg);color:var(--danger-text)}.prob-sev.critical{background:var(--danger-solid);color:var(--white)}
@@ -560,8 +558,8 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .prob-foot{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:4px}.prob-foot>.grow{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}.prob-foot b{font-size:13px}.prob .prob-seen{font-size:12px}
 .prob-go{flex:none;font-size:20px;line-height:1;color:var(--soft)}
 /* the title's button stretches over the card, and ✕ sits above it */
-.top>.prob{position:relative;cursor:pointer}.prob-title::after{content:'';position:absolute;inset:0;border-radius:14px}.prob-x{position:relative;z-index:1}
-.top>.prob:hover{border-color:var(--blue)}.prob:hover .prob-go,.prob:hover .prob-title{color:var(--blue)}.prob-title:focus-visible{outline:0}.prob-title:focus-visible::after{outline:2px solid var(--blue);outline-offset:1px}
+:is(.top,.pcards)>.prob{position:relative;cursor:pointer}.prob-title::after{content:'';position:absolute;inset:0;border-radius:14px}.prob-x{position:relative;z-index:1}
+:is(.top,.pcards)>.prob:hover{border-color:var(--blue)}.prob:hover .prob-go,.prob:hover .prob-title{color:var(--blue)}.prob-title:focus-visible{outline:0}.prob-title:focus-visible::after{outline:2px solid var(--blue);outline-offset:1px}
 .prob-foot{align-items:center}
 /* buttons are pills everywhere: filled blue, or white with a blue outline */
 .btn,.btn.sm,.vf>button,.dr-btn,.ts-presets button,.ts-seg,.ts-seg button,.seg button,.ax-seg,.ax-seg span{border-radius:999px}
@@ -677,17 +675,17 @@ button:not(.btn):not(:disabled):not(.on):not(.fab):not(.ds-btn):not(.ob-btn):not
 [hidden]{display:none!important}
 /* Home: top problems */
 .card.top{padding:28px;border-radius:20px}.card.top>.row:first-child{margin:0 0 8px}.card.top h2{font-size:22px}.card.top .top-all{display:flex;padding:0;color:#475467}
-.card.top>.prob{gap:10px;padding:18px 22px;border-radius:16px;margin-top:12px}
-.card.top .prob-head{gap:12px}.card.top .prob-head>.grow{display:flex;flex-direction:column;gap:4px}
-.card.top .prob .prob-title{line-height:normal}.card.top .prob p.prob-where{font-size:14px;color:#6a7282}
-.card.top .prob-sev.high,.card.top .prob-sev.medium{background:#fef3f2;color:#b42318}.card.top .prob-sev.medium{background:#fffaeb;color:#b54708}
-.card.top .prob .prob-x{display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0 -5px 0 -7px;color:#98a2b3}.card.top .prob .prob-x:hover{color:var(--ink)}
+:is(.card.top,.pcards)>.prob{gap:10px;padding:18px 22px;border-radius:16px;margin-top:12px}
+:is(.card.top,.pcards) .prob-head{gap:12px}:is(.card.top,.pcards) .prob-head>.grow{display:flex;flex-direction:column;gap:4px}
+:is(.card.top,.pcards) .prob .prob-title{line-height:normal}:is(.card.top,.pcards) .prob p.prob-where{font-size:14px;color:#6a7282}
+:is(.card.top,.pcards) .prob-sev.high,:is(.card.top,.pcards) .prob-sev.medium{background:#fef3f2;color:#b42318}:is(.card.top,.pcards) .prob-sev.medium{background:#fffaeb;color:#b54708}
+:is(.card.top,.pcards) .prob .prob-x{display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0 -5px 0 -7px;color:#98a2b3}:is(.card.top,.pcards) .prob .prob-x:hover{color:var(--ink)}
 .prob-goals{display:flex;flex-wrap:wrap;gap:8px}.prob-goal{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 10px 4px 4px;font-size:13px;color:#344054}
 .prob-goal em{font-style:normal;font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;background:var(--surface);color:var(--gray)}
 .prob-goal em.kpi{background:#f4f3ff;color:#5925dc}.prob-goal em.guard{background:#ecfdff;color:#0e7090}.prob-goal em.north{background:#eff4ff;color:#155dfc}
-.card.top .prob p.prob-nums{display:block;line-height:20px;font-size:13px;color:#6a7282}.prob-nums b{color:#344054;font-weight:600;white-space:nowrap}.prob-nums .dot{margin:0 4px}
-.card.top .prob-go{display:flex;color:#98a2b3}
-@media(max-width:600px){.card.top{padding:18px}.card.top>.prob{padding:14px}}
+:is(.card.top,.pcards) .prob p.prob-nums{display:block;line-height:20px;font-size:13px;color:#6a7282}.prob-nums b{color:#344054;font-weight:600;white-space:nowrap}.prob-nums .dot{margin:0 4px}
+:is(.card.top,.pcards) .prob-go{display:flex;color:#98a2b3}
+@media(max-width:600px){.card.top{padding:18px}:is(.card.top,.pcards)>.prob{padding:14px}}
 /* one problem */
 .pview{display:flex;flex-direction:column;gap:36px;max-width:1120px;width:100%}.pview>section:not(.card){display:flex;flex-direction:column;gap:16px}.pview h2{margin:0;font-size:20px}.pview section.card{margin:0}
 .pback{align-self:flex-start;display:flex;gap:6px;align-items:center;border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:500;color:#6a7282;cursor:pointer}.pback:hover{color:var(--blue)}
@@ -1191,23 +1189,20 @@ const goalsOf=p=>{
 };
 const GOAL_TONE={'North Star':'north',Guardrail:'guard','KPI and guardrail':'kpi',KPI:'kpi'};
 const svgIcon=(size,path)=>`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
-const topCard=p=>{
-  const nums=figuresOf(p), where=whereOf(p), goals=goalsOf(p);
+// the same card on Home and on Problems; only Home can hide one
+const topCard=(p,home)=>{
+  const nums=figuresOf(p), where=whereOf(p), goals=goalsOf(p), task=!home&&S.tasks.find(t=>t.pid===p.id);
   return `<article class="prob"><div class="prob-head"><span class="grow"><button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>${where?`<p class="prob-where">${esc(where)}</p>`:''}</span>
-    ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':p.sev==='Medium'?'medium':''}">${esc(p.sev)}</span>`:''}<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">${svgIcon(16,'M12 4L4 12M4 4l8 8')}</button></div>
+    ${task?pill(STAT[task.status][0],task.status==='done'?'#10a85c':'wait'):''}
+    ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':p.sev==='Medium'?'medium':''}">${esc(p.sev)}</span>`:''}${home?`<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">${svgIcon(16,'M12 4L4 12M4 4l8 8')}</button>`:''}</div>
     ${goals.length?`<div class="prob-goals">${goals.map(g=>`<span class="prob-goal"><em class="${GOAL_TONE[g.kind]||''}">${esc(g.kind)}</em>${esc(g.name)}</span>`).join('')}</div>`:''}
     <div class="prob-end"><p class="prob-nums grow">${nums}</p><span class="prob-go" aria-hidden="true">${svgIcon(16,'M6 12l4-4-4-4')}</span></div>
     </article>`};
 // hidden problems are left out of the card, and can always be brought back
 function topRows(){
   const gone=S.dismissed||[], shown=PROBLEMS.filter(p=>!gone.includes(p.t)), n=PROBLEMS.length-shown.length;
-  return shown.map(p=>topCard(p)).join('')+(n?`<p class="small mid" role="status">${n} ${n===1?'problem':'problems'} hidden. <button type="button" class="link" data-act="topRestore">Show again</button></p>`:'');
+  return shown.map(p=>topCard(p,true)).join('')+(n?`<p class="small mid" role="status">${n} ${n===1?'problem':'problems'} hidden. <button type="button" class="link" data-act="topRestore">Show again</button></p>`:'');
 }
-const probRow=(p,i)=>{const task=S.tasks.find(t=>t.pid===p.id), count=+p.mentions||0;
-  return `<button type="button" class="card pcard" data-act="nav" data-arg="problem/${p.id}"><span class="top-num">${i+1}</span>
-  <span class="pcard-main">${impactChip(p)||(count?`<span class="small soft">Mentioned ${times(count)}</span>`:'')}<b>${p.t}</b>${whereOf(p)?`<span class="small soft">${esc(whereOf(p))}</span>`:''}</span>
-  <span class="pcard-tags">${task?pill(STAT[task.status][0],task.status==='done'?'#10a85c':'wait'):''}${(p.seen||[]).map(x=>`<span class="ptag">${esc(x)}</span>`).join('')}</span><span class="pcard-go" aria-hidden="true">›</span></button>`};
-
 const needData=()=>real()&&S.role!=='admin'?`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>Nothing to show yet</h2><p class="mid">Your admin has not run an analysis.</p></div>`:real()?`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>Add your files</h2><p class="mid">Claude reads them and finds the top problems.</p>${jobBox()}${btn('Add files','nav','connect')}</div>`:`<div class="card col" style="align-items:center;text-align:center;padding:40px">${tile('🔍','#2f6bff',1)}<h2>${hasData()?'Ready when you are':'Nothing to look at yet'}</h2>
   <p class="mid">${hasData()?'Run an analysis to find your top 3 problems.':'Connect analytics, add a social page or upload a recording first.'}</p>
   ${busy?`<div style="width:240px" class="bar"><i style="width:${busy}%"></i></div><span class="small soft">Looking for friction…</span>`:hasData()?btn('Find my problems','analyze'):btn('Connect analytics','nav','connect')}</div>`;
@@ -1518,7 +1513,7 @@ V.problems=()=>{
   const places=[...new Set(PROBLEMS.flatMap(p=>p.seen||[]))], on=places.includes(S.probSrc)?S.probSrc:'';
   const chip=(v,label,n)=>`<button type="button" class="chip ${on===v?'on':''}" aria-pressed="${on===v}" data-act="probSrc" data-arg="${esc(v)}">${esc(label)} ${n}</button>`;
   return head('Problems',sub)+`<div class="row wrap" role="group" aria-label="Filter by where it was seen">${chip('','All',PROBLEMS.length)}${places.map(x=>chip(x,x,PROBLEMS.filter(p=>p.seen?.includes(x)).length)).join('')}</div>
-    <div class="pcards">${PROBLEMS.map((p,i)=>!on||p.seen?.includes(on)?probRow(p,i):'').join('')}</div>`;
+    <div class="pcards">${PROBLEMS.filter(p=>!on||p.seen?.includes(on)).map(p=>topCard(p)).join('')}</div>`;
 };
 
 const bars=(rows,color)=>rows.map(r=>`<div><div class="row between"><span>${r[0]}</span><b>${r[1]}%</b></div><div class="bar" style="margin-top:5px"><i style="width:${r[1]}%"></i></div></div>`).join('');
