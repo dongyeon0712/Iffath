@@ -1423,13 +1423,21 @@ const mentionLine=m=>{const s=SOCIAL.find(x=>x[0]===m[0]);const tone={pos:['Happ
 // someone else's variant that is newer than anything I have approved. Variants are numbered in the order they were added
 const waiting=r=>{const me=meId(), mine=r.approvals[me]||[], num=id=>+String(id).slice(1), last=Math.max(0,...mine.map(num));
   return r.variants.filter(v=>v.by!==me&&num(v.id)>last).pop()};
-// what this person has to do: designs to approve and their tasks
+// designs where every reviewer has voted and nothing is finalized yet. The creator finalizes; an admin is told too
+const votesIn=()=>Object.entries(S.reviews||{}).filter(([pid,r])=>{
+  const g=groupOf(r); if(!g||g.archived||finalOf(r).length||!(isCreator(r)||myRole()==='Admin')) return false;
+  const voters=g.members.filter(k=>k!==r.creator&&activePeople().some(x=>idOf(x)===k));
+  return voters.length>0&&voters.every(k=>r.variants.some(v=>r.approvals[k]?.includes(v.id)));
+}).sort((x,y)=>y[1].at-x[1].at);
+// what this person has to do: designs to finalize or approve, and their tasks
 const todoList=()=>{
   const me=meId(), order=S.todoOrder||[], place=id=>{const i=order.indexOf(id);return i<0?-1:i};  // new ones go on top
   const reviews=may('approve')?Object.entries(S.reviews||{}).filter(([pid,r])=>groupOf(r)?.members.includes(me)&&!groupOf(r).archived&&waiting(r)&&!S.tasks.some(t=>t.pid===probOf(pid)))
     .sort((x,y)=>y[1].at-x[1].at).map(([pid,r])=>[pid,{t:r.title,sub:'Design review · '+(groupOf(r)?.name||'Workspace'),note:who(waiting(r).by).name+' sent '+r.variants.length+(r.variants.length===1?' variant':' variants')+'. '+approvalCount(r).done+' of '+approvalCount(r).of+' people have voted.',verb:'Vote',go:'workspace/'+pid}]):[];
   const tasks=can('tasks')?S.tasks.filter(t=>t.status!=='done'&&TEAM[t.who]?.n===me&&P(t.pid)).map(t=>['task'+t.id,{t:P(t.pid).t,sub:'Your task'+(t.due?' · Due '+dayText(t.due):''),note:sentence(P(t.pid).impact||P(t.pid).sum),verb:t.status==='todo'?'Start':'Open',go:'tasks'}]):[];
-  return [...reviews,...tasks].sort((x,y)=>place(x[0])-place(y[0]));
+  const ready=votesIn().map(([pid,r])=>['final'+pid,{t:r.title,sub:'All votes are in · '+(groupOf(r).name||'Workspace'),
+    note:isCreator(r)?'Everyone has voted. Finalize the design.':'Everyone has voted. '+esc(who(r.creator).name)+' can now finalize the design.',verb:isCreator(r)?'Finalize':'Open',go:'workspace/'+pid}]);
+  return [...ready,...reviews,...tasks].sort((x,y)=>place(x[0])-place(y[0]));
 };
 const todoCard=()=>{
   const items=todoList();
@@ -3118,6 +3126,7 @@ function notes(){
   const list=[];
   if(real()&&!S.findings) list.push(['Finish setup','Add your files','connect']);
   if(can('connect')&&!real()) [['Connect analytics',Object.keys(S.conn).length,'connect'],['Add social pages',Object.keys(S.social).length,'social'],['Upload recordings',S.recs.length,'recordings'],['Assign a fix',S.tasks.length,S.analyzed?'problems':'home']].filter(x=>!x[1]).forEach(x=>list.push(['Finish setup',x[0],x[2]]));
+  votesIn().forEach(([pid,r])=>list.push(['Votes are in',(isCreator(r)?'Finalize the design: ':who(r.creator).name+' can now finalize: ')+r.title,'workspace/'+pid]));
   if(can('tasks')) S.tasks.forEach(t=>list.push(t.status==='done'?['Shipped',taskTitle(t),'results']:[STAT[t.status][0],taskTitle(t),'tasks']));
   return list;
 }
