@@ -1623,7 +1623,7 @@ V.problem=id=>{
     <section id="solutions"><h2>Suggested solutions</h2>${task?'<p class="small soft">These are assigned, so the choice is locked.</p>':''}
       <div class="scards">${cards}</div>
       ${togetherOf(p,sel)?`<p class="small mid" role="status">${togetherOf(p,sel)}</p>`:''}
-      <div class="row wrap sbar">${task||real()?'':`<span class="grow sug-more">${btn('+ Suggest another solution','chat',id,'alt sm')}</span>`}<span class="small mid" role="status">${sel.length} selected</span>${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel.length||!canDesign()?'':'disabled'}>${task||!canDesign()?'Open in Studio':'Generate and open in Studio'} ${pIcon('arrow')}</button>`:'<span class="small soft">Your role cannot open Studio.</span>'}</div></section></div>`;
+      <div class="row wrap sbar">${task||real()||S.mode==='demo'?'':`<span class="grow sug-more">${btn('+ Suggest another solution','chat',id,'alt sm')}</span>`}<span class="small mid" role="status">${sel.length} selected</span>${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel.length||!canDesign()?'':'disabled'}>${task||!canDesign()?'Open in Studio':'Generate and open in Studio'} ${pIcon('arrow')}</button>`:'<span class="small soft">Your role cannot open Studio.</span>'}</div></section></div>`;
 };
 
 // ---------- Workspace: try variants of a design (#studio), then the team reviews and approves them (#workspace) ----------
@@ -3700,7 +3700,7 @@ function render(){
   const sec=view==='problem'?'problems':view==='social'||view==='recordings'?'connect':view;
   const setup=sec==='connect'||(view==='settings'&&(id==='sources'||(!id&&!can('people'))));
   document.body.classList.toggle('own',real());
-  root.innerHTML=shell(sec==='connect'?'settings':sec,can(sec)?updatedBar(setup?'connect':sec)+V[view](id):head('No access','Your role cannot open this page. Ask an admin.'))+modalHTML()+(real()?'':agentHTML());
+  root.innerHTML=shell(sec==='connect'?'settings':sec,can(sec)?updatedBar(setup?'connect':sec)+V[view](id):head('No access','Your role cannot open this page. Ask an admin.'))+modalHTML()+(real()||S.mode==='demo'?'':agentHTML());
   if(view==='home') balanceHome();
   save();
 }
