@@ -293,8 +293,7 @@ aside .demo{margin-top:0}
 .home-head{flex-wrap:wrap}.home-head>.grow{flex:1 1 220px}@media(max-width:780px){.home-head>.logo-mark.big{width:40px;height:40px;font-size:18px}}
 .me .me-name{display:inline;width:auto;height:auto;margin:0;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.me .me-name:hover{text-decoration:underline}
 .nav .chev{margin-left:auto;flex:none}.nav .chev+.n{margin-left:8px}.nav.sub{padding-left:24px;font-size:13px}@media(max-width:780px){.nav.sub{padding-left:8px}}
-.back{background:none;border:0;padding:0;color:var(--blue);font-weight:600;cursor:pointer}
-.crumbs{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--soft)}.crumbs button{background:none;border:0;padding:0;color:var(--soft);cursor:pointer}.crumbs button:hover{color:var(--blue)}
+.crumbs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--soft)}.crumbs button{background:none;border:0;padding:0;color:var(--soft);cursor:pointer}.crumbs button:hover{color:var(--blue)}
 .chip{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.chip.on{border-color:var(--blue);background:var(--blue-tint);color:var(--blue)}
 .rows tr[data-act]{cursor:pointer}.rows tr[data-act]:hover{background:var(--surface-light)}.rows tr.main{background:var(--surface-light)}.rows .name{background:none;border:0;padding:0;font-weight:600;cursor:pointer;text-align:left;color:inherit}
 .goal-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}table.goal-tree{border-collapse:separate;border-spacing:0}.goal-tree tr.main td{background:var(--surface);font-weight:600}
@@ -680,7 +679,7 @@ button:not(.btn):not(:disabled):not(.on):not(.fab):not(.ds-btn):not(.ob-btn):not
  .btn,.btn.alt,.btn.sm,.chip,.vchips .v,.ds-seg button,.seg button,.tabs button,button.plus1,button.fin-pick,.nav.sub,input:not([type=checkbox]):not([type=radio]):not([type=range]),select,.ob-btn,.ob-demo,.ts-seg button,.vf>button,.dr-btn{min-height:44px}
  button.plus1,button.fin-pick{height:44px}
  .top-x,.ws-trash,button.ws-trash,.prob-x,.ts-close,.rv .ts-close,.trash,button.btn[data-act="bell"][data-act]{min-width:44px;min-height:44px}
- .link,.ob-link,.back,.crumbs button{min-height:44px}
+ .link,.ob-link,.crumbs button{min-height:44px}
 }
 @media(max-width:767px){
  h1,.ob-content h1,.ob-hello h1{font-size:22px;line-height:28px}
@@ -711,7 +710,6 @@ button:not(.btn):not(:disabled):not(.on):not(.fab):not(.ds-btn):not(.ob-btn):not
 @media(max-width:600px){.card.top{padding:18px}:is(.card.top,.pcards)>.prob{padding:14px}}
 /* one problem */
 .pview{display:flex;flex-direction:column;gap:36px;max-width:1120px;width:100%}.pview>section:not(.card){display:flex;flex-direction:column;gap:16px}.pview h2{margin:0;font-size:20px}.pview section.card{margin:0}
-.pback{align-self:flex-start;display:flex;gap:6px;align-items:center;border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:500;color:#6a7282;cursor:pointer}.pback:hover{color:var(--blue)}
 .card.pstate{display:flex;flex-direction:column;gap:14px;padding:28px 30px;border-radius:18px}.pstate-head{display:flex;gap:16px;align-items:flex-start}.pstate h1{margin:0;font-size:24px;line-height:1.3}
 .pwhere{display:flex;gap:6px;align-items:center;margin:6px 0 0;font-size:15px;color:#6a7282}.pwhere svg,.swhere svg{flex:none;color:#98a2b3}
 .pstate .prob-sev.high{background:#fef3f2;color:#b42318}.pstate .prob-sev.medium{background:#fffaeb;color:#b54708}
@@ -1037,24 +1035,27 @@ const shell=(on,body)=>{
   ${S.mode==='demo'?`<div style="margin-top:auto;padding:0 0 10px"><label class="f">Viewing as<select data-change="role">${[['admin',(S.mode==='demo'?'Jonah':esc(S.people[0]?.name||'You'))+' · Admin'],['maya','Hannah · Designer'],['raj','Victor · Engineer']].map(r=>`<option value="${r[0]}" ${S.role===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></label></div>`:''}
   ${S.mode==='demo'?`<button class="demo" data-act="exit">Demo workspace <span>Exit</span></button>`:`<div class="me"><span class="avatar" style="--c:#8896ab">${initials(myself().name)}</span><span class="grow">${shared()?`<button type="button" class="me-name" data-act="askName" title="Change your name" aria-label="Change your name, ${esc(myself().name)}"><b>${esc(myself().name)}</b></button>`:`<b>${esc(myself().name)}</b>`}<br><span class="small soft">${esc(myself().role)}</span></span>
     <button data-act="signOut" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button></div>`}
-  </aside><main>${S.preview?`<div class="preview-bar"><span>Previewing as ${esc(S.preview)}.</span><button data-act="exitPreview">Exit preview</button></div>`:''}${backBar()}${body}</main></div>`;
+  </aside><main>${S.preview?`<div class="preview-bar"><span>Previewing as ${esc(S.preview)}.</span><button data-act="exitPreview">Exit preview</button></div>`:''}${crumbBar()}${body}</main></div>`;
 };
-// a Back button on every page you can go back from
-let depth=history.state?.d||0;
-const parentOf=()=>{const [page,sub,x]=location.hash.replace(/^#\/?/,'').split('/');
-  if(page==='settings') return x?(sub==='goals'?'settings/goals':sub==='roles'?'settings/roles':sub==='team'?'settings/people/teams':'settings/people'):['person','add','team'].includes(sub)?'settings/people':'home';
-  return page==='workspace'&&sub?'workspace':page==='analytics'&&sub?'analytics':page==='problem'?'problems':!page||page==='home'?'':'home'};
-// Home is the starting point, so it has no Back button. Some pages say where Back goes
-const backTo=()=>{const [page,sub]=location.hash.replace(/^#\/?/,'').split('/');
-  if(page==='problems'&&can('home')) return ['Home','home'];
-  if(page==='problem') return ['Problems','problems'];
-  if(page==='studio'&&can('problems')){const id=sub||S.studio;  // back to where the solutions were picked
-    return P(id)?['solutions','problem/'+id,'solutions']:['Problems','problems'];}
-  if(page==='workspace'&&S.reviews?.[sub]) return ['Workspace','workspace'];
+// breadcrumbs on every page that sits under another one
+const trail=()=>{
+  const [page,sub,x]=location.hash.replace(/^#\/?/,'').split('/'), name=()=>decodeURIComponent(x||'');
+  const people=['People','settings/people'], problems=['Problems','problems'];
+  if(page==='problems'&&can('home')) return [['Home','home'],['Problems']];
+  if(page==='problem'){const p=S.analyzed&&P(sub);return [...can('home')?[['Home','home']]:[],...p?[problems,[p.t]]:[['Problems']]]}
+  if(page==='tasks'||page==='results') return can('home')?[['Home','home'],[page==='tasks'?'Tasks':'Results']]:[];
+  if(page==='workspace'&&S.reviews?.[sub]){const r=S.reviews[sub];return [['Workspace','workspace'],...groupOf(r)?[[groupOf(r).name,'workspace/'+r.group]]:[],[r.title]]}
+  if(page==='analytics'&&sub){const t=S.teams[+sub];return t?[['Analytics','analytics'],[t.name]]:[]}
+  if(page==='settings'&&x){
+    if((sub==='goals'||sub==='documents')&&S.teams[+x]) return [['Goals','settings/goals'],[S.teams[+x].name]];
+    if(sub==='roles') return [['Roles and access','settings/roles'],[name()]];
+    if(sub==='team'&&S.teams[+x]) return [people,['Teams','settings/people/teams'],[S.teams[+x].name]];
+    if(sub==='people'&&x==='teams') return [people,['Teams']];
+  }
+  if(page==='settings'&&sub==='add') return [people,['Add a person']];
+  return [];
 };
-const backBar=()=>{if(/^#?\/?((home)?$|studio|workspace|problem\/)/.test(location.hash)) return '';
-  const to=backTo(); if(to) return `<div><button class="back" data-act="${to[2]||'nav'}" data-arg="${esc(to[1])}">← Back to ${to[0]}</button></div>`;
-  return depth>0||parentOf()?'<div><button class="back" data-act="back">← Back</button></div>':''};
+const crumbBar=()=>{const list=trail();return list.length?crumbs(...list):''};
 const head=(t,sub,right='')=>`<header><div class="grow"><h1>${t}</h1><p class="soft">${sub}</p></div>${right}</header>`;
 // ----- company logo: the one an admin uploaded, else the icon on the company's own website -----
 const FREE_MAIL=/^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|aol|proton|protonmail)\.|\.(example|test|local)$/;
@@ -1612,8 +1613,7 @@ V.problem=id=>{
       <span class="stitle"><b>${esc(x.t)}</b>${at?`<span class="swhere">${pIcon('pin')}${esc(at)}</span>`:''}</span>
       ${e?.slow?`<span><span class="slow" title="Too small to prove with an A/B test on this page alone">${pIcon('warn')}Hard to test</span></span>`:''}
       ${impactBlock(p,x,i)}</label>`}).join('');
-  return `<div class="pview"><button type="button" class="pback" data-act="nav" data-arg="problems">${pIcon('back')}All problems</button>
-    <section class="card pstate"><div class="pstate-head"><div class="grow"><h1>${p.t}</h1>${where?`<p class="pwhere">${pIcon('pin')}${esc(where)}</p>`:''}</div>${p.sev?`<span class="prob-sev ${sev}">${esc(p.sev)}</span>`:''}</div>
+  return `<div class="pview">    <section class="card pstate"><div class="pstate-head"><div class="grow"><h1>${p.t}</h1>${where?`<p class="pwhere">${pIcon('pin')}${esc(where)}</p>`:''}</div>${p.sev?`<span class="prob-sev ${sev}">${esc(p.sev)}</span>`:''}</div>
       ${goals.length?`<div class="prob-goals">${goals.map(g=>`<span class="prob-goal"><em class="${GOAL_TONE[g.kind]||''}">${esc(g.kind)}</em>${esc(g.name)}</span>`).join('')}</div>`:''}
       ${nums?`<p class="prob-nums">${nums}</p>`:''}</section>
     <section><h2>Why this is a problem</h2><div class="card proofs">${proofList(p)||'<p class="mid proof">No findings are saved for this problem.</p>'}${clips(id)}</div></section>
@@ -2143,7 +2143,7 @@ V.workspace=id=>{
   const person=(k,right)=>{const w=who(k);return `<div class="row between"><span class="row">${ava(w.name)}<span><b class="small">${esc(w.name)}</b><br><span class="small soft">${esc(w.role)}</span></span></span>${right}</div>`};
   const voted=k=>k===r.creator?'<span class="small soft">Creator</span>':r.approvals[k]?.length?'<span class="an-chip good">Voted</span>':'<span class="an-chip">Waiting</span>';
   const team=[r.creator,...(groupOf(r)?.members||[]).filter(k=>k!==r.creator&&activePeople().some(x=>idOf(x)===k))];
-  return `<header><div class="grow"><p class="small soft"><a href="#workspace">Workspace</a> › <a href="#workspace/${esc(r.group||'')}">${esc(groupOf(r)?.name||'Review')}</a></p><h1>${esc(r.title)}</h1><p class="row wrap small">${r.sev?pill(esc(r.sev),r.sev==='High'?'#e5484d':''):''}<span class="an-chip ${fin.length?'good':'wait-chip'}">${fin.length?'Finalized · '+fin.length+(fin.length===1?' variant':' variants'):'Voting open'}</span><span class="mid">${r.variants.length} ${r.variants.length===1?'variant':'variants'}${fin.length?' · '+fin.length+' finalized':picks.length?' · '+picks.length+' selected':''}</span></p></div>
+  return `<header><div class="grow"><h1>${esc(r.title)}</h1><p class="row wrap small">${r.sev?pill(esc(r.sev),r.sev==='High'?'#e5484d':''):''}<span class="an-chip ${fin.length?'good':'wait-chip'}">${fin.length?'Finalized · '+fin.length+(fin.length===1?' variant':' variants'):'Voting open'}</span><span class="mid">${r.variants.length} ${r.variants.length===1?'variant':'variants'}${fin.length?' · '+fin.length+' finalized':picks.length?' · '+picks.length+' selected':''}</span></p></div>
     ${fin.length&&boss&&!shelved?`<div class="fin-head">${boss?`<button type="button" class="link" data-act="finUndo" data-arg="${esc(id)}">Undo finalize</button>`:''}</div>`:''}</header>
   <div class="ds-review"><div class="col"><div class="card col"><div class="row between wrap"><div class="row wrap"><h2>Variants</h2>${boss&&!fin.length?'<span class="small soft">Pick up to 2 to finalize</span>':''}</div>${live&&!shelved&&can('studio')&&canDesign()?`<button type="button" class="btn alt" data-act="wsAdd" data-arg="${id}">Add variant</button>`:''}</div>${r.variants.map((v,k)=>{const names=tally(r,v.id), lead=most&&names.length===most, done=fin.includes(v.id), on=picks.includes(v.id), full=!on&&picks.length>=2;
       return `<div class="ds-var ${done?'done':fin.length?'out':on?'picked':''}"><button type="button" class="ds-thumb" aria-label="Open variant ${k+1}" data-act="${live&&!shelved&&can('studio')?'dsOpen':'wsPeek'}" data-arg="${id}|${k}"><div>${dsBoard(kind,prob,v.style,{after:true,phone:true,thumb:true})}</div></button>
@@ -2289,7 +2289,7 @@ function teamView(i){
   const set=S.teams.reduce((n,x)=>n+x.seats,0);
   teamTabOn=location.hash.split('/')[4]==='roles'||location.hash.split('/')[3]==='roles';
   const tab=teamTabOn?'Roles '+teamRoles(t).length:'Members '+S.people.filter(p=>p.team===i).length;
-  return crumbs(['People','settings/people'],['Teams','settings/people/teams'],[t.name])+head(esc(t.name),used(i)+' of '+t.seats+' seats used',(canRename(i)?btn('Rename team','askRename',i,'alt')+' ':'')+(can('people')?btn('Add people','addPerson',i):''))+
+  return head(esc(t.name),used(i)+' of '+t.seats+' seats used',(canRename(i)?btn('Rename team','askRename',i,'alt')+' ':'')+(can('people')?btn('Add people','addPerson',i):''))+
     tabBar(tab,[['Members '+S.people.filter(p=>p.team===i).length,'settings/team/'+i],['Roles '+teamRoles(t).length,'settings/team/'+i+'/roles']].map((x,n)=>n===(teamTabOn?1:0)?[tab,x[1]]:x))+(teamTabOn?teamRoleList(t,i):
     `<div class="card row between wrap"><div><h2>Seats for this team</h2><p class="small soft">${used(i)} are used. ${t.seats-used(i)} are free.</p></div><span class="stepper"><button data-act="seats" data-arg="${i}|-1" aria-label="Fewer seats" ${t.seats<=Math.max(1,used(i))?'disabled':''}>−</button><b>${t.seats}</b><button data-act="seats" data-arg="${i}|1" aria-label="More seats" ${set>=OB_SEATS?'disabled':''}>+</button></span></div>`+
     peopleTable(S.people.map((p,n)=>[p,n]).filter(r=>r[0].team===i),false)+
@@ -2315,7 +2315,7 @@ function wizard(){
     <button type="button" class="link" data-act="addTeam">+ Add a new team</button>`,
    `<h2>Pick a role</h2><p class="small soft">Roles in ${esc(S.teams[w.team].name)}. Admin can be given in any team.</p><div class="three">${offered.map(r=>[r,roleList()[r]]).map(([r,d])=>`<button type="button" class="pick ${w.role===r?'on':''}" aria-pressed="${w.role===r}" data-act="wizRole" data-arg="${esc(r)}"><b>${esc(r)}</b><br><span class="small soft">${esc(d)}</span></button>`).join('')}</div>`,
    `<h2>Review and send</h2><dl class="kv"><dt>Person</dt><dd>${w.bulk?esc(w.emails):esc(w.name)+', '+esc(w.email)}</dd><dt>Team</dt><dd>${esc(S.teams[w.team].name)}</dd><dt>Role</dt><dd>${esc(w.role)}</dd><dt>Seat</dt><dd>Uses a seat from ${esc(S.teams[w.team].name)}. ${seatsFree(w.team)} left before this.</dd></dl>`][w.step];
-  return crumbs(['People','settings/people'],['Add a person'])+head('Add a person','')+`<div class="wiz"><ol class="wsteps" aria-label="Step ${w.step+1} of 4">${WIZ.map((n,i)=>`<li class="${i===w.step?'on':''}" ${i===w.step?'aria-current="step"':''}><i>${i<w.step?'✓':i+1}</i>${n}</li>`).join('')}</ol>
+  return head('Add a person','')+`<div class="wiz"><ol class="wsteps" aria-label="Step ${w.step+1} of 4">${WIZ.map((n,i)=>`<li class="${i===w.step?'on':''}" ${i===w.step?'aria-current="step"':''}><i>${i<w.step?'✓':i+1}</i>${n}</li>`).join('')}</ol>
     <form data-form="wiz2" novalidate><div class="card col wcard">${body}</div>${nav(w.step===3?'Send invite':'Continue')}</form></div>`;
 }
 const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -2501,7 +2501,7 @@ function roleView(r){
       <div style="overflow-x:auto"><table><tr><th>Page</th><th>What it has</th><th>Access</th></tr>${PAGES.map(p=>`<tr><td><b>${p[1]}</b></td><td class="mid">${p[2]}</td><td>${locked||!editLevel('roles')||(p[0]==='studio'&&!EDIT_ROLES.includes(r))?`<span class="mid">${locked?'Full access':LEVELS[a.pages[p[0]]]}</span>`:levels(a.pages[p[0]],`data-set="role" data-role="${esc(r)}" data-page="${p[0]}" aria-label="${p[1]} access"`)}</td></tr>`).join('')}</table></div>`
     :tab==='Features'?`<div class="two">${FEATURE_GROUPS.map(g=>`<div class="group"><span class="small soft">${g[0]}</span>${g[1].map(f=>`<div class="line"><span class="grow">${f[1]}</span>${f[2]?pill('Sensitive'):''}<button class="sw" role="switch" aria-checked="${a.features[f[0]]}" aria-label="${f[1]}" data-act="toggle" data-arg="${esc(r)}|${f[0]}" ${locked?'disabled':''}></button></div>`).join('')}</div>`).join('')}</div>`
     :`<div>${S.people.map((p,i)=>[p,i]).filter(x=>x[0].role===r).map(([p,i])=>`<button class="line" data-act="nav" data-arg="settings/person/${i}">${ava(p.name)}<span class="grow"><b>${esc(p.name)}</b></span><span class="small soft">${esc(S.teams[p.team].name)} ›</span></button>`).join('')||'<p class="mid">No one has this role yet.</p>'}</div>`;
-  return crumbs(['Roles and access','settings/roles'],[r])+head(esc(r),locked?'Admin always has full access, so this is locked.':'Changes save as you make them.')+
+  return head(esc(r),locked?'Admin always has full access, so this is locked.':'Changes save as you make them.')+
     `<nav class="tabs">${['Pages','Features','People'].map(x=>`<button class="${tab===x?'on':''}" data-act="roleTab" data-arg="${x}">${x}</button>`).join('')}</nav><div class="card col">${body}</div>`;
 }
 // ----- analytics: only the KPIs a team has set up, with the data that matches each one -----
@@ -3725,7 +3725,6 @@ const ACT={
   exit:()=>{S=S.kept?{...S.kept,out:true}:blank();save();location.hash='';render()},
   signOut:()=>{S.out=true;S.bell=false;S.ob=obNew();location.hash='';render();window.scrollTo(0,0)},
   bell:()=>{S.bell=!S.bell;render()},
-  back:()=>{S.bell=false;if(S.wiz?.step&&location.hash==='#/settings/add'){S.wiz.step--;return render()}if(depth>0)history.back();else go(parentOf()||'home')},
   sentClose:()=>{sentNote=null;render()},
   solutions:a=>{ACT.nav(a);setTimeout(()=>root.querySelector('#solutions')?.scrollIntoView(),60)},
   navToggle:()=>{navOpen=!navOpen;render()},
@@ -4291,7 +4290,7 @@ root.addEventListener('drop',e=>{const c=dropAt(e);if(!c) return;e.preventDefaul
 root.addEventListener('dragend',()=>{dragging=null;root.querySelectorAll('.over').forEach(x=>x.classList.remove('over'))});
 document.addEventListener('click',e=>{if(S.vMenu&&!e.target.closest('.vf')){S.vMenu=null;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.bell)ACT.bell();else if(modal)ACT.close();else if(S.agent)ACT.agent()}});
-window.addEventListener('hashchange',()=>{if(!history.state)history.replaceState({d:depth+1},'');depth=history.state.d;modal=null;navOpen=false;render();const to=location.hash.slice(2);if(to==='social'||to==='recordings')document.getElementById('src-'+to)?.scrollIntoView()});
+window.addEventListener('hashchange',()=>{modal=null;navOpen=false;render();const to=location.hash.slice(2);if(to==='social'||to==='recordings')document.getElementById('src-'+to)?.scrollIntoView()});
 // ---------- accounts and the shared workspace ----------
 const SKEY='kaedo-session';
 let ACCOUNTS=false, VER=null, SESSION=null;
