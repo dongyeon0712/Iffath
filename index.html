@@ -733,6 +733,7 @@ button:not(.btn):not(:disabled):not(.on):not(.fab):not(.ds-btn):not(.ob-btn):not
 .impact-box{display:flex;flex-direction:column;gap:6px;margin-top:auto;border-top:1px solid #eaecf0;padding-top:12px}
 .impact-label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:500;color:#6a7282}.impact-label .est-eye button{width:20px;height:20px;border:0;background:none;padding:0}.impact-label .est-tip{right:auto;left:-110px;top:auto;bottom:calc(100% + 6px)}
 .impact-num{display:flex;gap:8px;align-items:center;font-size:15px;color:#475467}.impact-num>span{min-width:0}.impact-num em{flex:none;white-space:nowrap}.impact-num b{color:var(--ink)}.impact-num em{font-style:normal;font-size:13px;font-weight:600;background:#ecfdf3;color:#067647;border-radius:999px;padding:2px 8px}
+.clip-sum{flex-wrap:wrap;row-gap:4px}.clip-sum b{white-space:nowrap;flex:1 0 auto}.notes .prob-x{font-size:24px}.notes .row .prob-x{width:44px;height:44px;margin:-8px -19px -8px 0;text-align:center}@media(max-width:767px){.sug-more{display:none}}
 .sbar{justify-content:flex-end;gap:16px}.pview{padding-bottom:64px}.proofs>details{padding:16px 22px;border-top:1px solid #f2f4f7}
 @media(max-width:600px){.card.pstate{padding:18px}.pstate h1{font-size:20px}.proof{flex-wrap:wrap;padding:14px}.proof-share{align-items:flex-start;width:100%}.scard{min-height:0}}
 </style>
@@ -1515,7 +1516,7 @@ const mentionsCard=n=>{
 
 const screen=r=>`<div class="screen">${r.url?`<video src="${r.url}" controls></video>`:r.sample?`<div class="ghost" style="left:6%;top:8%;width:44%;height:62%"></div><div class="ghost" style="left:56%;top:12%;width:36%;height:9%"></div><div class="ghost" style="left:56%;top:28%;width:28%;height:6%"></div><div class="ghost" style="left:56%;top:64%;width:30%;height:12%;background:#e2a288"></div><div class="ring"></div><div class="cursor">↖</div>`:`<div style="display:grid;place-items:center;height:100%" class="mid">Add this file again to play it</div>`}</div>`;
 const clips=id=>{const list=S.recs.filter(r=>r.problem===id&&r.marks);
-  return list.map(r=>`<details id="clip" class="col"><summary class="row" style="cursor:pointer">▶ <b class="grow">Watch the recording</b><span class="small soft">${esc(r.name)} · ${esc(r.len||'')}</span></summary>
+  return list.map(r=>`<details id="clip" class="col"><summary class="row clip-sum" style="cursor:pointer">▶ <b class="grow">Watch the recording</b><span class="small soft">${esc(r.name)} · ${esc(r.len||'')}</span></summary>
    <div class="col" style="margin-top:12px">${screen(r)}<div class="timeline">${r.marks.map(m=>`<button style="left:${m[0]}%" data-act="mark" data-arg="${m[0]}|${m[1]}" aria-label="${m[1]}"></button>`).join('')}</div>${r.marks.map(m=>`<div class="row">${pill(''+m[0]+'%','#e5484d')}<span>${m[1]}</span></div>`).join('')}</div></details>`).join('')};
 // one page for every source; #/connect, #/social and #/recordings all show it
 const srcSection=(id,title,note,body)=>`<section class="card panel" id="src-${id}"><div class="row between wrap"><h2>${title}</h2><span class="small soft">${note}</span></div>${body}</section>`;
@@ -1622,7 +1623,7 @@ V.problem=id=>{
     <section id="solutions"><h2>Suggested solutions</h2>${task?'<p class="small soft">These are assigned, so the choice is locked.</p>':''}
       <div class="scards">${cards}</div>
       ${togetherOf(p,sel)?`<p class="small mid" role="status">${togetherOf(p,sel)}</p>`:''}
-      <div class="row wrap sbar">${task||real()?'':`<span class="grow">${btn('+ Suggest another solution','chat',id,'alt sm')}</span>`}<span class="small mid" role="status">${sel.length} selected</span>${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel.length||!canDesign()?'':'disabled'}>${task||!canDesign()?'Open in Studio':'Generate and open in Studio'} ${pIcon('arrow')}</button>`:'<span class="small soft">Your role cannot open Studio.</span>'}</div></section></div>`;
+      <div class="row wrap sbar">${task||real()?'':`<span class="grow sug-more">${btn('+ Suggest another solution','chat',id,'alt sm')}</span>`}<span class="small mid" role="status">${sel.length} selected</span>${can('studio')?`<button class="btn" data-act="openStudio" data-arg="${id}" ${sel.length||!canDesign()?'':'disabled'}>${task||!canDesign()?'Open in Studio':'Generate and open in Studio'} ${pIcon('arrow')}</button>`:'<span class="small soft">Your role cannot open Studio.</span>'}</div></section></div>`;
 };
 
 // ---------- Workspace: try variants of a design (#studio), then the team reviews and approves them (#workspace) ----------
@@ -3225,7 +3226,7 @@ function notes(){
 function bell(){
   const list=notes(), n=list.filter(x=>x[0]!=='Shipped').length;
   return `<button class="btn alt sm" aria-label="Notifications, ${n} need attention" aria-expanded="${!!S.bell}" data-act="bell"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${n?`<span class="badge">${n}</span>`:''}</button>
-  ${S.bell?`<div class="card col notes" role="region" aria-label="Notifications"><h2>Notifications</h2>${list.map(x=>`<button class="line" data-act="nav" data-arg="${x[2]}"><span class="grow"><span class="small soft">${x[0]}</span><br>${esc(x[1])}</span><span class="soft">›</span></button>`).join('')||'<p class="mid">You are all caught up.</p>'}</div>`:''}`;
+  ${S.bell?`<div class="card col notes" role="region" aria-label="Notifications"><div class="row between"><h2>Notifications</h2><button type="button" class="prob-x" data-act="bell" aria-label="Close notifications">×</button></div>${list.map(x=>`<button class="line" data-act="nav" data-arg="${x[2]}"><span class="grow"><span class="small soft">${x[0]}</span><br>${esc(x[1])}</span><span class="soft">›</span></button>`).join('')||'<p class="mid">You are all caught up.</p>'}</div>`:''}`;
 }
 
 // ---------- sign in and set up (from the Figma sign-up flow) ----------
@@ -3673,6 +3674,7 @@ root.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;
   else if(c==='dsFont')dsEdit((list,i)=>list[i].style.font=t.value);
   else if(c==='dsDecide'){const r=S.reviews[t.dataset.pid];r.decisions[t.dataset.key]=t.value.trim();save();if(shared())send({op:'decide',pid:t.dataset.pid,key:t.dataset.key,text:t.value.trim()})}
 });
+document.addEventListener('click',e=>{if(S.bell&&e.target.isConnected&&!e.target.closest('.bell-wrap')){S.bell=false;render()}});
 document.addEventListener('click',e=>{if(S.drOpen&&e.target.isConnected&&!e.target.closest('.dr')){S.drOpen=false;render()}});
 document.addEventListener('keydown',e=>{if(S.drOpen&&e.key==='Escape'){S.drOpen=false;render()}});
 root.addEventListener('dragover',e=>{if(real()&&e.target.closest?.('[data-drop]'))e.preventDefault()});
