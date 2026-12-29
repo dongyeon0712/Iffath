@@ -1192,7 +1192,7 @@ const svgIcon=(size,path)=>`<svg width="${size}" height="${size}" viewBox="0 0 $
 // the same card on Home and on Problems; only Home can hide one
 const topCard=(p,home)=>{
   const nums=figuresOf(p), where=whereOf(p), goals=goalsOf(p), task=!home&&S.tasks.find(t=>t.pid===p.id);
-  return `<article class="prob"><div class="prob-head"><span class="grow"><button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>${where?`<p class="prob-where">${esc(where)}</p>`:''}</span>
+  return `<article class="prob" data-act="nav" data-arg="problem/${p.id}"><div class="prob-head"><span class="grow"><button type="button" class="prob-title" data-act="nav" data-arg="problem/${p.id}">${p.t}</button>${where?`<p class="prob-where">${esc(where)}</p>`:''}</span>
     ${task?pill(STAT[task.status][0],task.status==='done'?'#10a85c':'wait'):''}
     ${p.sev?`<span class="prob-sev ${p.sev==='Critical'?'critical':p.sev==='High'?'high':p.sev==='Medium'?'medium':''}">${esc(p.sev)}</span>`:''}${home?`<button type="button" class="prob-x" data-act="topDismiss" data-arg="${p.id}" title="Hide from my Home" aria-label="Hide from my Home: ${esc(p.t)}">${svgIcon(16,'M12 4L4 12M4 4l8 8')}</button>`:''}</div>
     ${goals.length?`<div class="prob-goals">${goals.map(g=>`<span class="prob-goal"><em class="${GOAL_TONE[g.kind]||''}">${esc(g.kind)}</em>${esc(g.name)}</span>`).join('')}</div>`:''}
