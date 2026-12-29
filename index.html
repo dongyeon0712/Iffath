@@ -2837,14 +2837,235 @@ V.analytics=sub=>{
     :`<div class="card col" style="align-items:center;text-align:center;padding:40px"><h2>No KPIs set up yet</h2><p class="mid">Analytics shows only the KPIs a team has added to its goals.</p>${context}</div>`)+(voice&&!fileCharts_?voiceBody('Overview'):'')+(i<0?salesBox():'');
 };
 const canSeeGoals=()=>can('teams')||isAdmin();
+// ----- analytics download: an Excel file with "About this file", then one sheet for each card and chart -----
+const XL_STYLES='<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="9"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="0.0%"/><numFmt numFmtId="166" formatCode="0.0#"/><numFmt numFmtId="167" formatCode="$#,##0"/><numFmt numFmtId="168" formatCode="+0.0%;-0.0%;0.0%"/><numFmt numFmtId="169" formatCode="0.00&quot; s&quot;"/><numFmt numFmtId="170" formatCode="0.0&quot; s&quot;"/><numFmt numFmtId="171" formatCode="+0.0&quot; pts&quot;;-0.0&quot; pts&quot;;0.0&quot; pts&quot;"/><numFmt numFmtId="172" formatCode="$#,##0.00"/></numFmts><fonts count="9">'+
+  [['11','',''],['14','<b/>','101828'],['10','','6A7282'],['10','<b/>','101828'],['10','','101828'],['10','<i/>','6A7282'],['16','<b/>','101828'],['12','<b/>','101828'],['10','<u/>','155DFC']].map(f=>`<font>${f[1]}<sz val="${f[0]}"/>${f[2]?`<color rgb="FF${f[2]}"/>`:''}<name val="Arial"/></font>`).join('')+
+  '</fonts><fills count="3"><fill><patternFill/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEFF4FF"/></patternFill></fill></fills><borders count="2"><border/><border>'+['left','right','top','bottom'].map(s=>`<${s} style="thin"><color rgb="FFE5E7EB"/></${s}>`).join('')+'</border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="25">'+
+  // number format, font, fill, border, vertical, wrap
+  [[0,0],[0,6],[0,2],[0,3],[0,4,0,0,'top',1],[0,7],[0,4,0,0,'',1],[0,8],[0,4],[0,1],[0,3,2,1,'center',1],[0,4,0,1,'top'],[10,4,0,1,'top'],[164,4,0,1,'top'],[0,5],[3,4,0,1,'top'],[165,4,0,1,'top'],[166,4,0,1,'top'],[0,4,0,1,'top',1],[167,4,0,1,'top'],[168,4,0,1,'top'],[169,4,0,1,'top'],[170,4,0,1,'top'],[171,4,0,1,'top'],[172,4,0,1,'top']]
+    .map(([n,f,fill=0,b=0,v='',w])=>`<xf numFmtId="${n}" fontId="${f}" fillId="${fill}" borderId="${b}" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${v||w?`<alignment${v?` vertical="${v}"`:''}${w?' wrapText="1"':''}/>`:''}</xf>`).join('')+
+  '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+const xlEsc=v=>String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const xlCol=n=>String.fromCharCode(65+n);
+const xlPlain=v=>{const t=document.createElement('textarea');t.innerHTML=String(v??'');return t.value.trim()};
+// a number on screen becomes a real number with a matching format; anything else stays as words
+function xlNum(text){
+  const t=xlPlain(text); let m;
+  if(!t) return null;
+  if(m=t.match(/^([+-]?)(\$?)([\d,]*\.?\d+)\s?([KM])?$/)){const n=+(m[1]+m[3].replace(/,/g,''))*(m[4]==='M'?1e6:m[4]==='K'?1e3:1), dec=m[3].includes('.')&&!m[4];return {v:+n.toFixed(4),s:m[2]?(dec?24:19):dec||m[1]==='+'?17:15}}
+  if(m=t.match(/^([+-]?[\d,]*\.?\d+)\s?%$/)){const d=(m[1].split('.')[1]||'').length;return {v:+(+m[1].replace(/,/g,'')/100).toFixed(6),s:d>1?12:16}}
+  if(m=t.match(/^([\d.]+)\s?(s|sec|seconds)$/)) return {v:+m[1],s:(m[1].split('.')[1]||'').length>1?21:22};
+  return {v:t,s:t.length>40?18:11};
+}
+const xlCell=v=>v&&typeof v==='object'?v:typeof v==='number'?{v,s:15}:xlNum(v)||{v:'',s:11};
+function xlSheet(sheet){
+  const widths=sheet.widths||sheet.head.map((h,i)=>Math.min(64,Math.max(10,2+Math.max(h.length,...sheet.rows.map(r=>String(xlCell(r[i]).v).length))))), lines=[];
+  const line=(n,cells)=>lines.push(`<row r="${n}">${cells.map((c,i)=>{const ref=xlCol(i)+n;return typeof c.v==='number'?`<c r="${ref}" s="${c.s}">${c.f?`<f>${xlEsc(c.f)}</f>`:''}<v>${c.v}</v></c>`:c.v===''?`<c r="${ref}" s="${c.s}"/>`:`<c r="${ref}" s="${c.s}" t="inlineStr"><is><t xml:space="preserve">${xlEsc(c.v)}</t></is></c>`}).join('')}</row>`);
+  if(sheet.free) sheet.free.forEach((r,i)=>r&&line(i+1,r));
+  else{
+    line(1,[{v:sheet.title,s:9}]); line(2,[{v:sheet.sub,s:2}]); line(4,sheet.head.map(h=>({v:h,s:10})));
+    sheet.rows.forEach((r,i)=>line(5+i,sheet.head.map((h,k)=>xlCell(r[k]))));
+    sheet.notes.forEach((n,i)=>line(6+sheet.rows.length+i,[{v:n,s:14}]));
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView showGridLines="0" workbookViewId="0">${sheet.free?'':'<pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/>'}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${lines.join('')}</sheetData>${sheet.links?`<hyperlinks>${sheet.links.map(l=>`<hyperlink ref="${l[0]}" location="${xlEsc("'"+l[1].replace(/'/g,"''")+"'!A1")}" display="${xlEsc(l[1])}"/>`).join('')}</hyperlinks>`:''}${sheet.table?'<tableParts count="1"><tablePart r:id="rId1"/></tableParts>':''}</worksheet>`;
+}
+// a zip with no compression is all an .xlsx needs
+function xlZip(files){
+  const table=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+  const enc=new TextEncoder(), parts=[], dir=[]; let at=0;
+  const record=(size,fields)=>{const b=new DataView(new ArrayBuffer(size));fields.forEach(([o,v,n])=>n===2?b.setUint16(o,v,true):b.setUint32(o,v,true));return new Uint8Array(b.buffer)};
+  files.forEach(([name,text])=>{
+    const n=enc.encode(name), d=enc.encode(text), crc=(d.reduce((c,x)=>table[(c^x)&255]^(c>>>8),0xffffffff)^0xffffffff)>>>0;
+    parts.push(record(30,[[0,0x04034b50],[4,20,2],[6,0x800,2],[12,33,2],[14,crc],[18,d.length],[22,d.length],[26,n.length,2]]),n,d);
+    dir.push(record(46,[[0,0x02014b50],[4,20,2],[6,20,2],[8,0x800,2],[14,33,2],[16,crc],[20,d.length],[24,d.length],[28,n.length,2],[42,at]]),n);
+    at+=30+n.length+d.length;
+  });
+  const size=dir.reduce((a,x)=>a+x.length,0);
+  return new Blob([...parts,...dir,record(22,[[0,0x06054b50],[8,files.length,2],[10,files.length,2],[12,size],[16,at]])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xlBook(sheets){
+  const rel=(id,type,target)=>`<Relationship Id="rId${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="${target}"/>`, rels=list=>`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list.join('')}</Relationships>`;
+  const type=(part,kind)=>`<Override PartName="/${part}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${kind}+xml"/>`, files=[], types=[type('xl/workbook.xml','sheet.main'),type('xl/styles.xml','styles')], used=new Set(); let tables=0;
+  sheets.forEach((s,i)=>{
+    s.table=!s.free&&s.rows.length>0;
+    files.push([`xl/worksheets/sheet${i+1}.xml`,xlSheet(s)]);types.push(type(`xl/worksheets/sheet${i+1}.xml`,'worksheet'));
+    if(!s.table) return;
+    const t=++tables; let name=s.name.replace(/[^A-Za-z0-9]/g,'')||'Table'; if(/^[0-9]/.test(name)||used.has(name.toLowerCase())) name+='_'+t; used.add(name.toLowerCase());
+    const ref=`A4:${xlCol(s.head.length-1)}${4+s.rows.length}`;
+    files.push([`xl/worksheets/_rels/sheet${i+1}.xml.rels`,rels([rel(1,'table',`../tables/table${t}.xml`)])],
+      [`xl/tables/table${t}.xml`,`<?xml version="1.0" encoding="UTF-8"?><table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="${t}" name="${name}" displayName="${name}" ref="${ref}"><autoFilter ref="${ref}"/><tableColumns count="${s.head.length}">${s.head.map((h,k)=>`<tableColumn id="${k+1}" name="${xlEsc(h)}"/>`).join('')}</tableColumns><tableStyleInfo name="TableStyleLight1" showRowStripes="0"/></table>`]);
+    types.push(type(`xl/tables/table${t}.xml`,'table'));
+  });
+  return xlZip([['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${types.join('')}</Types>`],
+    ['_rels/.rels',rels([rel(1,'officeDocument','xl/workbook.xml')])],
+    ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xlEsc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',rels([...sheets.map((s,i)=>rel(i+1,'worksheet',`worksheets/sheet${i+1}.xml`)),rel(sheets.length+1,'styles','styles.xml')])],
+    ['xl/styles.xml',XL_STYLES],...files]);
+}
+// short sheet names for the charts, so they fit Excel's 31 letters
+const XL_SHORT=[[/revenue per visit by/i,'Revenue by week'],[/by week$/i,t=>t.replace(/ conversion rate| rate/i,'')],[/land on/i,'Landing pages'],[/no results/i,'Searches'],[/page speed/i,'Page speed'],[/returns by reason/i,'Returns'],[/returns by product/i,'Returns by type'],[/talk about/i,'Topics'],[/waiting for a reply/i,'Questions'],[/where visits/i,'Visit sources']];
+const XL_HEADS=[[/returns by reason/i,['Reason','Returns','Share of returns']],[/returns by product/i,['Product type','Returns','Share of returns']],[/no results/i,['Search term','Searches with no results','Share of these top terms']],[/page speed/i,['Page type','Load time']]];
+const xlChange=v=>{const m=String(v).match(/^([↑↓])\s*([\d.]+)\s*(pts|%)?/);if(!m) return null;const n=(m[1]==='↓'?-1:1)*+m[2], pct=m[3]==='%';
+  return {value:pct?{v:n/100,s:16}:{v:n,s:23},unit:pct?'%':'pts',says:/~$/.test(v)?'Little change':/!$/.test(v)?'Worse':'Better'}};
+// one chart, written as the same rows the screen draws it from
+function xlChart(c,year){
+  const rows=c.rows.filter(r=>!['head','foot','headline','chips'].includes(r.l)), notes=[];
+  c.rows.filter(r=>r.l==='headline').forEach(r=>{const [v,chip,text]=r.c.split('|'),ch=xlChange(chip||'');notes.push(`Overall: ${v} ${text||''}`.trim()+(ch?` ${/↓/.test(chip)?'Down':'Up'} ${chip.replace(/[↑↓~!]/g,'').trim()}.`:''))});
+  c.rows.filter(r=>r.l==='chips').forEach(r=>notes.push(r.c.split('|').join(' · ')));
+  c.rows.filter(r=>r.l==='foot').forEach(r=>notes.push(r.c));
+  const parts=r=>String(r.c||'').split(' · ');
+  if(c.style==='columns'){
+    const goal=String(rows[0]?.t||''), unit=v=>v===''||v===undefined?'':xlNum(/%/.test(goal)?(+v).toFixed(2)+'%':/\$/.test(goal)?'$'+(+v).toFixed(2):String(v));
+    const measure=c.title.replace(/ by (week|month|year).*$/i,''), head=['Week starting',measure,...goal?['Goal']:[],'Note'];
+    return {head,notes,rows:rows.map(r=>[/^[A-Z][a-z]{2} \d+$/.test(r.l)?r.l+', '+year:r.l,unit(r.v),...goal?[xlNum(goal)]:[],r.n||''])};
+  }
+  if(c.style==='funnel'){
+    const counts=rows.some(r=>/^[\d.,]+[KM]? · /.test(r.c)), goals=rows.some(r=>r.t);
+    return counts?{head:['Step','Visits','Share of all visits'],notes:notes.length?notes:['Each step counts visits that reached it.'],rows:rows.map(r=>[r.l,parts(r)[0],parts(r)[1]||xlNum(r.v+'%')])}
+      :{head:['Group','Share',...goals?['Goal']:[]],notes,rows:rows.map(r=>[r.l,xlNum(r.v+'%'),...goals?[r.t?xlNum(r.t+'%'):'']:[]])};
+  }
+  if(c.style==='bars'){
+    const shares=rows.every(r=>/%$/.test(parts(r)[1]||'')), seconds=rows.every(r=>/\d\s?s(ec)?$/.test(r.c));
+    const head=[...(XL_HEADS.find(h=>h[0].test(c.title))?.[1]||['Item','Value','Share'])].slice(0,seconds?2:3);
+    if(!seconds&&head.length<3) head.push('Share');
+    const out=rows.map(r=>[r.l,parts(r)[0],...seconds?[]:[shares?parts(r)[1]:null]]);
+    if(!seconds&&!shares){const sum=rows.reduce((a,r)=>a+(+xlCell(parts(r)[0]).v||0),0);out.forEach((r,i)=>r[2]=sum?{v:(+xlCell(r[1]).v||0)/sum,s:16,f:`B${5+i}/SUM($B$5:$B$${4+rows.length})`}:'')}
+    return {head,notes,rows:out};
+  }
+  if(c.style==='strip') return {head:['Measure','Value','Note'],notes,rows:rows.map(r=>[r.l,r.c,/sentiment/i.test(r.l)?'Positive share minus negative share, in points.':/store rating/i.test(r.l)?'Out of 5.':''])};
+  if(c.style==='cards') return {head:['Measure','Value','Before','Change','Change unit','Note'],notes,rows:rows.map(r=>{const [chip,text='']=r.n.split('|'),ch=xlChange(chip||''),was=text.match(/^vs ([\d,.]+%?)/);return [r.l,r.c,was?was[1]:'',ch?.value||'',ch?.unit||'',was?'Before is '+text.replace(/^vs [\d,.]+%? (in )?/,'')+'.':text]})};
+  // a table: mood splits become three columns, and an arrow becomes a number and a verdict
+  const heads=(c.rows.find(r=>r.l==='head')?.c||'').split('|'), cells=rows.map(r=>[r.l,...String(r.c).split('|')]);
+  const head=[],take=[];
+  heads.forEach((h,i)=>{
+    const sample=cells[0]?.[i]||'';
+    if(sample==='bar') return;
+    if(/^\d+\/\d+\/\d+$/.test(sample)) [['Positive',0],['Negative',2],['Neutral',1]].forEach(([n,k])=>{head.push(n);take.push(r=>xlNum(r[i].split('/')[k]+'%'))});
+    else if(/^[↑↓]/.test(sample)){head.push('Change in share (pts)','Better or worse');take.push(r=>xlChange(r[i])?.value||'',r=>xlChange(r[i])?.says||'')}
+    else if(h){head.push(h==='Count'?'Comments and reviews':h==='Waiting'?'People waiting':h);take.push(r=>r[i])}
+  });
+  const out=cells.map(r=>take.map(f=>f(r)));
+  if(rows.some(r=>r.n)){head.push('Flag');out.forEach((r,i)=>r.push(rows[i].n))}
+  if(head[0]==='Question'){
+    const asked=[...V_ASKED.ig,...V_ASKED.yt], topics=rows.map(r=>asked.find(a=>a[0].slice(0,30)===r.l.slice(0,30))?.[2]);
+    if(topics.every(Boolean)){head.splice(1,0,'Topic');out.forEach((r,i)=>r.splice(1,0,topics[i]))}
+  }
+  return {head,notes,rows:out};
+}
+// the demo charts are drawn straight onto the page, so read them back as rows
+function xlFromPage(title,html){
+  const box=document.createElement('div');box.innerHTML=html;
+  const table=box.querySelector('table');
+  if(table){const [h,...body]=[...table.rows].map(r=>[...r.cells].map(c=>c.textContent.trim()));return {title,style:'table',rows:[{l:'head',c:h.join('|'),n:''},...body.map(r=>({l:r[0],c:r.slice(1).join('|'),n:''}))]}}
+  return {title,style:/funnel/i.test(title)?'funnel':'bars',rows:[...box.querySelectorAll('.an-bar')].map(b=>({l:b.children[0].textContent,c:b.querySelector('b').textContent,v:parseFloat(b.querySelector('i').style.width),t:'',n:''}))};
+}
+// marketing's customer voice, when no file describes it
+function xlVoice(){
+  if(real()) return [{short:'Quotes',title:'What customers say',source:'your files',head:['Quote','Source','Mood'],notes:['Quotes the last analysis picked from your files. These are examples, not totals.'],rows:(S.findings?.quotes||[]).map(q=>[xlPlain(q.text),xlPlain(q.source),q.mood])}];
+  const all=vMood(), q=vQuestions(), source='Instagram, YouTube and stores', split=c=>{const t=vSum(c)||1;return [c[0],c[2],c[1]].map(n=>({v:+(n/t).toFixed(4),s:16}))};
+  if(vSum(all)<1) return [];
+  const asked=['ig','yt'].flatMap(k=>V_ASKED[k]).filter(a=>vHas(vf().topic,a[2])).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  return [
+    {short:'Customer voice',title:'Customer voice',source,head:['Measure','Value','Note'],notes:[],rows:[['Comments and reviews',Math.round(vSum(all)),''],['Questions waiting',Math.round(q.waiting),'Instagram and YouTube.']]},
+    {short:'Topics',title:'What people talk about',source,head:['Topic','Mentions','Positive','Negative','Neutral','Change in share (pts)','Better or worse'],notes:[],rows:V_TOPICS.filter(t=>t[0]!=='Other'&&vHas(vf().topic,t[0])&&vSum(vMood(null,t[0]))>=1).map(t=>{const c=vMood(null,t[0]);return [t[0],Math.round(vSum(c)),...split(c),{v:t[2],s:23},Math.abs(t[2])<.3?'Little change':(t[2]<0)===/problem|size|quality|stock|question/i.test(t[0])?'Better':'Worse']}).sort((a,b)=>b[1]-a[1])},
+    {short:'Mood by source',title:'Mood by source',source,head:['Source','Comments and reviews','Positive','Negative','Neutral'],notes:['Instagram and YouTube: mood is judged from the words. Stores: mood comes from the star rating.'],rows:Object.entries(V_SRC).map(([k,n])=>[n,vMood(k)]).filter(x=>vSum(x[1])>=1).map(([n,c])=>[n,Math.round(vSum(c)),...split(c)])},
+    {short:'Questions',title:'Questions waiting for a reply',source:'Instagram and YouTube',head:['Question','Topic','People waiting'],notes:[],rows:asked.map(a=>[a[0],a[2],a[1]])}];
+}
+// the yearly sales box under Overview
+function xlSales(){
+  if(!salesBox()) return null;
+  const sales=may('sales'), goal=S.north?.target||'';
+  let years, list;
+  if(real()){
+    const months=S.findings?.performance?.months; if(!months) return null;
+    const by={};Object.entries(months).forEach(([m,v])=>{const y=m.slice(0,4);by[y]=(by[y]||[0,0,0]).map((a,i)=>a+v[i])});
+    years=Object.keys(by).sort().slice(-2).reverse();
+    list=years.map(y=>({rev:by[y][0],ord:by[y][1],ses:by[y][2],aov:by[y][1]?by[y][0]/by[y][1]:0,rpv:by[y][2]?by[y][0]/by[y][2]:0}));
+  }else{list=periods('year').slice().reverse();years=list.map(p=>p.name)}
+  const [now,was]=list;
+  const rows=[['Online revenue per visit (North Star)','rpv',24,true],['Online revenue','rev',19],['Orders','ord',15],['Average order value','aov',24,true],['Sessions','ses',15]].map(([name,k,s,locked],i)=>{
+    const hide=locked&&!sales, n=5+i, a=hide?'':{v:+now[k].toFixed(2),s}, b=hide||!was?'':{v:+was[k].toFixed(2),s};
+    return [name,a,b,a&&b&&was[k]?{v:now[k]/was[k]-1,s:20,f:`IF(OR(B${n}="",C${n}=""),"",B${n}/C${n}-1)`}:'',!hide&&k==='rpv'?goal:'',!hide&&k==='rpv'&&goal?xlPlain(S.north?.by||''):''];
+  });
+  return {short:'Sales',title:'Sales and all KPIs (annual)',source:real()?'your files':'',head:['Measure',years[0],years[1]||'Year before','Change','Goal','Goal date'],rows,
+    notes:[...sales?[]:['Online revenue per visit and Average order value are empty because they are hidden for your role.'],'Change is worked out in the file, so it updates if you edit a number.']};
+}
+function xlKpis(i,items){
+  const north=S.north?.name?anWords(S.north.name):'';
+  const teamOf=x=>i>=0?S.teams[i].name:(()=>{const t=S.teams.filter(t=>(t.kpis||[]).some(k=>k.kind==='KPI'&&anWords(k.name)===anWords(x.name)));return anWords(x.name)!==north&&t.length===1?t[0].name:'Company'})();
+  const rows=items.map(x=>{
+    const type=i<0&&anWords(x.name)===north?'North Star':x.label||x.kind, team=teamOf(x);
+    if(x.hide) return [team,type,xlPlain(x.name),'','','','','','','','No','','Hidden for your role.'];
+    const value=xlPlain(x.value), before=xlPlain(x.before), target=xlPlain(x.target), a=anNum(value), b=anNum(before), points=value.includes('%');
+    let change='',unit='',says='';
+    if(a!==null&&b!==null&&(points||b)){const diff=points?a-b:(a-b)/Math.abs(b)*100;change=points?{v:+diff.toFixed(2),s:13}:{v:+(diff/100).toFixed(4),s:16};unit=points?'pts':'%';says=Math.abs(diff)<.05?'No change':(diff<0)===anLower(x.name)?'Better':'Worse'}
+    const amount=(target.match(/\$?[\d,]*\.?\d+\s?(%|[KM]\b|s(ec)?\b)?/)||[''])[0];
+    const kind=!target?'':/no more than|or less|at most|under/i.test(target)?'No more than':/at least|or more/i.test(target)?'At least':'Goal';
+    const note=xlPlain(x.note).replace(/^vs .*? before\.\s*/i,'').replace(/^(goal|target) [^.]*(\.\d+[^.]*)?\.$/i,'').replace(/^by year$/,'Change is by year.').replace(/^by (week|month)$/,'');
+    const from=xlPlain(x.source)||(x.fromFile?'your KPI file':x.typed?'Typed in':'');
+    return [team,type,xlPlain(x.name),value,before,change,unit,says,amount,kind,'Yes',from.replace(/^y/,'Y'),value?note:note||'No data yet.'];
+  });
+  return {short:'KPIs',title:i<0?'KPIs':'KPIs, metrics and guardrails',source:[...new Set(rows.map(r=>r[11]).filter(Boolean))].join(', '),
+    head:['Team','Type','Name','Value','Before','Change','Change unit','Better or worse','Target or limit','Target type','Shown to you','Source','Note'],rows,
+    notes:['Value, Before and Target are real numbers, so you can sort, filter and chart them.','Change compares with the period in "Compared with", or with last year when the Note says "by year".',...rows.some(r=>r[10]==='No')?['Values hidden for your role are left empty and marked "No" in Shown to you.']:[]]};
+}
+const XL_ABOUT={KPIs:'Every KPI, metric and guardrail on this tab.',Sales:'Yearly sales numbers next to last year.','Sales funnel':'Visits at each step, from visit to purchase.',Returns:'Returns grouped by the reason given.',Searches:'Top search terms that return nothing.','Customer voice':'Comments, reviews and questions.',Topics:'What people talk about, with mood and change.','Mood by source':'Mood split for each source.',Questions:'The questions most people are waiting on.','Phone and computer':'Share of visits and buy rate by device.','Page speed':'Load time on phones by page type.','Landing pages':'Visits and buy rate for the pages people land on.','Visit sources':'Where visits come from, and how often each buys.',Quotes:'Examples of what customers said.'};
+function xlParts(i){
+  const items=anItems(i), demo=S.mode==='demo', board=i<0?S.north?.board:S.teams[i]?.board, sales=may('sales');
+  const charts=(board?.charts||[]).filter(c=>sales||!JSON.stringify(c.rows).includes('$'));
+  const voice=i>=0&&isMarketing(S.teams[i])&&may('comments'), year=(S.north?.board?.period?.text||'2026').match(/\d{4}/)?.[0]||'';
+  const range=xlRange()[0];
+  const fromChart=c=>({short:(XL_SHORT.find(x=>x[0].test(c.title))||[0,c.title])[1],title:c.title,source:String(c.source||'').replace(/\. [A-Z][a-z]{2} \d.*$/,''),...xlChart(c,year)});
+  const list=items.length?[xlKpis(i,items)]:[];
+  if(charts.length) charts.forEach(c=>{const s=fromChart(c);if(typeof s.short==='function')s.short=s.short(c.title);list.push(s)});
+  else{
+    items.filter(x=>x.series?.length>1&&!x.hide).forEach(x=>{const money=String(x.value).includes('$'),pct=String(x.value).includes('%'),goal=anNum(x.target);
+      const weekly=x.note==='by week';
+      list.push({short:xlPlain(x.name).replace(/^online revenue per visit$/i,'Revenue').replace(/ conversion rate| rate/i,'')+' '+x.note,title:xlPlain(x.name)+' '+x.note,source:xlPlain(x.source),head:[weekly?'Week starting':'Period',xlPlain(x.name),...goal!==null?['Goal']:[]],notes:[],
+        rows:x.series.map((v,k)=>[String(x.labels[k])+(weekly?', '+(year||'2026'):''),...[v,...goal!==null?[goal]:[]].map(n=>xlNum(money?'$'+n.toFixed(2):pct?n.toFixed(2)+'%':String(n)))])})});
+    if(demo) AN_PANELS.filter(p=>!(p[1]==='Customer voice'&&voice)&&items.some(x=>p[0].test(x.name)&&!x.hide)).forEach(p=>{const [,source,...extra]=p[2].match(/^(?:Tableau · )?()(.*)$/)||[];const read=xlFromPage(p[1],p[3]()), of=/^of /.test(extra[0]||'');
+      if(p[1]==='Customer voice'){read.style='strip';read.rows=read.rows.filter(r=>r.l!=='head').map(r=>({l:r.l,c:r.c}))}
+      if(of) read.rows.push({l:'foot',c:'Out of '+extra[0].slice(3)+'.'});
+      list.push(fromChart({...read,source:of?'':p[2]}))});
+    if(voice) list.push(...xlVoice());
+  }
+  if(i<0){const s=xlSales();if(s)list.push(s)}
+  const prefix=i<0?'Overview':S.teams[i].name.split(/[,&]| and /)[0].trim();
+  return list.filter(s=>s.head.length).map(s=>({...s,prefix,sub:s.source?`Source: ${s.source}  ·  ${range}`:range,about:XL_ABOUT[s.short]||s.title+'.',name:(prefix+' '+(typeof s.short==='function'?s.short(s.title):s.short)),title:(i<0?'Overview':s.short==='KPIs'?S.teams[i].name:prefix)+' · '+s.title}));
+}
+function xlRange(){
+  const p=S.north?.board?.period;
+  if(p) return [p.text,p.compare||''];
+  if(S.mode==='demo') return ['Sep 23 to Dec 21, 2026','Jun 24 to Sep 22, 2026'];
+  const months=Object.keys(S.findings?.performance?.months||{}).sort(), n=+(S.anRange||3), say=l=>l.length?[l[0],l.at(-1)].map(m=>MONTHS[+m.slice(5)-1]+' '+m.slice(0,4)).join(' to '):'';
+  return [say(months.slice(-n))||'All the data added so far',months.length>=2*n?say(months.slice(-2*n,-n)):''];
+}
+function anFile(which){
+  const teams=anTeams(), tabs=which==='all'?[-1,...teams.map(x=>x[1])]:[+which];
+  const label=which==='all'?'Everything':+which<0?'Overview':S.teams[+which].name;
+  const sheets=tabs.flatMap(xlParts), used=new Set(['about this file']);
+  sheets.forEach(s=>{let n=s.name.replace(/[\[\]:*?\/\\]/g,' ').slice(0,31).trim(),k=2;while(used.has(n.toLowerCase()))n=n.slice(0,28).trim()+' '+k++;used.add(n.toLowerCase());s.name=n;s.head=s.head.map((h,i,a)=>a.indexOf(h)<i?h+' '+(i+1):h)});
+  const [range,compare]=xlRange(), kpis=sheets.filter(s=>s.short==='KPIs').flatMap(s=>s.rows);
+  const hidden=[...new Set(kpis.filter(r=>r[10]==='No').map(r=>r[2]))];
+  const sources=[...new Set(sheets.flatMap(s=>String(s.source||'').replace(/\. Sep.*$/,'').split(/, | and /).map(x=>x.replace(/^./,c=>c.toUpperCase()))).filter(x=>x&&x!=='Stores'))];
+  const two=(k,v,s=4)=>[{v:k,s:3},{v,s}];
+  const free=[[{v:(S.company||'Hearth and Co.')+' · Analytics',s:1}],[{v:'Downloaded from kae.do · '+label,s:2}],null,
+    two('Tab',label),two('Date range',range),two('Compared with',compare||'No earlier period'),two('Downloaded on',new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})),
+    two('Downloaded by',`${who(meId()).name} (${myRole()})`),two('Hidden for this role',hidden.join(', ')||'Nothing'),two('Sources',sources.join(', ')||(S.mode==='demo'?'Sample data':'Your files')),
+    ...sources.includes('Tableau')&&sources.includes('Google Analytics')?[two('Note on sources','Tableau and Google Analytics count visits a little differently, so their numbers can differ slightly.')]:[],
+    ...S.mode==='demo'?[two('Sample note','This is sample data. Some large numbers are rounded, as they are on screen.')]:[],
+    null,[{v:'How to read the numbers',s:5}],
+    ...[['%','Stored as real percentages, so they add up and chart correctly.'],['pts','Percentage points. 47.1% to 48.7% is +1.6 pts.'],['Better or worse','Says if the change is good for the business, not just up or down.'],['Empty cell','No data yet, or hidden for your role (see the Shown to you column).']].map(x=>two(x[0],x[1],6)),
+    null,[{v:'Sheets in this file',s:5}]];
+  const links=[];
+  sheets.forEach(s=>{free.push([{v:s.name,s:7},{v:s.about,s:8}]);links.push(['A'+free.length,s.name])});
+  return xlBook([{name:'About this file',free,links,widths:[26,70]},...sheets]);
+}
 function anDownload(which){
   if(!may('export')) return;
-  const teams=anTeams(), tabs=which==='all'?[-1,...teams.map(x=>x[1])]:[+which];
-  const plain=v=>{const t=document.createElement('textarea');t.innerHTML=String(v??'');return t.value};
-  const cell=v=>{let t=plain(v);if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
-  const rows=[['Tab','Type','Name','Value','Before','Target','Source']];
-  tabs.forEach(i=>anItems(i).forEach(x=>rows.push([i<0?'Overview':S.teams[i].name,x.kind,x.name,x.hide?'Hidden':x.value||'No data',x.hide?'':x.before,x.hide?'':x.target,x.hide?'':x.typed&&!x.source?'Typed in':x.source])));
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='kaedo analytics.csv';a.click();URL.revokeObjectURL(a.href);
+  seedGoals();
+  const name=which==='all'?'Everything':+which<0?'Overview':S.teams[+which].name.replace(/[^\w ]+/g,'').replace(/\s+/g,' ');
+  const a=document.createElement('a');a.href=URL.createObjectURL(anFile(which));a.download=`kae.do analytics ${name}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 V.settings=sub=>{
   const extra=decodeURIComponent(location.hash.replace(/^#\/?/,'').split('/')[2]||'');
