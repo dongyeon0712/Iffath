@@ -2037,7 +2037,7 @@ V.studio=id=>{
   if(!PROBLEMS.length) return V.problems();
   const p=P(id)||P(S.studio)||P(S.dsTabs?.[0])||PROBLEMS[0]; id=p.id; S.studio=id;
   const st=dsState(), list=variantsOf(p), i=Math.min(st.v,list.length-1), v=list[i], s=v.style, kind=isGift(p.t)?'gift':'rows', edit=canDesign();
-  const saved=reviewOf(p), unsaved=!saved||list.some(x=>x.by===meId()&&JSON.stringify(saved.variants.find(o=>o.id===x.id)?.style)!==JSON.stringify(x.style));
+  const saved=reviewOf(p);
   const redo=!!saved&&list.some(x=>x.by===meId()&&tally(saved,x.id).length&&JSON.stringify(saved.variants.find(o=>o.id===x.id)?.style)!==JSON.stringify(x.style));
   const me=meId(), okd=saved?.approvals[me]||[], member=saved&&groupOf(saved)?.members.includes(me), isSaved=saved?.variants.some(x=>x.id===v.id), eFirst=myRole()==='Engineer';
   const busy=aiBusy===id, ideas=st.ideas?.[id]||[];
@@ -2051,7 +2051,7 @@ V.studio=id=>{
   const group=(key,label)=>`<div class="col" style="gap:6px"><span class="small" style="font-weight:600">${label}</span>${dsSeg(label,key,s[key],DS[key])}</div>`;
   const engBox=`<details class="card" ${eFirst?'open':''}><summary><b>Notes for engineering</b></summary><div class="col" style="margin-top:12px">${eng}<div class="card col"><h2>Prompt for your coding tool</h2><div class="box">${esc(prompt)}</div><div>${btn('Copy prompt','copy','','alt sm')}</div></div></div></details>`;
   const where=whereOf(p), goals=goalsOf(p), nums=figuresOf(p), sevTone={Critical:'critical',High:'high',Medium:'medium'}[p.sev]||'';
-  return `<div class="st-top">${studioTabs(id)}<span class="grow"></span><button type="button" class="btn alt" data-act="dsFigma">Copy to Figma</button>${edit&&may('send')?`<button class="btn" data-act="dsSave" ${unsaved?'':'disabled'}>${unsaved?'Save to workspace':'Saved to workspace'}</button>`:''}</div>
+  return `<div class="st-top">${studioTabs(id)}<span class="grow"></span><button type="button" class="btn alt" data-act="dsFigma">Copy to Figma</button>${edit&&may('send')?`<button class="btn" data-act="dsSave">Save to workspace</button>`:''}</div>
   <section class="card pstate st-problem"><div class="pstate-head"><div class="grow"><h1>${p.t}</h1>${where?`<p class="pwhere">${where.length?esc(where):''}</p>`:''}</div>${p.sev?`<span class="prob-sev ${sevTone}">${esc(p.sev)}</span>`:''}</div>
     ${goals.length?`<div class="prob-goals">${goals.map(g=>`<span class="prob-goal"><em class="${GOAL_TONE[g.kind]||''}">${esc(g.kind)}</em>${esc(g.name)}</span>`).join('')}</div>`:''}
     ${nums?`<p class="prob-nums">${nums}</p>`:''}</section>
