@@ -241,6 +241,10 @@ def google_account(body):
         return 200, {"token": token, "created": created, "user": about_member(db, email)}
 
 
+# test accounts can look around but never upload files
+NO_UPLOAD = {"test.hearth.and.co@gmail.com"}
+
+
 def who_is(token, db):
     s = db["sessions"].get(hashlib.sha256(token.encode("latin-1", "replace")).hexdigest())
     if not s or s["until"] < time.time() or s["email"] not in db["members"]:
@@ -1701,6 +1705,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(401, {"error": "Please sign in again."})
         if user["role"] != "Admin":
             return self.reply(403, {"error": "Only the admin can add goals."})
+        if user["email"].lower() in NO_UPLOAD:
+            return self.reply(403, {"error": "This account cannot upload files."})
         folder = None
         try:
             size = int(self.headers.get("Content-Length", "0"))
@@ -1752,6 +1758,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(401, {"error": "Please sign in again."})
         if user["role"] != "Admin":
             return self.reply(403, {"error": "Only the admin can run an analysis."})
+        if user["email"].lower() in NO_UPLOAD:
+            return self.reply(403, {"error": "This account cannot upload files."})
         folder = None
         try:
             size = int(self.headers.get("Content-Length", "0"))
