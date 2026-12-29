@@ -2075,7 +2075,7 @@ V.studio=id=>{
       <div class="col" aria-live="polite">${(st.chat[id]||[]).slice(-4).map((m,k,all)=>`<p class="ds-you">${esc(m[0])}</p>${busy&&k===all.length-1?thinking:m[1]?`<p class="ds-ai">${esc(m[1])}</p>`:''}`).join('')}</div>
       ${(busy?[]:ideas).map((o,k)=>`<div class="ds-idea"><b class="small">${esc(o.name)}</b><p class="small mid">${esc(o.what)}</p><button type="button" class="btn alt sm" data-act="dsIdea" data-arg="${k}" aria-label="Use ${esc(o.name)}">Use this</button></div>`).join('')}
       <form data-form="dsChat" class="row"><input name="msg" id="ds-msg" aria-label="Message the AI" placeholder="Message the AI" maxlength="400" ${busy?'disabled':''} style="flex:1;min-width:0"><button class="btn sm" aria-label="Send" ${busy?'disabled':''}>→</button></form></div>`
-    :saved?`<div class="card col"><h2>Your review</h2><p class="small mid">Variant ${i+1} by ${esc(byline(v.by))}</p>${!member?'<p class="small soft">Only people in this workspace can +1.</p>':!may('approve')?'<p class="small soft">Your role cannot +1 changes.</p>':''}${isSaved?`<div class="row">${plusOne(saved,keyOf(p)||id,v,i+1,member&&may('approve')&&!finalOf(saved).length)}</div>`:''}</div>${commentsCard(id,saved)}`
+    :saved?`<div class="card col"><h2>Your review</h2><p class="small mid">Variant ${i+1} by ${esc(byline(v.by))}</p>${!member?'<p class="small soft">Only people in this workspace can +1.</p>':!may('approve')?'<p class="small soft">Your role cannot +1 changes.</p>':''}${isSaved?`<div class="row">${plusOne(saved,keyOf(p)||id,v,i+1,member&&may('approve')&&!finalOf(saved).length)}</div>`:''}</div>${commentsCard(keyOf(p)||id,saved)}`
     :'<div class="card col"><h2>Your review</h2><p class="small mid">You can comment and approve once someone saves a design to a workspace you are in.</p></div>'}
   </div></div>
   `;
@@ -2083,7 +2083,7 @@ V.studio=id=>{
 const approvers=r=>{const g=groupOf(r), active=activePeople().map(idOf).filter(x=>!g||g.members.includes(x));return {others:active.filter(x=>x!==r.creator),done:active.filter(x=>x!==r.creator&&r.approvals[x]?.length)}};
 const tally=(r,vid)=>Object.entries(r.approvals).filter(([k,v])=>v.includes(vid)&&S.people.some(p=>(shared()?p.email:p.name)===k)).map(x=>x[0]);
 const FIELDS=[['who','Who it is for'],['for','What it is for'],['run','Run'],['keep','Keep it if'],['stop','Stop early if']];
-const commentsCard=(id,r)=>`<details class="card col" open><summary><b>Comments</b></summary><div class="col" style="margin-top:10px">${r.comments.map(c=>`<div class="row" style="align-items:flex-start">${ava(who(c.by).name)}<div><p class="small"><b>${esc(who(c.by).name)}</b> <span class="soft">${esc(who(c.by).role)} · ${new Date(+c.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></p><p class="small">${esc(c.text)}</p></div></div>`).join('')||'<p class="small soft">No comments yet.</p>'}
+const commentsCard=(id,r)=>`<details class="card col" open><summary><b>Comments</b></summary><div class="col" style="margin-top:10px">${r.comments.map(c=>`<div class="row" style="align-items:flex-start">${ava(who(c.by).name)}<div><p class="small"><b>${esc(who(c.by).name)}</b> <span class="soft">${esc(who(c.by).role)} · ${new Date(+c.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></p><p class="small">${esc(c.text)}</p>${c.by===meId()?`<button type="button" class="link small soft" data-act="dsUncomment" data-arg="${esc(id)}|${+c.at}">Delete</button>`:''}</div></div>`).join('')||'<p class="small soft">No comments yet.</p>'}
   <form data-form="dsComment" data-pid="${id}" class="row"><input name="text" id="ds-comment" maxlength="1000" aria-label="Write a comment" placeholder="Write a comment" style="flex:1;min-width:0"><button class="btn sm">Post</button></form></div></details>`;
 V.workspace=id=>{
   const r=(S.reviews||{})[id];
@@ -3746,6 +3746,8 @@ function contextPop(i,tab){
     ${pickOne('Type','type',CTX_TYPES.map(x=>[x,x]),'Product requirements')}`,'Add'));
 }
 Object.assign(ACT,{
+  dsUncomment:a=>{const cut=a.lastIndexOf('|'),pid=a.slice(0,cut),at=+a.slice(cut+1),r=(S.reviews||{})[pid];if(!r||!confirm('Delete your comment?'))return;
+    r.comments=r.comments.filter(c=>!(c.by===meId()&&+c.at===at));render();toast('Comment deleted');if(shared())send({op:'uncomment',pid,at})},
   // closing keeps you on the page; opening from elsewhere also goes to Settings
   homeMenu:()=>{if(/^(#\/?(home)?)?$/.test(location.hash)){S.homeOpen=!homeOpen();render()}else{S.homeOpen=true;ACT.nav('home')}},
   settingsMenu:()=>{const open=!menuOpen();S.settingsOpen=open;if(open&&!settingsSection())ACT.nav('settings');else render()},
@@ -4066,7 +4068,7 @@ const EDITS={
   connect:'openConn conn unconn unsocial social analyze runAgain runNow rmOwn trimOwn own files delrec gaOn gaOff gaprop gaAccess countNow',
   problems:'pick assign',
   studio:'siteRedo dsAdd dsDelAsk dsDel dsFont dsIdea dsSave dsSet dsTie dsChat useAI rvEdit rvOk tsSave tsAdd tsDrop tsExtra tsF tsTick tsField tsSet',
-  workspace:'dsApprove dsComment finPick finDo finUndo finClear wsNew wsCreate wsSave wsAdd wsArch wsDelAsk wsDelete wsDrop wsDropAsk',
+  workspace:'dsApprove dsComment dsUncomment finPick finDo finUndo finClear wsNew wsCreate wsSave wsAdd wsArch wsDelAsk wsDelete wsDrop wsDropAsk',
   tasks:'move',
   company:'company logo logoRemove'};
 const EDIT_PAGE=Object.fromEntries(Object.entries(EDITS).flatMap(([page,list])=>list.split(' ').map(a=>[a,page])));

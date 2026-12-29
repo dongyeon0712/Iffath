@@ -293,7 +293,7 @@ def clean_test(new, old, me):
 # which page a change belongs to. Someone who can only view that page cannot make it
 NEEDS = {"choose": ("problems",), "note": ("studio", "tasks", "problems"), "status": ("tasks",), "group": ("workspace",),
          "ungroup": ("workspace",), "archive": ("workspace",), "review": ("workspace",), "unvariant": ("workspace", "studio"),
-         "test": ("studio", "workspace"), "decide": ("workspace",), "approve": ("workspace",), "comment": ("workspace",),
+         "test": ("studio", "workspace"), "decide": ("workspace",), "approve": ("workspace",), "comment": ("workspace",), "uncomment": ("workspace",),
          "finalise": ("workspace",), "renameTeam": ("teams",)}
 
 
@@ -362,7 +362,7 @@ def change(db, user, body):
         for g in ws["groups"]:
             if g["id"] == body["id"]:
                 g["archived"] = bool(body.get("on"))
-    elif op in ("review", "unvariant", "decide", "approve", "comment", "test", "finalise"):
+    elif op in ("review", "unvariant", "decide", "approve", "comment", "uncomment", "test", "finalise"):
         # designs saved from Studio, and what the team says about them
         # each workspace keeps its own design of a problem, saved as "p1" or, after the first, "p1:g123"
         reviews = ws.setdefault("reviews", {})
@@ -437,6 +437,8 @@ def change(db, user, body):
             r["approvals"][me] = ids + ([body["variant"]] if body.get("on") else [])
         elif op == "comment" and r and str(body.get("text", "")).strip():
             r["comments"] = (r["comments"] + [{"by": me, "text": str(body["text"]).strip()[:1000], "at": int(time.time() * 1000)}])[-100:]
+        elif op == "uncomment" and r and any(c["by"] == me and c["at"] == body.get("at") for c in r["comments"]):
+            r["comments"] = [c for c in r["comments"] if not (c["by"] == me and c["at"] == body["at"])]  # only your own
         else:
             return "You cannot make that change."
     elif op == "settings" and admin and isinstance(body.get("settings"), dict):
