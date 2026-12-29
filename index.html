@@ -220,7 +220,7 @@ td select{width:auto}
 @media(max-width:900px){.homegrid{grid-template-columns:minmax(0,1fr)}}
 .homegrid.measure{align-items:start}.homegrid.measure .slot,.homegrid.measure .slot>*{flex:none!important}
 /* a card stretched to match its neighbour spreads its content over the height */
-.homegrid>.slot{grid-column:1/-1}.homegrid>.slot>:not(.movebar){margin:0}.homecol>.slot:last-child>.panel{display:flex;flex-direction:column}.homecol>.slot:last-child>.panel.top{flex:none}
+.homegrid>.slot{grid-column:1/-1}.homegrid>.slot>:not(.movebar){margin:0}.homecol>.slot:last-child>.panel{display:flex;flex-direction:column}.homecol>.slot:last-child>.top>.prob{flex:1 1 0;min-height:max-content;justify-content:center}
 .say-fill{flex:1 1 0;min-height:0;position:relative}.say-feed{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;gap:8px}
 .say-q{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:4px;background:var(--surface-light);border-radius:12px;padding:10px 14px;font-size:13px}.say-q[hidden]{display:none}
 .roles{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
