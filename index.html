@@ -511,6 +511,29 @@ form.modal:has(.ds-team){width:min(610px,100%)}
 .ds-tabs button span{color:var(--mid);font-size:12px}
 .ds-tabs button.on{border:2px solid var(--blue);background:var(--blue-tint);padding:9px 11px}
 .an-kpi .an-chip{margin-left:0}.an-kpi .v{margin-right:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.an-pill{display:inline-flex;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:14px}
+.an-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.an-card{border:2px solid var(--line);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:18px;min-width:0;container-type:inline-size}
+.an-head{display:flex;gap:10px;align-items:center}.an-head h3{font-size:16px;margin:0}
+.an-tag{background:var(--blue-soft,#ecf1ff);color:var(--blue);font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.an-stats{display:flex;gap:12px;align-items:center;flex-wrap:wrap;row-gap:8px}.an-stats .an-chip,.an-delta .an-chip{margin:0}
+.an-big{font-size:34px;font-weight:600;line-height:1.2;white-space:nowrap}
+.an-side{display:flex;flex-direction:column;gap:2px;align-items:flex-end;margin-left:16px}.an-side small{font-size:12px;color:var(--gray)}.an-side b{font-size:15px;font-weight:500}
+.an-prog{height:8px;border-radius:4px;background:var(--surface);overflow:hidden}.an-prog i{display:block;height:100%;background:var(--blue)}
+.an-subs{background:var(--surface-soft,#fafbfc);border-radius:14px;padding:4px 20px;margin-top:4px}
+.an-sub{display:grid;grid-template-columns:minmax(0,1fr) auto 92px;gap:12px;align-items:center;padding:14px 0;font-size:14px}.an-sub+.an-sub{border-top:1px solid var(--line)}
+.an-sub small{display:block;font-size:12px;color:var(--gray);margin-top:2px}.an-sub em{font-style:normal;font-weight:500}.an-sub em.an-g{color:var(--warning-text)}
+.an-sub>b{font-size:15px;white-space:nowrap}.an-delta{text-align:right}
+@container(max-width:420px){.an-stats .grow{flex-basis:100%;height:0}.an-side{align-items:flex-start;margin-left:0;margin-right:16px}}
+.an-legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center}.an-legend span{display:inline-flex;gap:6px;align-items:center}.an-legend .grow{flex:1}
+.an-legend i{width:10px;height:10px;border-radius:3px;background:var(--blue)}.an-legend i.was,.an-months i.was{background:#c7ccd6}.an-legend u{width:16px;border-top:2px dashed var(--gray);text-decoration:none}
+.an-months{position:relative;display:flex;gap:4px;height:260px}
+.an-months>div{flex:1;display:flex;flex-direction:column;min-width:0;text-align:center}.an-months span{flex:1;display:flex;gap:2px;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line)}
+.an-months span i{flex:1;max-width:22px;border-radius:4px 4px 0 0;background:var(--blue)}.an-months em{font-style:normal;font-size:12px;color:var(--gray);height:23px;line-height:23px}
+.an-months>u{position:absolute;left:0;right:0;border-top:2px dashed var(--gray);pointer-events:none}
+.an-voice{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:1000px){.an-groups,.an-voice{grid-template-columns:minmax(0,1fr)}}
 .clamp1,.clamp2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
 .clamp2{-webkit-line-clamp:2}
 .ds-idea{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
@@ -2365,7 +2388,7 @@ function fileCharts(rows,get){
     if(type==='footnote'){b.foot=get(r,'note');return}
     let c=b.charts.find(x=>x.title===get(r,'name'));
     if(!c) b.charts.push(c={title:get(r,'name'),style:get(r,'style'),width:get(r,'width'),source:get(r,'source'),rows:[]});
-    if(c.rows.length<40) c.rows.push({l:get(r,'label'),v:get(r,'now'),c:get(r,'cells'),t:get(r,'target'),n:get(r,'note')});
+    if(c.rows.length<40) c.rows.push({l:get(r,'label'),v:get(r,'now'),c:get(r,'cells'),t:get(r,'target'),n:get(r,'note'),b:get(r,'before')});
   });
   return boards;
 }
@@ -2383,7 +2406,7 @@ function importKpis(text,here){
     const get=n=>(r[col(n)]||'').trim().slice(0,120), title=(r[name]||'').trim().slice(0,120), type=get('type').toLowerCase();
     if(!title||type==='chart'||type==='footnote') return;
     if(type==='period'){period={text:get('label'),compare:get('note')};return}
-    const more={before:get('before'),from:col('source')>=0?get('source'):'',note:get('note')};
+    const more={before:get('before'),from:col('source')>=0?get('source'):'',note:get('note'),change:get('label'),flat:get('style')==='flat'};
     if(type==='card'){cards.push({kind:'KPI',name:title,now:get('now'),target:get('target'),...more,source:'your KPI file',at:Date.now()});return}
     if(type==='north star'){S.north={name:title,now:get('now'),target:get('target'),by:get('by when'),owner:get('owner'),...more,board:S.north?.board,source:'your KPI file',at:Date.now()};added++;return}
     const team=get('team')?S.teams.find(t=>t.name.toLowerCase()===get('team').toLowerCase()):S.teams[here];
@@ -2394,6 +2417,9 @@ function importKpis(text,here){
     if(at>=0) team.kpis[at]=item; else team.kpis.push(item);
     added++;
   });
+  // keep each team's file rows in the file's order, so measures stay under their KPI
+  const order=rows.map(r=>(r[name]||'').trim().slice(0,120).toLowerCase()), place=k=>k.source==='your KPI file'?order.indexOf(k.name.toLowerCase()):order.length;
+  S.teams.forEach(t=>{if(t.kpis?.some(k=>k.source==='your KPI file'))t.kpis.sort((a,b)=>place(a)-place(b))});
   boards.forEach((b,team)=>{
     if(team==='overview') return;
     const t=teamNamed(team); if(t){t.board=b;added++}else missing.add(team);
@@ -2479,25 +2505,33 @@ function roleView(r){
     `<nav class="tabs">${['Pages','Features','People'].map(x=>`<button class="${tab===x?'on':''}" data-act="roleTab" data-arg="${x}">${x}</button>`).join('')}</nav><div class="card col">${body}</div>`;
 }
 // ----- analytics: only the KPIs a team has set up, with the data that matches each one -----
-const AN_WEEKS=['Sep 23','Sep 30','Oct 7','Oct 14','Oct 21','Oct 28','Nov 4','Nov 11','Nov 18','Nov 25','Dec 2','Dec 9','Dec 14'];
-// sample figures for the demo workspace: value, the 90 days before, source, weekly series
-const AN_DEMO={
- 'online revenue per visit':['$1.29','$0.92','',[.96,1.04,1.10,1.09,1.08,1.17,1.34,1.36,1.34,1.58,1.51,1.43,1.28]],
- 'phone conversion rate':['1.97%','1.48%','',[1.52,1.66,1.68,1.68,1.69,1.88,2.03,2.02,2.03,2.50,2.09,2.09,1.92]],
- 'checkout completion':['48.5%','46.4%',''],
- 'mobile category page load time':['3.4 sec','3.4 sec',''],
- 'searches with no results':['6.4%','11.6%',''],
- 'carts that start checkout':['50.6%','47.2%','Google Analytics'],
- 'open accessibility issues':['88','','your document'],
- 'shipping and fulfillment cost':['11%','','your document'],
- 'average order value':['$50.55','$48.28',''],
- 'gross margin':['46%','','your document'],
- 'online return rate':['5.8%','6.4%',''],
- 'questions answered':['30%','','Instagram and YouTube'],
- 'first time customers share of orders':['43.6%','','']};
+// the demo workspace's figures: this year so far against the same days last year
+const AN_SAMPLE={overview:{kpis:[{"kind":"KPI","name":"Online revenue per visit","now":"$1.03","before":"$0.99","target":"$1.25","change":"↑ 3.0%"}],charts:[{"title":"Revenue per visit by month","style":"columns","width":"wide","source":"","rows":[{"l":"Jan","v":"0.84","b":"0.87","t":"$1.25","c":"","n":""},{"l":"Feb","v":"0.85","b":"0.86","t":"$1.25","c":"","n":""},{"l":"Mar","v":"0.86","b":"0.88","t":"$1.25","c":"","n":""},{"l":"Apr","v":"0.87","b":"0.89","t":"$1.25","c":"","n":""},{"l":"May","v":"0.97","b":"0.97","t":"$1.25","c":"","n":""},{"l":"Jun","v":"0.88","b":"0.86","t":"$1.25","c":"","n":""},{"l":"Jul","v":"0.88","b":"0.86","t":"$1.25","c":"","n":""},{"l":"Aug","v":"0.92","b":"0.89","t":"$1.25","c":"","n":""},{"l":"Sep","v":"0.97","b":"0.92","t":"$1.25","c":"","n":""},{"l":"Oct","v":"1.09","b":"1.03","t":"$1.25","c":"","n":""},{"l":"Nov","v":"1.43","b":"1.32","t":"$1.25","c":"","n":""},{"l":"Dec","v":"1.37","b":"1.31","t":"$1.25","c":"","n":""}]},{"title":"Sales funnel","style":"funnel","width":"narrow","source":"","rows":[{"l":"Visits","v":"100","c":"100%","t":"","n":""},{"l":"Added to cart","v":"9.3","c":"9.3%","t":"","n":""},{"l":"Reached checkout","v":"4.5","c":"4.5%","t":"","n":""},{"l":"Bought","v":"2.12","c":"2.12% · goal 2.5%","t":"2.5","n":""}]}]},
+ digital:{kpis:[{"kind":"KPI","name":"Online conversion rate","now":"2.12%","before":"2.08%","target":"2.5%"},{"kind":"Metric","name":"Visits that add to cart","now":"9.3%","before":"9.2%","target":""},{"kind":"Metric","name":"Average order value","now":"$48.28","before":"$47.85","target":"","change":"↑ 0.9%"},{"kind":"Guardrail","name":"Online return rate","now":"6.3%","before":"6.5%","target":"Max 7%"},{"kind":"KPI","name":"Phone conversion rate","now":"1.62%","before":"1.54%","target":"2.1%"},{"kind":"Metric","name":"Visits from phones","now":"72.0%","before":"71.0%","target":"","flat":true},{"kind":"KPI","name":"Checkout completion","now":"47.1%","before":"45.5%","target":"52%"},{"kind":"Metric","name":"Carts that start checkout","now":"48.4%","before":"49.8%","target":""},{"kind":"KPI","name":"Searches with no results","now":"11.9%","before":"15.9%","target":"5%"},{"kind":"KPI","name":"Orders from repeat customers","now":"32.5%","before":"31.1%","target":"36%"},{"kind":"KPI","name":"Orders from Hearth Club members","now":"46.6%","before":"44.0%","target":"52%"},{"kind":"KPI","name":"Mobile category page load time","now":"3.7 sec","before":"4.1 sec","target":"2.5 sec"},{"kind":"KPI","name":"Open accessibility issues","now":"88","before":"88","target":"0"}],charts:[{"title":"Phone conversion rate by month","style":"columns","width":"wide","source":"","rows":[{"l":"Jan","v":"1.37","b":"1.38","t":"2.1%","c":"","n":""},{"l":"Feb","v":"1.37","b":"1.36","t":"2.1%","c":"","n":""},{"l":"Mar","v":"1.40","b":"1.40","t":"2.1%","c":"","n":""},{"l":"Apr","v":"1.42","b":"1.41","t":"2.1%","c":"","n":""},{"l":"May","v":"1.54","b":"1.50","t":"2.1%","c":"","n":""},{"l":"Jun","v":"1.42","b":"1.38","t":"2.1%","c":"","n":""},{"l":"Jul","v":"1.42","b":"1.38","t":"2.1%","c":"","n":""},{"l":"Aug","v":"1.49","b":"1.42","t":"2.1%","c":"","n":""},{"l":"Sep","v":"1.55","b":"1.45","t":"2.1%","c":"","n":""},{"l":"Oct","v":"1.70","b":"1.57","t":"2.1%","c":"","n":""},{"l":"Nov","v":"2.18","b":"1.96","t":"2.1%","c":"","n":""},{"l":"Dec","v":"2.04","b":"1.90","t":"2.1%","c":"","n":""}]},{"title":"Phone and computer","style":"table","width":"narrow","source":"","rows":[{"l":"head","v":"","c":"Device|Share of visits|Buy rate","t":"","n":""},{"l":"Phone","v":"","c":"72%|1.62%","t":"","n":""},{"l":"Computer","v":"","c":"28%|3.42%","t":"","n":""}]},{"title":"Page speed on phones","style":"bars","width":"half","source":"","rows":[{"l":"Home page","v":"3.0","c":"3.0 s","t":"","n":""},{"l":"Category pages","v":"3.7","c":"3.7 s","t":"2.5","n":""},{"l":"Product pages","v":"3.4","c":"3.4 s","t":"","n":""},{"l":"Cart","v":"2.8","c":"2.8 s","t":"","n":""},{"l":"foot","v":"","c":"The line on category pages is the goal: 2.5 s.","t":"","n":""}]},{"title":"Searches with no results","style":"bars","width":"half","source":"","rows":[{"l":"headline","v":"","c":"11.9%|↓ 4.0 pts|of 3.6M searches · Goal 5%","t":"","n":""},{"l":"gift for mom","v":"34826","c":"34,826","t":"","n":""},{"l":"queen sheets","v":"26623","c":"26,623","t":"","n":""},{"l":"king duvet","v":"16390","c":"16,390","t":"","n":""},{"l":"teacher gift","v":"14096","c":"14,096","t":"","n":""},{"l":"gift for her","v":"14018","c":"14,018","t":"","n":""}]}]},
+ marketing:{kpis:[{"kind":"KPI","name":"Revenue per paid visit","now":"$0.80","before":"$0.77","target":"$0.90","change":"↑ 3.7%"},{"kind":"Metric","name":"Paid social conversion rate","now":"1.05%","before":"1.02%","target":""},{"kind":"Guardrail","name":"Visits from paid ads","now":"39.9%","before":"38.9%","target":"Max 45%","flat":true},{"kind":"KPI","name":"Orders from first-time customers","now":"43.6%","before":"44.9%","target":"48%","change":"↓ 1.2 pts"},{"kind":"KPI","name":"Orders from email and text","now":"23.4%","before":"23.3%","target":"27%"},{"kind":"Metric","name":"Email and text conversion rate","now":"3.12%","before":"3.04%","target":""},{"kind":"KPI","name":"Happy customers","now":"34.2%","before":"33.8%","target":"40%"},{"kind":"Metric","name":"Comments from customers","now":"62,277","before":"","target":"","change":"↑ 13%","flat":true},{"kind":"Metric","name":"Store reviews with 4 or 5 stars","now":"72.1%","before":"","target":""},{"kind":"Guardrail","name":"Average store rating","now":"3.97","before":"","target":"Min 3.8"},{"kind":"KPI","name":"Unhappy customers","now":"12.9%","before":"13.1%","target":"9%"},{"kind":"Metric","name":"Store reviews with 1 or 2 stars","now":"16.7%","before":"","target":""},{"kind":"KPI","name":"Customer questions answered","now":"29.8%","before":"29.8%","target":"50%"},{"kind":"Metric","name":"Hours to first reply","now":"15 hours","before":"15 hours","target":"4 hours"},{"kind":"Metric","name":"Questions waiting for a reply","now":"12,740","before":"","target":"","change":"↑ 13%"}],charts:[{"title":"Where visits come from","style":"table","width":"full","source":"","rows":[{"l":"head","v":"","c":"Channel|Share of visits|Buy rate|Revenue per visit","t":"","n":""},{"l":"Organic search","v":"","c":"27.1%|1.96%|$0.96","t":"","n":""},{"l":"Paid social","v":"","c":"22.4%|1.05%|$0.51","t":"","n":"Far below the site rate"},{"l":"Paid search","v":"","c":"17.5%|2.41%|$1.17","t":"","n":""},{"l":"Email and text","v":"","c":"15.9%|3.12%|$1.43","t":"","n":""},{"l":"Direct","v":"","c":"12.0%|2.95%|$1.49","t":"","n":""},{"l":"Other websites","v":"","c":"5.0%|1.63%|$0.77","t":"","n":""}]}]}};
+const AN_WAS='Jan 1 to Dec 21, 2025', AN_SEEDED=['Phone conversion rate','Mobile category page load time','Open accessibility issues','Checkout completion','Carts that start checkout','Searches with no results','Shipping and fulfillment cost','Cost per new customer','First-time customers’ share of orders','Questions answered'];
+// the demo keeps its own figures until a KPI file is imported
+function anSample(i){
+  if(S.mode!=='demo') return null;
+  if(i<0) return S.north?.board||S.north?.source==='your KPI file'?null:AN_SAMPLE.overview;
+  const t=S.teams[i]; if(!t||t.board||(t.kpis||[]).some(k=>k.source==='your KPI file')) return null;
+  return isMarketing(t)?AN_SAMPLE.marketing:/digital/i.test(t.name)?AN_SAMPLE.digital:null;
+}
+function anSampleItems(i,sample){
+  const sales=access(myRole()).features.sales, team=i<0?[]:(S.teams[i].kpis||[]).filter(k=>k.name);
+  const list=sample.kpis.map((k,n)=>{
+    const goal=i<0&&n===0?S.north:team.find(t=>anWords(t.name)===anWords(k.name)&&t.target!=='No more than 88');
+    return {...k,name:i<0&&n===0&&S.north?.name||k.name,target:goal?.target||k.target};
+  });
+  // anything added in Goals since shows after the sample figures
+  const known=new Set([...list.map(k=>anWords(k.name)),...AN_SEEDED.map(anWords)]);
+  team.filter(k=>!known.has(anWords(k.name))).forEach(k=>list.push({...k,before:'',added:true}));
+  return list.map(k=>{const now=/no data/i.test(k.now||'')?'':k.now||'', hide=!sales&&anMoney(k.name,now+(k.target||''));
+    return {...k,value:esc(now),before:esc(k.before||''),hide,source:'',series:null,labels:null,note:''}});
+}
 const anWords=n=>String(n).toLowerCase().replace(/&#?\w+;/g,'').replace(/[’']/g,'').split(/[^a-z0-9]+/).filter(w=>w&&!['the','of','a','rate','time','online','total','our','overall'].includes(w)).map(w=>w.length>3?w.replace(/s$/,''):w).sort().join(' ');
 const anNum=v=>{const n=parseFloat(String(v??'').replace(/[^0-9.-]/g,''));return Number.isFinite(n)?n:null};
-const anLower=name=>/load|speed|return|no results|cost|issue|error|bounce|abandon|churn|complaint|waiting/i.test(name);
+const anLower=name=>/unhappy|hours to|1 or 2|load|speed|return|no results|cost|issue|error|bounce|abandon|churn|complaint|waiting/i.test(name);
 const anMoney=(name,v)=>/revenue|sales|order value|margin|cost/i.test(name)||String(v).includes('$');
 // totals the server added up from the CSV rows: [revenue, orders, sessions] for each month
 const AN_CALC=[
@@ -2509,11 +2543,7 @@ const AN_CALC=[
  [/^(online |total |site |website )?(visits|sessions|traffic)$/i,m=>m[2],v=>v>=1e6?(v/1e6).toFixed(1)+'M':Math.round(v).toLocaleString('en-US')]];
 function anData(name){
   const d={value:'',before:'',source:'',series:null,labels:null,note:''}, key=anWords(name);
-  if(S.mode==='demo'){
-    const x=AN_DEMO[Object.keys(AN_DEMO).find(k=>anWords(k)===key)];
-    if(x) Object.assign(d,{value:x[0],before:x[1],source:x[2],series:x[3]||null,labels:x[3]?AN_WEEKS:null,note:'by week'});
-    return d;
-  }
+  if(S.mode==='demo') return d;
   const f=S.findings; if(!f) return d;
   const perf=f.performance, calc=perf&&AN_CALC.find(c=>c[0].test(name.trim()));
   if(calc){
@@ -2540,23 +2570,42 @@ function anItem(k){
   const fromFile=k.source==='your KPI file'&&k.now&&(S.mode==='demo'||k.at>(S.updated||0));
   const d=fromFile?{value:'',before:k.before?esc(k.before):'',source:'',series:null,labels:null,note:k.note}:anData(k.name), sales=access(myRole()).features.sales, typed=!d.value&&k.now&&!/no data/i.test(k.now);
   const value=d.value||(typed?esc(k.now):''), hide=!sales&&anMoney(k.name,value+(k.target||''));
-  return {...k,...d,note:d.note||k.note,source:String(d.source||k.source||'').replace(/^Tableau$/,''),value,hide,typed,fromFile,series:hide?null:d.series};
+  return {...k,...d,note:d.note||k.note,change:fromFile&&k.change?k.change:undefined,source:String(d.source||k.source||'').replace(/^Tableau$/,''),value,hide,typed,fromFile,series:hide?null:d.series};
 }
 function anChange(x){
-  const a=anNum(x.value), b=anNum(x.before); if(a===null||b===null||x.hide) return '';
-  const points=x.value.includes('%'), diff=points?a-b:b?(a-b)/Math.abs(b)*100:0, size=Math.abs(diff);
-  if(size<.05) return '<span class="an-chip">No change</span>';
-  return chipSays((diff<0)===anLower(x.name)?'good':'bad',`${diff>0?'↑':'↓'} ${+size.toFixed(1)}${points?' pts':'%'}`);
+  if(x.hide) return '';
+  const tone=down=>x.flat?'':down===anLower(x.name)?'good':'bad';
+  if(x.change) return /^no change/i.test(x.change)?'<span class="an-chip">No change</span>':chipSays(tone(x.change.startsWith('↓')),esc(x.change));
+  const a=anNum(x.value), b=anNum(x.before); if(a===null||b===null) return '';
+  const points=x.value.includes('%'), unit=(x.value.match(/\s(sec|s|hours)$/)||[])[1], diff=points||unit?a-b:b?(a-b)/Math.abs(b)*100:0, size=Math.abs(diff);
+  if(size<(points?.005:.05)) return '<span class="an-chip">No change</span>';
+  const shown=points&&+size.toFixed(2)<.1?size.toFixed(2):size.toFixed(1);
+  return chipSays(tone(diff<0),`${diff>0?'↑':'↓'} ${shown}${points?' pts':unit?' '+unit:'%'}`);
 }
-function anCard(x){
-  const goal=x.target?(x.hide?'':(/^[$\d]/.test(x.target)?'Goal ':'')+esc(x.target)+'.'):'No target yet.';
-  const before=x.before&&S.anCompare!==false?'vs '+x.before+' before. ':'';
-  const from=x.typed?(x.source==='your KPI file'?'From your KPI file. ':'Typed in by your team. '):x.source?'From '+x.source+'. ':'';
-  // a file can give the line under the number word for word
-  if((x.fromFile||x.source==='your KPI file')&&x.note&&!x.hide) return `<div class="an-kpi">${x.plain?'':`<span class="small" style="font-weight:600;color:${x.kind==='KPI'?'var(--blue)':x.kind==='Guardrail'?'var(--warning-text)':'var(--soft)'}">${esc(x.label||x.kind)}</span>`}<span class="small mid">${esc(x.name)}</span><span>${x.value?`<span class="v">${x.value}</span>${S.anCompare!==false?anChange(x):''}`:'<span class="v soft">No data yet</span>'}</span><span class="small soft">${esc(x.note)}</span></div>`;
-  return `<div class="an-kpi"><span class="small" style="font-weight:600;color:${x.kind==='KPI'?'var(--blue)':x.kind==='Guardrail'?'var(--warning-text)':'var(--soft)'}">${esc(x.kind)}</span><span class="small mid">${esc(x.name)}</span>
-    <span>${x.hide?'<span class="mid">Hidden for your role</span>':x.value?`<span class="v">${x.value}</span>${S.anCompare!==false?anChange(x):''}`:'<span class="v soft">No data yet</span>'}</span>
-    <span class="small soft">${x.hide?'':before}${goal}${x.hide?'':'<br>'+from}${!x.value&&!x.hide?'Add a file with this number in Data sources.':''}</span></div>`;
+// how far along the way to the goal: value over goal, or goal over value when lower is better
+function anReach(x){
+  const a=anNum(x.value), goal=anNum(String(x.target||'').replace(/^[^$\d]+/,''));
+  if(a===null||goal===null||x.hide) return null;
+  const lower=anLower(x.name)||/no more|at most|under|below|max/i.test(x.target);
+  return Math.max(0,Math.min(1,lower?(a?goal/a:1):(goal?a/goal:1)));
+}
+const anGoalText=x=>x.hide?'':esc(String(x.target||'').replace(/^goal\s+/i,''));
+function anKpiCard(x,subs,tag){
+  const reach=anReach(x), pct=reach===null?0:Math.round(reach*100), before=x.before&&S.anCompare!==false&&!x.hide;
+  const side=(label,v)=>`<span class="an-side"><small>${label}</small><b>${v}</b></span>`;
+  const note=x.note&&!x.hide&&!/^(vs |by (week|month|year)$|goal )/i.test(x.note)?`<p class="small soft">${esc(x.note)}</p>`:'';
+  return `<section class="an-card" aria-label="${esc(x.name)}"><div class="an-head"><span class="an-tag">${tag||esc(x.label||x.kind||'KPI')}</span><h3>${esc(x.name)}</h3></div>
+    <div class="an-stats">${x.hide?'<span class="mid">Hidden for your role</span>':x.value?`<b class="an-big">${x.value}</b>${S.anCompare!==false?anChange(x):''}`:'<b class="an-big soft">No data yet</b>'}<span class="grow"></span>${before?side(x.was||AN_WAS,x.before):''}${anGoalText(x)?side('Goal',anGoalText(x)):x.hide?'':side('Goal','Not set')}</div>
+    ${reach===null?'':`<div class="an-prog" role="img" aria-label="${pct}% of the way to the goal" title="${pct}% of the way to the goal"><i style="width:${reach*100}%"></i></div>`}${note}
+    ${subs.length?`<div class="an-subs">${subs.map(y=>{const guard=/guardrail/i.test(y.label||y.kind), goal=anGoalText(y);
+      return `<div class="an-sub"><span class="grow">${esc(y.name)}<small><em class="${guard?'an-g':''}">${esc(y.label||y.kind)}</em>${goal?' · '+(/^(max|min|at |no )/i.test(y.target)?'':'Goal ')+goal:''}</small></span><b>${y.hide?'Hidden':y.value||'No data'}</b><span class="an-delta">${S.anCompare!==false?anChange(y):''}</span></div>`}).join('')}</div>`:''}</section>`;
+}
+// each KPI carries the metrics and guardrails listed under it
+function anGroups(items){
+  const groups=[], from=x=>x.source==='your KPI file';
+  items.forEach(x=>{const last=groups.at(-1);
+    if(/^(metric|guardrail)$/i.test(x.kind)&&last&&last[0].kind==='KPI'&&from(last[0])===from(x)) last.push(x);else groups.push([x])});
+  return `<div class="an-groups">${groups.map(g=>anKpiCard(g[0],g.slice(1))).join('')}</div>`;
 }
 // charts exactly as the uploaded file describes them
 const moodParts=m=>{const t=m[0]+m[1]+m[2]||1, p=m.map(x=>Math.round(x/t*100));return {p,says:p[0]||p[2]?`${p[0]}% positive · ${p[2]}% negative`:'All neutral'}};
@@ -2564,7 +2613,7 @@ const moodMark=(m,width)=>{const {p,says}=moodParts(m);return `<span class="mood
 const vLegend='<p class="small mid"><span class="key m-pos"></span>Positive (dotted, left) &nbsp; <span class="key m-neu"></span>Neutral (lined, middle) &nbsp; <span class="key m-neg"></span>Negative (striped, right)</p>';
 const anMoodCell=v=>{const m=v.split('/').map(Number);return moodMark(m,130)+`<span class="small mid">${moodParts(m).says}</span>`};
 // a chip ending in ! is bad news, ~ is neutral
-const chipSays=(tone,text)=>`<span class="an-chip ${tone}">${text}${tone==='good'?' · better':tone==='bad'?' · worse':''}</span>`;
+const chipSays=(tone,text)=>`<span class="an-chip ${tone}"${tone?` title="${tone==='good'?'Better':'Worse'}"`:''}>${text}${tone?`<span class="sr"> ${tone==='good'?'better':'worse'}</span>`:''}</span>`;
 const anChip=v=>v?chipSays(v.endsWith('!')?'bad':v.endsWith('~')?'':'good',esc(v.replace(/[!~]$/,''))):'';
 function anFileBody(ch){
   const num=v=>anNum(v)||0, rows=ch.rows, data=rows.filter(r=>!['head','foot','headline','chips'].includes(r.l));
@@ -2572,6 +2621,12 @@ function anFileBody(ch){
   const foot=rows.filter(r=>r.l==='foot').map(r=>`<p class="small soft">${esc(r.c)}</p>`).join('');
   const headline=rows.filter(r=>r.l==='headline').map(r=>{const [v,chip,text]=r.c.split('|');return `<p><span style="font-size:28px;font-weight:600">${esc(v)}</span>${anChip(chip)} <span class="small soft">${esc(text||'')}</span></p>`}).join('');
   const chips=rows.filter(r=>r.l==='chips').map(r=>`<div class="row wrap" style="gap:8px">${r.c.split('|').map(x=>`<span class="an-chip">${esc(x)}</span>`).join('')}</div>`).join('');
+  if(ch.style==='columns'&&data.some(r=>r.b)){
+    // two years side by side, with the goal as a line across them
+    const goal=num(data[0]?.t), max=Math.max(top,goal,...data.map(r=>num(r.b)))*1.1, money=/\$/.test(data[0]?.t), show=v=>money?'$'+num(v).toFixed(2):num(v).toFixed(2)+'%', last=data.at(-1), was=S.anCompare!==false;
+    return `<div class="an-legend small soft">${was?'<span><i class="was"></i>2025</span>':''}<span><i></i>2026</span>${goal?`<span><u></u>Goal ${esc(data[0].t)}</span>`:''}<span class="grow"></span><span>${esc(last.l)} 2026: <b>${show(last.v)}</b></span></div>
+    <div class="an-months">${data.map(r=>`<div title="${esc(r.l)}: ${show(r.v)} in 2026, ${show(r.b)} in 2025"><span>${was?`<i class="was" style="height:${num(r.b)/max*100}%"></i>`:''}<i style="height:${num(r.v)/max*100}%"></i></span><em>${esc(r.l)}</em></div>`).join('')}${goal?`<u style="bottom:calc(24px + ${goal/max} * (100% - 24px))"></u>`:''}</div>`;
+  }
   if(ch.style==='columns'){
     const goal=num(data[0]?.t), max=Math.max(top,goal)*1.18;
     return `<div class="an-chart" style="height:220px">${data.map(r=>`<div style="height:${num(r.v)/max*100}%" title="${esc(r.l)}: ${esc(r.c||r.v)}">${r.c?`<span>${esc(r.c)}</span>`:''}${r.n?`<em>${esc(r.n)}</em>`:''}</div>`).join('')}${goal?`<i style="bottom:${goal/max*100}%"><b>Goal ${esc(data[0].t)}</b></i>`:''}</div><div class="row between small soft"><span>${esc(data[0]?.l||'')}</span><span>${esc(data.at(-1)?.l||'')}</span></div>`;
@@ -2587,39 +2642,30 @@ function anFileBody(ch){
   const head=(rows.find(r=>r.l==='head')?.c||'').split('|'), inline=data.some(r=>r.c.split('|').includes('bar')), bars=!inline&&data.some(r=>num(r.v));
   const bar=r=>`<span class="mood" style="width:90px"><i${r.n?' class="m-neg"':''} style="width:${num(r.v)/top*100}%${r.n?'':';background:var(--blue)'}"></i></span>`;
   const says=v=>{const m=v.split('/');return inline?'':`<br><span class="small soft">${+m[0]}% positive · ${+m[2]}% negative</span>`};
-  const cell=(v,r)=>v==='bar'?bar(r):/^\d+\/\d+\/\d+$/.test(v)?anMoodCell(v)+says(v):/^[↑↓] /.test(v)?anChip(v.replace(/~$/,' · little change~')):esc(v);
+  const cell=(v,r)=>v==='bar'?bar(r):/^\d+\/\d+\/\d+$/.test(v)?anMoodCell(v)+says(v):/^[↑↓] /.test(v)?anChip(v):esc(v);
   const legend=data.some(r=>/(^|\|)\d+\/\d+\/\d+($|\|)/.test(r.c))?vLegend:'';
-  return headline+chips+legend+`<div style="overflow-x:auto"><table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${data.map(r=>`<tr><td><b>${esc(r.l)}</b></td>${r.c.split('|').map(v=>`<td>${cell(v,r)}</td>`).join('')}${bars?`<td style="width:30%"><span class="mood"><i${r.n?' class="m-neg"':''} style="width:${num(r.v)/top*100}%${r.n?'':';background:var(--blue)'}"></i></span></td>`:''}${r.n?`<td><span class="an-chip bad">${esc(r.n)}</span></td>`:data.some(x=>x.n)?'<td></td>':''}</tr>`).join('')}</table></div>`+foot;
+  return headline+chips+legend+`<div style="overflow-x:auto"><table><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}${data.some(x=>x.n)?'<th></th>':''}</tr>${data.map(r=>`<tr><td><b>${esc(r.l)}</b></td>${r.c.split('|').map(v=>`<td>${cell(v,r)}</td>`).join('')}${bars?`<td style="width:30%"><span class="mood"><i${r.n?' class="m-neg"':''} style="width:${num(r.v)/top*100}%${r.n?'':';background:var(--blue)'}"></i></span></td>`:''}${r.n?`<td><span class="an-chip bad">${esc(r.n)}</span></td>`:data.some(x=>x.n)?'<td></td>':''}</tr>`).join('')}</table></div>`+foot;
 }
 function anBoard(board){
   const sales=access(myRole()).features.sales, list=(board?.charts||[]).filter(c=>sales||!JSON.stringify(c.rows).includes('$'));
   if(!list.length) return '';
-  return `<div class="an-grid">${list.map(c=>`<section class="card panel col w-${['wide','narrow','half'].includes(c.width)?c.width:'full'}"><div><h2>${esc(c.title)}</h2><p class="small soft">${c.style==='strip'?'':'Source: '}${esc(c.source)}</p></div>${anFileBody(c)}</section>`).join('')}</div>${board.foot?`<p class="small soft">${esc(board.foot)}</p>`:''}`;
+  return `<div class="an-grid">${list.map(c=>`<section class="card panel col w-${['wide','narrow','half'].includes(c.width)?c.width:'full'}"><div><h2>${esc(c.title)}</h2>${c.source&&c.source!=='Tableau'?`<p class="small soft">${c.style==='strip'?'':'Source: '}${esc(c.source)}</p>`:''}</div>${anFileBody(c)}</section>`).join('')}</div>${board.foot?`<p class="small soft">${esc(board.foot)}</p>`:''}`;
 }
 const anBox=(title,source,body)=>`<section class="card panel col"><div><h2>${title}</h2><p class="small soft">${source}</p></div>${body}</section>`;
+const anTable=(heads,rows)=>`<div style="overflow-x:auto"><table><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>`<td>${i?c:'<b>'+c+'</b>'}</td>`).join('')}</tr>`).join('')}</table></div>`;
 function anChart(x){
   const goal=anNum(x.target), top=Math.max(...x.series,goal||0)*1.12||1;
   const label=v=>x.value.includes('$')?'$'+(+v).toLocaleString('en-US',{minimumFractionDigits:v<1000?2:0,maximumFractionDigits:v<1000?2:0}):x.value.includes('%')?(+v).toFixed(2)+'%':(+v).toLocaleString('en-US');
   return anBox(esc(x.name)+' '+x.note,[x.source?'Source: '+x.source:'',goal?'Dashed line: goal '+esc(x.target):''].filter(Boolean).join('. '),`<div class="an-chart">${x.series.map((v,i)=>`<div style="height:${Math.max(0,v/top*100)}%" title="${x.labels[i]}: ${label(v)}">${x.series.length<=6||i===x.series.length-1||v===Math.max(...x.series)?`<span>${label(v)}</span>`:''}</div>`).join('')}${goal?`<i style="bottom:${goal/top*100}%"></i>`:''}</div>
     <div class="row between small soft"><span>${x.labels[0]}</span><span>${x.labels.at(-1)}</span></div>`);
 }
-const anBars=rows=>{const top=Math.max(...rows.map(r=>r[1]));return rows.map(r=>`<div class="an-bar"><span>${r[0]}</span><span class="t"><i style="width:${r[1]/top*100}%"></i></span><b>${r[2]}</b></div>`).join('')};
-const anTable=(heads,rows)=>`<div style="overflow-x:auto"><table><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>`<td>${i?c:'<b>'+c+'</b>'}</td>`).join('')}</tr>`).join('')}</table></div>`;
-// demo breakdowns, each shown only when the team has set up a KPI it explains
-const AN_PANELS=[
- [/phone conversion/i,'Phone and computer','',()=>anTable(['Device','Share of visits','Buy rate'],[['Phone','72%','1.97%'],['Computer','28%','4.07%']])],
- [/checkout/i,'Sales funnel','',()=>anBars([['Visits',100,'12.9M'],['Looked at a product',56,'7.2M · 56%'],['Added to cart',10.4,'1.34M · 10.4%'],['Reached checkout',5.3,'679K · 5.3%'],['Bought',2.55,'329K · 2.55%']])],
- [/load|speed/i,'Page speed on phones','',()=>anBars([['Home page',2.7,'2.7 s'],['Collection pages',3.4,'3.4 s'],['Product pages',3.3,'3.3 s'],['Cart',2.6,'2.6 s']])],
- [/no results|search/i,'Searches with no results','Tableau · of 1.2M searches',()=>anBars([['flannel sheets',5401,'5,401'],['stocking stuffers',3945,'3,945'],['bathroom set',2461,'2,461'],['rug',2228,'2,228'],['curtains',2129,'2,129']])],
- [/return rate/i,'Returns by reason','',()=>anBars([['Different from expected',27300,'27,300 · 42%'],['Changed their mind',13945,'13,945 · 21%'],['Damaged in transit',8141,'8,141 · 12%'],['Quality not as hoped',6977,'6,977 · 11%'],['Something else',5119,'5,119 · 8%'],['Wrong item sent',3742,'3,742 · 6%']])],
- [/new customer|first.time/i,'Where visits come from','',()=>anTable(['Channel','Share of visits','Buy rate'],[['Organic search','25.2%','2.37%'],['Paid social','24.3%','1.26%'],['Paid search','17.5%','2.90%'],['Email and text','17.2%','3.73%'],['Direct','11.4%','3.56%'],['Other websites','4.4%','1.98%']])],
- [/question|sentiment|rating/i,'Customer voice','Instagram, YouTube, App Store and Google Play',()=>anTable(['Measure','Sep 23 to Dec 21'],[['Net sentiment','+22.1'],['Questions waiting','4,145'],['Average store rating','3.97']])]];
 // the teams this person may see: everyone for company-wide roles, otherwise their own
 // this test account may also see the Marketing team's numbers
 const EXTRA_TEAMS={'test.hearth.and.co@gmail.com':/^marketing/i};
 const anTeams=()=>{const extra=shared()&&EXTRA_TEAMS[String(SESSION?.user.email||'').toLowerCase()];
   return S.teams.map((t,i)=>[t,i]).filter(x=>access(myRole()).scope==='all'||x[1]===myTeam()||(extra&&extra.test(x[0].name)))};
 function anItems(i){
+  const sample=anSample(i); if(sample) return anSampleItems(i,sample);
   const own=S.north?.board?.cards;
   if(i<0&&own?.length) return own.map(k=>({...anItem(k),plain:true}));
   if(i>=0) return (S.teams[i].kpis||[]).filter(k=>k.name).map(anItem);
@@ -2629,10 +2675,10 @@ function anItems(i){
 }
 // ----- marketing: customer voice (Instagram, YouTube and the app stores) -----
 const V_WEEKS=[6,7,9,7,8,5,6,8,9,7,6,10,7];
-const V_SF=[['ig','Carousel',[1359,1355,709]],['ig','Image',[444,464,210]],['ig','Reels',[5460,5660,2626]],['yt','Short',[404,310,145]],['yt','Video',[82,61,32]],['as','',[396,61,64]],['ps','',[125,17,56]]];
+let V_SF=[['ig','Carousel',[1359,1355,709]],['ig','Image',[444,464,210]],['ig','Reels',[5460,5660,2626]],['yt','Short',[404,310,145]],['yt','Video',[82,61,32]],['as','',[396,61,64]],['ps','',[125,17,56]]];
 const V_SRC={ig:'Instagram',yt:'YouTube',as:'App Store',ps:'Play Store'};
 // topic, mentions by mood [positive, neutral, negative], change in share
-const V_TOPICS=[['Praise',[6630,0,0],-2.4],['Gifting',[1186,1714,395],3.9],['Friend tags',[0,1900,0],-.1],['Product sizes',[68,879,744],-.4],['Promotions and prices',[0,1114,0],.6],['Scent questions',[9,847,0],-.4],['Stores and pickup',[172,372,172],-.2],['Product quality',[0,0,702],-.5],['Stock and restocks',[0,351,351],-.4],['Website problems',[0,20,649],-.2],['Other',[205,731,829],0]];
+let V_TOPICS=[['Praise',[6630,0,0],-2.4],['Gifting',[1186,1714,395],3.9],['Friend tags',[0,1900,0],-.1],['Product sizes',[68,879,744],-.4],['Promotions and prices',[0,1114,0],.6],['Scent questions',[9,847,0],-.4],['Stores and pickup',[172,372,172],-.2],['Product quality',[0,0,702],-.5],['Stock and restocks',[0,351,351],-.4],['Website problems',[0,20,649],-.2],['Other',[205,731,829],0]];
 // fill in source × topic × mood so that both sets of totals come out right
 let vCube=null;
 function cube(){
@@ -2645,19 +2691,46 @@ function cube(){
   return vCube=m;
 }
 // questions: asked and still waiting for each source and format, and the share by topic
-const V_Q=[[1011,713],[360,254],[4198,2962],[279,177],[60,39],[0,0],[0,0]];
-const V_QTOPIC={'Gifting':1191,'Promotions and prices':728,'Product sizes':701,'Scent questions':561,'Website problems':120,'Other':844};
+let V_Q=[[1011,713],[360,254],[4198,2962],[279,177],[60,39],[0,0],[0,0]];
+let V_QTOPIC={'Gifting':1191,'Promotions and prices':728,'Product sizes':701,'Scent questions':561,'Website problems':120,'Other':844};
 const V_QMOOD=[0,.874,.126];
-const V_ASKED={ig:[['Can you gift wrap?',303,'Gifting'],['Is there a way to shop by price for gifts?',276,'Gifting'],['Do you have a gift guide? Searched “gift for mom” on the site and g…',258,'Gifting'],['Hearth Club members get points on this right?',159,'Other'],['Is this on sale?',157,'Promotions and prices']],
+let V_ASKED={ig:[['Can you gift wrap?',303,'Gifting'],['Is there a way to shop by price for gifts?',276,'Gifting'],['Do you have a gift guide? Searched “gift for mom” on the site and g…',258,'Gifting'],['Hearth Club members get points on this right?',159,'Other'],['Is this on sale?',157,'Promotions and prices']],
   yt:[['How long should I burn it the first time?',22,'Other'],['What is the music?',21,'Other'],['What length wick is best?',20,'Other'],['Is this in stores?',16,'Other'],['The site does not list the size of the desk organizer set, can you …',4,'Website problems']]};
 const V_POSTS={ig:[['Bath reset routine','Oct 12','Reels',2089,434],['Bath reset routine','Oct 23','Reels',1250,245],['New scent reveal','Nov 20','Reels',1069,201],['Pour day at the studio','Dec 11','Reels',951,185],['Three ways to style a shelf','Nov 12','Reels',1029,177]],
   yt:[['Bed refresh','51,327','Short',142,23],['Bed refresh','22,632','Short',68,12],['Mug of the week','22,763','Short',62,8],['Restock haul','21,358','Short',58,7],['New scent drop','28,666','Short',57,10]]};
-const V_COUNT={Carousel:26,Image:11,Reels:30,Short:27,Video:6};
+let V_COUNT={Carousel:26,Image:11,Reels:30,Short:27,Video:6};
 // store reviews by topic: how many gave 5, 4, 3, 2 and 1 stars
 const V_STORE=[['Praise',[177,54,0,0,0]],['Hearth Club',[174,0,0,0,0]],['Product sizes',[0,60,31,29,30]],['Buying in the app',[0,56,22,0,0]],['Sign-in problems',[0,0,0,36,25]],['Website problems',[0,0,25,0,0]]];
 const V_REVIEWS=[[5,'Finally an app','Been waiting for this. Easy sign in and my points are all there.','as'],[4,'Handy','Nice to see my rewards. Wish I could see my order history.','as'],[5,'Scan, earn, done','The reward reminders are helpful.','ps'],[4,'Points work','Please add product sizes in the app, the website does not show them either.','ps']];
-const vNew=()=>({range:90,src:[],fmt:[],sent:[],topic:[],q:'all',stars:[]});
-const vf=()=>S.vf||(S.vf=vNew());
+const vNew=()=>({range:'year',src:[],fmt:[],sent:[],topic:[],q:'all',stars:[]});
+const vf=()=>{const f=S.vf||(S.vf=vNew());vUse(f.range);return f};
+let V_QTOTAL=4145, V_QW={ig:3929,yt:216}, vSets=null;
+// swap the figures the voice charts are drawn from
+function vUse(range){
+  if(!vSets){
+    const short={sf:V_SF,topics:V_TOPICS,q:V_Q,qtopic:V_QTOPIC,asked:V_ASKED,count:V_COUNT,total:4145,qw:{ig:3929,yt:216}};
+    // this year: comments by source with their mood split, and topics by mood
+    const totals={ig:[58336,35,52,13],yt:[3941,29,60,11],as:[612,75,12,13],ps:[198,63,9,28]};
+    const sf=V_SF.map(([src,fmt,m])=>[src,fmt,m.map((v,j)=>{const all=V_SF.filter(x=>x[0]===src).reduce((a,x)=>a+x[2][j],0);return totals[src][0]*totals[src][j+1]/100*(all?v/all:0)})]);
+    const topics=[['Praise',24015,[59,39,2],-.2],['Friend tags',10484,[47,53,0],.1],['Promotions and prices',7283,[4,70,26],.3],['Gifting',6354,[32,66,2],.4],['Scent questions',3481,[0,87,13],-.2],['Product sizes',3399,[0,68,32],0],['Stores and pickup',2369,[24,76,0],-.1],['Stock and restocks',2059,[0,46,54],-.1],['Product quality',2044,[0,26,74],-.1],['Website problems',1599,[0,2,98],-.2]]
+      .map(([n,total,m,change])=>[n,m.map(p=>total*p/100),change]);
+    // nudge the moods until topics and sources add up to the same totals
+    const moods=[0,1,2].map(j=>sf.reduce((a,x)=>a+x[2][j],0));
+    for(let n=0;n<40;n++){
+      moods.forEach((all,j)=>{const now=topics.reduce((a,t)=>a+t[1][j],0);if(now)topics.forEach(t=>t[1][j]*=all/now)});
+      topics.forEach(t=>{const total=[24015,10484,7283,6354,3481,3399,2369,2059,2044,1599][topics.indexOf(t)], now=t[1][0]+t[1][1]+t[1][2];t[1]=t[1].map(v=>v*total/now)});
+    }
+    topics.push(['Other',[0,0,0],0]);
+    const k=[18139/5908,12740/4145], q=V_Q.map(x=>[x[0]*k[0],x[1]*k[1]]), by=src=>V_SF.reduce((a,x,i)=>x[0]===src?a+q[i][1]:a,0);
+    const year={sf,topics,q,qtopic:{'Promotions and prices':2683,'Gifting':2067,'Product sizes':1159,'Scent questions':1105,'Website problems':370,'Other':5356},
+      asked:{ig:[['Can you gift wrap?',617,'Gifting'],['Do you have a gift guide? Searched “gift for mom” on the site and g…',579,'Gifting'],['Is there a way to shop by price for gifts?',573,'Gifting'],['Any discount codes?',534,'Promotions and prices'],['Hearth Club members get points on this right?',533,'Other']],yt:V_ASKED.yt.map(x=>[x[0],x[1]*3,x[2]])},
+      count:{Carousel:83,Image:35,Reels:96,Short:103,Video:23},total:12740,qw:{ig:by('ig'),yt:by('yt')}};
+    vSets={short,year};
+  }
+  const d=range==='year'?vSets.year:vSets.short;
+  if(V_SF===d.sf) return;
+  V_SF=d.sf;V_TOPICS=d.topics;V_Q=d.q;V_QTOPIC=d.qtopic;V_ASKED=d.asked;V_COUNT=d.count;V_QTOTAL=d.total;V_QW=d.qw;vCube=null;
+}
 const vDays=()=>{const n={7:1,30:4,90:13}[vf().range]||13;return V_WEEKS.slice(-n).reduce((a,b)=>a+b,0)/V_WEEKS.reduce((a,b)=>a+b,0)};
 const vn=n=>Math.round(n).toLocaleString('en-US');
 const vPct=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
@@ -2674,7 +2747,7 @@ function vCell(i,topicName,all){
       let c=cube()[i][n][j];
       if(!all){
         if(!vHas(f.sent,String(j))) return;
-        if(f.q!=='all') c=(f.q==='need'?V_Q[i][1]:V_Q[i][0]-V_Q[i][1])*(V_QTOPIC[t[0]]||0)/4145*V_QMOOD[j];
+        if(f.q!=='all') c=(f.q==='need'?V_Q[i][1]:V_Q[i][0]-V_Q[i][1])*(V_QTOPIC[t[0]]||0)/V_QTOTAL*V_QMOOD[j];
         c*=vStarShare(src,j)*vDays();
       }
       out[j]+=c;
@@ -2687,7 +2760,7 @@ const vSum=c=>c[0]+c[1]+c[2];
 const vMood=(src,topic)=>vAdd(V_SF.map((x,i)=>src&&x[0]!==src?[0,0,0]:vCell(i,topic)));
 // questions asked and waiting that pass the filters
 function vQuestions(src,only){
-  const f=vf(), share=Object.entries(V_QTOPIC).filter(t=>vHas(f.topic,t[0])).reduce((a,t)=>a+t[1],0)/4145*[0,1,2].filter(j=>vHas(f.sent,String(j))).reduce((a,j)=>a+V_QMOOD[j],0)*vDays();
+  const f=vf(), share=Object.entries(V_QTOPIC).filter(t=>vHas(f.topic,t[0])).reduce((a,t)=>a+t[1],0)/V_QTOTAL*[0,1,2].filter(j=>vHas(f.sent,String(j))).reduce((a,j)=>a+V_QMOOD[j],0)*vDays();
   let asked=0,waiting=0;
   V_SF.forEach((x,i)=>{if((only!==undefined&&i!==only)||(src&&x[0]!==src)||!vHas(f.src,x[0])||(f.fmt.length&&!f.fmt.includes(x[1]))||f.stars.length)return;
     asked+=V_Q[i][0]*share;waiting+=V_Q[i][1]*share});
@@ -2696,7 +2769,7 @@ function vQuestions(src,only){
 }
 const moodBar=c=>moodMark(c);
 const vStat=(label,value,chip,note,series)=>`<div class="an-kpi"><span class="small mid">${label}</span><span><span class="v">${value}</span>${chip||''}</span><span class="small soft">${note}</span>${series?`<div class="spark">${chart(series,'#155dfc',90)}</div>`:''}</div>`;
-const vPlain=()=>{const f=vf();return f.range===90&&f.q==='all'&&!['src','fmt','sent','topic','stars'].some(k=>f[k].length)&&S.anCompare!==false};
+const vPlain=()=>{const f=vf();return (f.range===90||f.range==='year')&&f.q==='all'&&!['src','fmt','sent','topic','stars'].some(k=>f[k].length)&&S.anCompare!==false};
 function vMoodBox(src){
   const c=vMood(src), t=vSum(c);
   return anBox('Mood of the comments','Source: '+V_SRC[src],`${moodBar(c)}${['Positive','Neutral','Negative'].map((n,j)=>`<div class="row between small"><span>${n}</span><span><b>${vn(c[j])}</b> <span class="soft">${vPct(c[j],t)}</span></span></div>`).join('')}<p class="small soft">Mood is judged from the words in each comment.</p>`);
@@ -2704,19 +2777,19 @@ function vMoodBox(src){
 function vQBox(src){
   const q=vQuestions(src), f=vf();
   const list=(src?V_ASKED[src]:V_ASKED.ig).filter(x=>vHas(f.topic,x[2])&&vHas(f.src,src||'ig'));
-  const scale=q.waiting/({ig:3929,yt:216}[src]||4145);
-  const chips=src==='yt'?[['Product sizes',47],['Website problems',25]]:Object.entries(V_QTOPIC).filter(t=>t[0]!=='Other').slice(0,4).map(t=>src==='ig'&&t[0]==='Product sizes'?[t[0],654]:t);
+  const whole=V_QW[src]||V_QTOTAL, scale=q.waiting/whole, year=f.range==='year';
+  const chips=src==='yt'?[['Product sizes',47],['Website problems',25]].map(t=>[t[0],t[1]*V_QW.yt/216]):Object.entries(V_QTOPIC).filter(t=>t[0]!=='Other').slice(0,4).map(t=>!year&&src==='ig'&&t[0]==='Product sizes'?[t[0],654]:t);
   return anBox('Questions waiting for a reply','Source: '+(src?V_SRC[src]:'Instagram and YouTube'),`<p><span class="v" style="font-size:28px;font-weight:600">${vn(q.waiting)}</span> <span class="small soft">of ${vn(q.asked)} questions · ${vPct(q.waiting,q.asked)} unanswered</span></p>
-    ${q.waiting>=1?`<div class="row wrap">${chips.filter(t=>vHas(f.topic,t[0])).map(t=>pill(t[0]+' '+vn(t[1]*(q.waiting/({ig:3929,yt:216}[src]||4145))))).join('')}</div>
+    ${q.waiting>=1?`<div class="row wrap">${chips.filter(t=>vHas(f.topic,t[0])).map(t=>pill(t[0]+' '+vn(t[1]*scale))).join('')}</div>
     <div>${list.map(x=>`<div class="line"><span class="grow">${x[0]}</span><b>${vn(x[1]*Math.min(1,scale))}</b></div>`).join('')}</div>`:'<p class="mid">No questions are waiting with these filters.</p>'}`);
 }
 function vOverview(){
   const f=vf(), total=vSum(vMood()), q=vQuestions(), plain=vPlain();
   const topics=V_TOPICS.filter(t=>t[0]!=='Other').map(t=>[t,vMood(null,t[0])]).filter(x=>vHas(f.topic,x[0][0])&&vSum(x[1])>=1).sort((a,b)=>vSum(b[1])-vSum(a[1]));
   const top=Math.max(1,...topics.map(x=>vSum(x[1])));
-  const chip=(v,good)=>chipSays(Math.abs(v)<.35?'':good?'good':'bad',`${v>0?'↑':'↓'} ${Math.abs(v).toFixed(1)} pts${Math.abs(v)<.35?' · little change':''}`);
-  return `<h2>Customer voice</h2><div class="an-kpis">${vStat('Comments and reviews',vn(total),plain?'<span class="an-chip">↑ 50%</span>':'',plain?'vs 13,393 in the 90 days before':'Matching your filters',V_WEEKS)}${vStat('Questions answered',vPct(q.asked-q.waiting,q.asked),plain?'<span class="an-chip">↑ 0.2 pts</span>':'',vn(q.asked-q.waiting)+' of '+vn(q.asked)+' questions have a reply',[31,31,30,32,29,29,31,30,28,31,29,30,28])}</div>
-  <div class="col">${anBox('What people talk about','Source: Instagram, YouTube and stores. Pick a topic for more.',vLegend+`<div style="overflow-x:auto"><table class="rows"><tr><th>Topic</th><th>Mentions</th><th>Volume</th><th>Mood</th>${plain?'<th>Share vs before</th>':''}</tr>${topics.map(([t,c])=>`<tr data-act="vTopic" data-arg="${t[0]}"><td><button class="name">${t[0]}</button></td><td><b>${vn(vSum(c))}</b></td><td><span class="mood"><i style="width:${vSum(c)/top*100}%;background:var(--blue)"></i></span></td><td>${moodBar(c)}<span class="small mid">${moodParts(c).says}</span></td>${plain?`<td>${chip(t[2],t[0]==='Praise'?t[2]>0:t[0]==='Gifting'?t[2]>0:t[2]<0)}</td>`:''}</tr>`).join('')}</table></div>`)}
+  const chip=(v,good)=>Math.abs(v)<.05?'<span class="an-chip">No change</span>':chipSays(Math.abs(v)<.35?'':good?'good':'bad',`${v>0?'↑':'↓'} ${Math.abs(v).toFixed(1)} pts`);
+  return `<h2>Customer voice</h2>${f.range==='year'?'':`<div class="an-kpis">${vStat('Comments and reviews',vn(total),plain?'<span class="an-chip">↑ 50%</span>':'',plain?'vs 13,393 in the 90 days before':'Matching your filters',V_WEEKS)}${vStat('Questions answered',vPct(q.asked-q.waiting,q.asked),plain?'<span class="an-chip">↑ 0.2 pts</span>':'',vn(q.asked-q.waiting)+' of '+vn(q.asked)+' questions have a reply',[31,31,30,32,29,29,31,30,28,31,29,30,28])}</div>`}
+  <div class="an-voice">${anBox('What people talk about','Source: Instagram, YouTube and stores. Pick a topic for more.',vLegend+`<div style="overflow-x:auto"><table class="rows"><tr><th>Topic</th><th>Mentions</th><th>Volume</th><th>Mood</th>${plain?`<th>Share vs ${f.range==='year'?'2025':'before'}</th>`:''}</tr>${topics.map(([t,c])=>`<tr data-act="vTopic" data-arg="${t[0]}"><td><button class="name">${t[0]}</button></td><td><b>${vn(vSum(c))}</b></td><td><span class="mood"><i style="width:${vSum(c)/top*100}%;background:var(--blue)"></i></span></td><td>${moodBar(c)}<span class="small mid">${moodParts(c).says}</span></td>${plain?`<td>${chip(t[2],t[0]==='Praise'?t[2]>0:t[0]==='Gifting'?t[2]>0:t[2]<0)}</td>`:''}</tr>`).join('')}</table></div>`)}
   ${anBox('Mood by source','Source: Instagram, YouTube and stores',Object.keys(V_SRC).filter(k=>vHas(f.src,k)).map(k=>{const c=vMood(k),t=vSum(c);return `<div><div class="row between small"><b>${V_SRC[k]}</b><span class="soft">${vn(t)} ${k==='as'||k==='ps'?'reviews':'comments'}</span></div>${moodBar(c)}<p class="small soft">${vPct(c[0],t)} positive · ${vPct(c[2],t)} negative</p></div>`}).join('')+vLegend)}</div>
   ${vQBox()}`;
 }
@@ -2737,10 +2810,10 @@ function vInstagram(){
   <div class="col">${anBox('Posts with the most negative comments','Source: Instagram',list.map(([x,t,n])=>`<div class="line">${pill(x[2],'brand')}<span class="grow"><b>${x[0]}</b><br><span class="small soft">Posted ${x[1]}</span></span><span class="mood" style="width:120px"><i style="width:${n/top*100}%;background:var(--danger-solid)"></i></span><span class="small" style="text-align:right;min-width:90px"><b>${vn(n)} of ${vn(t)}</b><br><span class="soft">${vPct(n,t)} negative</span></span></div>`).join('')||'<p class="mid">No posts match these filters.</p>')}${vQBox('ig')}</div>`;
 }
 function vYoutube(){
-  const c=vMood('yt'), q=vQuestions('yt'), plain=vPlain();
+  const c=vMood('yt'), q=vQuestions('yt'), plain=vPlain(), year=vf().range==='year';
   const list=V_POSTS.yt.map(x=>[x,...vPost('yt',x,x[3],x[4])]).filter(x=>x[1]>=1);
   const topics=V_TOPICS.filter(t=>t[0]!=='Other').map(t=>[t[0],vMood('yt',t[0])]).filter(x=>vHas(vf().topic,x[0])&&vSum(x[1])>=1).sort((a,b)=>vSum(b[1])-vSum(a[1])).slice(0,6);
-  return `<div class="an-kpis">${vStat('Comments on YouTube',vn(vSum(c)),plain?'<span class="an-chip">↑ 3%</span>':'',plain?'vs 1,006 in the 90 days before':'Matching your filters',[6,11,10,8,6,12,7,7,6,8,9,9,8])}${vStat('Questions answered',vPct(q.asked-q.waiting,q.asked),plain?'<span class="an-chip good">↑ 3.7 pts</span>':'',vn(q.asked-q.waiting)+' of '+vn(q.asked)+' questions have a reply',[45,34,34,36,39,38,34,37,33,45,33,32,32])}</div>
+  return `<div class="an-kpis">${vStat('Comments on YouTube',vn(vSum(c)),plain&&!year?'<span class="an-chip">↑ 3%</span>':'',plain?(year?'Jan 1 to Dec 21, 2026':'vs 1,006 in the 90 days before'):'Matching your filters',[6,11,10,8,6,12,7,7,6,8,9,9,8])}${vStat('Questions answered',vPct(q.asked-q.waiting,q.asked),plain&&!year?'<span class="an-chip good">↑ 3.7 pts</span>':'',vn(q.asked-q.waiting)+' of '+vn(q.asked)+' questions have a reply',[45,34,34,36,39,38,34,37,33,45,33,32,32])}</div>
   <div class="col">${vTypes('yt','Shorts and videos','Video')}${vMoodBox('yt')}</div>
   <div class="col">${anBox('Videos with the most comments','Source: YouTube',list.length?anTable(['Video','Format','Views','Comments','Negative'],list.map(([x,t,n])=>[x[0],x[2],x[1],vn(t),vPct(n,t)])):'<p class="mid">No videos match these filters.</p>')}
   ${anBox('What people talk about','Source: YouTube',(topics.map(([n,c])=>`<div><div class="row between small"><span>${n}</span><b>${vn(vSum(c))}</b></div>${moodBar(c)}</div>`).join('')||'<p class="mid">Nothing matches these filters.</p>')+vLegend)}</div>${vQBox('yt')}`;
@@ -2750,7 +2823,7 @@ function vStoreRows(){
   const f=vf(), groups=[0,0,1,2,2], frac={as:[396/521,61/78,64/120],ps:[125/521,17/78,56/120]};
   return V_STORE.filter(t=>vHas(f.topic,t[0])).map(t=>[t[0],t[1].map((n,k)=>{
     const star=String(5-k); if(!vHas(f.stars,star)||!vHas(f.sent,String(groups[k]))||f.q!=='all') return 0;
-    return n*['as','ps'].filter(s=>vHas(f.src,s)).reduce((a,s)=>a+frac[s][groups[k]],0)*vDays();
+    return n*['as','ps'].filter(s=>vHas(f.src,s)).reduce((a,s)=>a+frac[s][groups[k]]*(s==='as'&&f.range==='year'?[1.167,1.19,1.21][groups[k]]:1),0)*vDays();
   })]);
 }
 function vStores(){
@@ -2775,22 +2848,22 @@ function vOptions(key,tab){
   if(key==='sent') return [['0','Positive'],['1','Neutral'],['2','Negative']];
   if(key==='topic') return (tab==='Stores'?V_STORE:V_TOPICS.filter(t=>t[0]!=='Other')).map(t=>[t[0],t[0]]);
   if(key==='stars') return ['5','4','3','2','1'].map(x=>[x,x+(x==='1'?' star':' stars')]);
-  if(key==='range') return [[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days']];
+  if(key==='range') return [['year','2026 so far'],[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days']];
   return [['all','All'],['need','Needs a reply'],['done','Answered']];
 }
 function vMenu(key,label,tab,keys=[key]){
   const f=vf(), open=S.vMenu===key;
   const single=k=>k==='range'||k==='q';
   const picked=k=>single(k)?vOptions(k,tab).find(o=>o[0]===f[k])[1]:!f[k].length?(k==='topic'?'All topics':k==='src'||k==='fmt'?'All '+vOptions(k,tab).length:'All'):f[k].length===1?vOptions(k,tab).find(o=>o[0]===f[k][0])?.[1]||f[k][0]:f[k].length+' selected';
-  const active=keys.some(k=>k==='range'?f.range!==90:k==='q'?f.q!=='all':f[k].length);
+  const active=keys.some(k=>k==='range'?f.range!=='year':k==='q'?f.q!=='all':f[k].length);
   return `<div class="vf"><button class="${active?'on':''}" aria-expanded="${open}" data-act="vMenu" data-arg="${key}">${label}${keys.length===1&&key!=='more'?' <b>'+picked(key)+'</b>':''} ▾</button>${open?`<div>${keys.map(k=>`${keys.length>1?`<p class="small soft">${{fmt:'Format',q:'Questions',stars:'Store rating'}[k]}</p>`:''}${vOptions(k,tab).map(o=>`<label><input type="${single(k)?'radio':'checkbox'}" name="v-${k}" data-change="vSet" data-key="${k}" value="${o[0]}" ${(single(k)?f[k]===o[0]:f[k].includes(o[0]))?'checked':''}><span>${o[1]}</span></label>`).join('')}`).join('')}</div>`:''}</div>`;
 }
 function vFilters(tab){
   const f=vf(), stores=tab==='Stores';
-  const chips=[...(f.range!==90?[['range','','Last '+f.range+' days']]:[]),...(f.q!=='all'?[['q','','Questions: '+(f.q==='need'?'Needs a reply':'Answered')]]:[]),
+  const chips=[...(f.range!=='year'?[['range','','Last '+f.range+' days']]:[]),...(f.q!=='all'?[['q','','Questions: '+(f.q==='need'?'Needs a reply':'Answered')]]:[]),
     ...['src','fmt','sent','topic','stars'].flatMap(k=>f[k].map(v=>[k,v,{src:'Source',fmt:'Format',sent:'Sentiment',topic:'Topic',stars:'Stars'}[k]+': '+(vOptions(k,tab).find(o=>o[0]===v)?.[1]||v)]))];
   return `<div class="an-filters"><span class="row wrap">${vMenu('range','Date range',tab)}${tab==='Overview'?vMenu('src','Sources',tab):stores?vMenu('src','Source',tab):vMenu('fmt','Format',tab)}${stores?vMenu('stars','Stars',tab):vMenu('sent','Sentiment',tab)}${vMenu('topic','Topic',tab)}${vMenu('more','More filters',tab,stores?['sent']:tab==='Overview'?['fmt','q','stars']:['q'])}</span>
-    <label class="row small" style="gap:8px"><button class="sw" role="switch" aria-checked="${S.anCompare!==false}" aria-label="Compare with the period before" data-act="anCompare"></button>Compare with the period before</label></div>
+    <label class="row small" style="gap:8px"><button class="sw" role="switch" aria-checked="${S.anCompare!==false}" aria-label="Compare with the period before" data-act="anCompare"></button>${f.range==='year'?'Compare with '+AN_WAS:'Compare with the period before'}</label></div>
     ${chips.length?`<div class="row wrap small"><span class="soft">Active filters</span>${chips.map(c=>`<button class="chip on" data-act="vDrop" data-arg="${c[0]}|${c[1]}">${c[2]} ×</button>`).join('')}<button class="brand" data-act="vClear">Clear all</button></div>`:''}`;
 }
 // real accounts: only the quotes the last analysis picked out of your files, never made-up totals
@@ -2801,9 +2874,10 @@ function vOwn(tab){
   return `<div class="row wrap">${[['0','Happy'],['1','Asking'],['2','Frustrated']].map(o=>`<button class="chip ${moods.includes(o[0])?'on':''}" data-act="vMoodPick" data-arg="${o[0]}">${o[1]} ${all.filter(q=>q.mood===o[1]).length}</button>`).join('')}</div>
     ${anBox(tab==='Overview'?'What customers say':'What people say on '+(tab==='Stores'?'the stores':tab),'Quotes the last analysis picked from your files. These are examples, not totals.',list.map(q=>`<div class="line"><span class="grow">“${q.text}”<br><span class="small soft">${q.source}</span></span>${pill(q.mood,q.mood==='Happy'?'#10a85c':q.mood==='Frustrated'?'#e5484d':'brand')}</div>`).join('')||'<p class="mid">No quotes with that mood.</p>')}`;
 }
-function voiceBody(tab){
+function voiceBody(tab,filtered){
   if(real()) return vOwn(tab);
-  return vFilters(tab)+(tab==='Stores'?vStores():vSum(vMood(tab==='Instagram'?'ig':tab==='YouTube'?'yt':null))<1?vEmpty():tab==='Instagram'?vInstagram():tab==='YouTube'?vYoutube():vOverview());
+  vf();
+  return (filtered?'':vFilters(tab))+(tab==='Stores'?vStores():vSum(vMood(tab==='Instagram'?'ig':tab==='YouTube'?'yt':null))<1?vEmpty():tab==='Instagram'?vInstagram():tab==='YouTube'?vYoutube():vOverview());
 }
 function vDrawer(name){
   const i=V_TOPICS.findIndex(t=>t[0]===name), c=vMood(null,name), t=vSum(c), q=vQuestions(), qs=(V_QTOPIC[name]||0)/4145;
@@ -2815,7 +2889,7 @@ function vDrawer(name){
   return `<div class="overlay drawer"><div class="card modal col" role="dialog" aria-modal="true" aria-label="${name}"><div class="row between"><h2>${name}</h2><button data-act="close" aria-label="Close">✕</button></div><p class="small soft">${vn(t)} comments and reviews</p>
     <div class="two">${tile('Mentions',vn(t),'In this period')}${tile('Net sentiment',((c[0]-c[2])/(t||1)*100).toFixed(1),'Positive minus negative share')}${reviews>=1?tile('Average store rating',(stores.reduce((a,n,k)=>a+n*(5-k),0)/reviews).toFixed(2),vn(reviews)+' store reviews'):''}${qs&&name!=='Other'?tile('Questions waiting',vn(q.waiting*(vf().topic.length?1:qs)),'Instagram and YouTube'):''}</div>
     <h3>Where it comes from</h3>${Object.keys(V_SRC).map(k=>{const m=vMood(k,name);return vSum(m)>=1?`<div><div class="row between small"><b>${V_SRC[k]}</b><span class="soft">${vn(vSum(m))}</span></div>${moodBar(m)}</div>`:''}).join('')}${vLegend}
-    <h3>By week</h3><div class="weeks">${V_WEEKS.map(w=>`<div title="${vn(t*w/V_WEEKS.reduce((a,b)=>a+b,0))}">${[2,1,0].map(j=>`<span class="${['m-pos','m-neu','m-neg'][j]}" style="height:${w/top*(c[j]/(t||1))*100}%"></span>`).join('')}</div>`).join('')}</div><div class="row between small soft"><span>Sep 23</span><span>Dec 16</span></div>
+    ${vf().range==='year'?'':`<h3>By week</h3><div class="weeks">${V_WEEKS.map(w=>`<div title="${vn(t*w/V_WEEKS.reduce((a,b)=>a+b,0))}">${[2,1,0].map(j=>`<span class="${['m-pos','m-neu','m-neg'][j]}" style="height:${w/top*(c[j]/(t||1))*100}%"></span>`).join('')}</div>`).join('')}</div><div class="row between small soft"><span>Sep 23</span><span>Dec 16</span></div>`}
     ${repeats.length?`<h3>What people repeat</h3><div>${repeats.map(r=>`<div class="line"><span class="grow">${r[0]}</span><b>${vn(r[1]*Math.min(1,share))}</b></div>`).join('')}</div>`:''}
     <div class="row wrap">${problem?btn('See related problem','nav','problem/'+problem.id):''}${btn('Close','close','','alt')}</div></div></div>`;
 }
@@ -2831,26 +2905,33 @@ function demoScore(){
       ${S.kpiOpen?`<div style="overflow-x:auto;margin-top:12px"><table><tr><th>KPI</th><th>2024</th><th>2025</th><th>2026</th><th>Target 2027</th><th>Status</th></tr>${KPIS.map(k=>`<tr><td>${k[0]}<div class="small soft">${k[1]}</div></td><td>${k[2]}</td><td>${k[3]}</td><td><b>${k[4]}</b></td><td>${k[5]}</td><td>${attention(k)?pill(attention(k),'#e5484d'):''}</td></tr>`).join('')}</table></div><p class="small soft" style="margin-top:8px">Needs attention: a top problem affects it, or it is 15% or more from its 2027 target.</p>`:''}</div>`;
 }
 const salesBox=()=>real()?ownPerf():access(myRole()).features.sales?`<section class="card panel"><h2>Sales and all KPIs</h2>${perf()}${demoScore()}</section>`:'';
+const anPill=(label,value)=>`<span class="an-pill"><span class="soft">${label}</span> <b>${value}</b></span>`;
+const anToggle=label=>`<label class="row small soft" style="gap:8px"><button class="sw" role="switch" aria-checked="${S.anCompare!==false}" aria-label="${label}" data-act="anCompare"></button>${label}</label>`;
 V.analytics=sub=>{
   seedGoals();
-  const teams=anTeams(), asked=sub===undefined||sub===''?-1:+sub, i=teams.some(x=>x[1]===asked)?asked:-1, items=anItems(i), demoData=S.mode==='demo';
-  const perf=S.findings?.performance;
+  const teams=anTeams(), asked=sub===undefined||sub===''?-1:+sub, i=teams.some(x=>x[1]===asked)?asked:-1, demoData=S.mode==='demo';
+  const sample=anSample(i), perf=S.findings?.performance, period=S.north?.board?.period, was=sample?AN_WAS:period?.compare||'';
+  const items=anItems(i).map(x=>({...x,was}));
+  const board=i<0?S.north?.board:S.teams[i]?.board, charts=anBoard(sample?{charts:sample.charts}:board);
   const fileData=items.some(x=>x.source==='your KPI file');
-  const board=i<0?S.north?.board:S.teams[i]?.board, fileCharts_=anBoard(board), period=S.north?.board?.period;
-  const when=period?'Your website, sales and customer voice. '+esc(period.text):demoData?'Sample data, Sep 23 to Dec 21, 2026.'+(fileData?' Uploaded KPIs show your numbers.':''):fileData&&!S.findings?'From your KPI file.':S.findings?'From your files and connected tools.':'No data yet. Run an analysis in Data sources to fill this in.';
+  const when=sample?'':period?esc(period.text):demoData?'Sample data.'+(fileData?' Uploaded KPIs show your numbers.':''):fileData&&!S.findings?'From your KPI file.':S.findings?'From your files and connected tools.':'No data yet. Run an analysis in Data sources to fill this in.';
   const download=`<details class="menu"><summary class="btn alt">↓ Download</summary><div>${[['all','Everything'],['-1','Overview'],...teams.map(x=>[x[1],x[0].name])].map(o=>`<button data-act="anDownload" data-arg="${o[0]}">${esc(o[1])}<span aria-hidden="true">↓</span></button>`).join('')}</div></details>`;
-  const range=!demoData&&perf?`<label class="row small">Date range <select style="width:auto" data-change="anRange">${[3,6,12].map(n=>`<option value="${n}" ${+(S.anRange||3)===n?'selected':''}>Last ${n} months</option>`).join('')}</select></label>`:'<span></span>';
-  const compare=items.some(x=>x.before)?`<label class="row small" style="gap:8px"><button class="sw" role="switch" aria-checked="${S.anCompare!==false}" aria-label="Compare with the period before" data-act="anCompare"></button>${period?.compare?'Compare with '+esc(period.compare):'Compare with the period before'}</label>`:'';
-  const charts=fileCharts_?[]:items.filter(x=>x.series?.length>1&&!x.hide).map(anChart);
-  const panels=demoData&&!fileCharts_?AN_PANELS.filter(p=>!(p[1]==='Customer voice'&&i>=0&&isMarketing(S.teams[i]))&&items.some(x=>p[0].test(x.name)&&!x.hide)).map(p=>anBox(p[1],'Source: '+p[2],p[3]())):[];
-  const context=i>=0&&canSeeGoals()?btn('Edit these','nav','settings/goals/'+i,'alt sm'):i<0&&canSeeGoals()?btn('Edit goals','nav','settings/goals','alt sm'):'';
   const voice=i>=0&&isMarketing(S.teams[i])&&access(myRole()).features.comments, tab=voice?S.vTab||'Overview':'';
   const top=head('Analytics',when,may('export')?download:'')+tabBar(i<0?'Overview':teams.find(x=>x[1]===i)[0].name,[['Overview','analytics'],...teams.map(x=>[x[0].name,'analytics/'+x[1]])])+
     (voice?`<nav class="tabs" aria-label="Marketing views">${['Overview','Instagram','YouTube','Stores'].map(x=>`<button class="${tab===x?'on':''}" data-act="vTab" data-arg="${x}">${x}</button>`).join('')}</nav>`:'');
   if(voice&&tab!=='Overview') return top+voiceBody(tab);
-  return top+`<div class="an-filters">${range}${compare}</div>`+
-    (items.length&&items[0].plain?`<div class="an-kpis">${items.map(anCard).join('')}</div>${fileCharts_}`:items.length?`<section class="card panel col"><div class="row between wrap"><div><h2>${i<0?'KPIs':'KPIs, metrics and guardrails'}</h2><p class="small soft">${i<0?'The North Star and the KPIs your teams set up':'Set up by '+esc(S.teams[i].name)}</p></div>${context}</div><div class="an-kpis">${items.map(anCard).join('')}</div></section>${fileCharts_}${charts.length||panels.length?`<div class="an-two">${charts.join('')}${panels.join('')}</div>`:''}`
-    :`<div class="card col" style="align-items:center;text-align:center;padding:40px"><h2>No KPIs set up yet</h2><p class="mid">Analytics shows only the KPIs a team has added to its goals.</p>${context}</div>`)+(voice&&!fileCharts_?voiceBody('Overview'):'')+(i<0?salesBox():'');
+  // the sample figures filter by nothing but the customer voice, so the rest are shown as plain labels
+  const range=!demoData&&perf?`<label class="row small">Date range <select style="width:auto" data-change="anRange">${[3,6,12].map(n=>`<option value="${n}" ${+(S.anRange||3)===n?'selected':''}>Last ${n} months</option>`).join('')}</select></label>`:'';
+  const filters=sample&&voice?vFilters('Overview'):`<div class="an-filters"><span class="row wrap">${sample?anPill('Date range','2026 so far')+(i<0?anPill('Sources','All 6'):anPill('Device','All')):range}</span>${items.some(x=>x.before)?anToggle(was?'Compare with '+was:'Compare with the period before'):''}</div>`;
+  const goalsLink=canSeeGoals()?`<button type="button" class="link" data-act="nav" data-arg="settings/goals${i<0?'':'/'+i}">View in Goals ›</button>`:'';
+  let kpis;
+  if(!items.length) kpis=`<div class="card col" style="align-items:center;text-align:center;padding:40px"><h2>No KPIs set up yet</h2><p class="mid">Analytics shows only the KPIs a team has added to its goals.</p>${goalsLink}</div>`;
+  else if(i<0){const north=S.north?.name?anWords(S.north.name):'', first=items.find(x=>anWords(x.name)===north)||items[0], rest=items.filter(x=>x!==first);
+    kpis=anKpiCard(first,[],anWords(first.name)===north?'North Star':'')+(rest.length?anGroups(rest):'')}
+  else kpis=`<div class="row between wrap"><h2>KPIs, metrics and guardrails</h2>${goalsLink}</div>`+anGroups(items);
+  // real accounts keep a chart for each KPI that has a history, when their file draws none
+  const history=charts?'':items.filter(x=>x.series?.length>1&&!x.hide).map(anChart).join('');
+  return top+filters+kpis+charts+(history?`<div class="an-two">${history}</div>`:'')+(voice&&(sample||!charts)?voiceBody('Overview',true):'')+(i<0&&real()?salesBox():'');
 };
 const canSeeGoals=()=>can('teams')||isAdmin();
 // ----- analytics download: an Excel file with "About this file", then one sheet for each card and chart -----
@@ -2919,7 +3000,7 @@ function xlBook(sheets){
     ['xl/styles.xml',XL_STYLES],...files]);
 }
 // short sheet names for the charts, so they fit Excel's 31 letters
-const XL_SHORT=[[/revenue per visit by/i,'Revenue by week'],[/by week$/i,t=>t.replace(/ conversion rate| rate/i,'')],[/land on/i,'Landing pages'],[/no results/i,'Searches'],[/page speed/i,'Page speed'],[/returns by reason/i,'Returns'],[/returns by product/i,'Returns by type'],[/talk about/i,'Topics'],[/waiting for a reply/i,'Questions'],[/where visits/i,'Visit sources']];
+const XL_SHORT=[[/revenue per visit by month/i,'Revenue by month'],[/revenue per visit by/i,'Revenue by week'],[/by (week|month)$/i,t=>t.replace(/ conversion rate| rate/i,'')],[/land on/i,'Landing pages'],[/no results/i,'Searches'],[/page speed/i,'Page speed'],[/returns by reason/i,'Returns'],[/returns by product/i,'Returns by type'],[/talk about/i,'Topics'],[/waiting for a reply/i,'Questions'],[/where visits/i,'Visit sources']];
 const XL_HEADS=[[/returns by reason/i,['Reason','Returns','Share of returns']],[/returns by product/i,['Product type','Returns','Share of returns']],[/no results/i,['Search term','Searches with no results','Share of these top terms']],[/page speed/i,['Page type','Load time']]];
 const xlChange=v=>{const m=String(v).match(/^([↑↓])\s*([\d.]+)\s*(pts|%)?/);if(!m) return null;const n=(m[1]==='↓'?-1:1)*+m[2], pct=m[3]==='%';
   return {value:pct?{v:n/100,s:16}:{v:n,s:23},unit:pct?'%':'pts',says:/~$/.test(v)?'Little change':/!$/.test(v)?'Worse':'Better'}};
@@ -2932,8 +3013,9 @@ function xlChart(c,year){
   const parts=r=>String(r.c||'').split(' · ');
   if(c.style==='columns'){
     const goal=String(rows[0]?.t||''), unit=v=>v===''||v===undefined?'':xlNum(/%/.test(goal)?(+v).toFixed(2)+'%':/\$/.test(goal)?'$'+(+v).toFixed(2):String(v));
-    const measure=c.title.replace(/ by (week|month|year).*$/i,''), head=['Week starting',measure,...goal?['Goal']:[],'Note'];
-    return {head,notes,rows:rows.map(r=>[/^[A-Z][a-z]{2} \d+$/.test(r.l)?r.l+', '+year:r.l,unit(r.v),...goal?[xlNum(goal)]:[],r.n||''])};
+    const measure=c.title.replace(/ by (week|month|year).*$/i,''), two=rows.some(r=>r.b), monthly=/by month/i.test(c.title);
+    const head=[monthly?'Month':'Week starting',two?measure+' '+year:measure,...two?[measure+' '+(year-1)]:[],...goal?['Goal']:[],'Note'];
+    return {head,notes,rows:rows.map(r=>[/^[A-Z][a-z]{2}( \d+)?$/.test(r.l)?r.l+(monthly?' ':', ')+year:r.l,unit(r.v),...two?[unit(r.b)]:[],...goal?[xlNum(goal)]:[],r.n||''])};
   }
   if(c.style==='funnel'){
     const counts=rows.some(r=>/^[\d.,]+[KM]? · /.test(r.c)), goals=rows.some(r=>r.t);
@@ -3016,7 +3098,7 @@ function xlKpis(i,items){
     let change='',unit='',says='';
     if(a!==null&&b!==null&&(points||b)){const diff=points?a-b:(a-b)/Math.abs(b)*100;change=points?{v:+diff.toFixed(2),s:13}:{v:+(diff/100).toFixed(4),s:16};unit=points?'pts':'%';says=Math.abs(diff)<.05?'No change':(diff<0)===anLower(x.name)?'Better':'Worse'}
     const amount=(target.match(/\$?[\d,]*\.?\d+\s?(%|[KM]\b|s(ec)?\b)?/)||[''])[0];
-    const kind=!target?'':/no more than|or less|at most|under/i.test(target)?'No more than':/at least|or more/i.test(target)?'At least':'Goal';
+    const kind=!target?'':/no more than|or less|at most|under|^max/i.test(target)?'No more than':/at least|or more|^min/i.test(target)?'At least':'Goal';
     const note=xlPlain(x.note).replace(/^vs .*? before\.\s*/i,'').replace(/^(goal|target) [^.]*(\.\d+[^.]*)?\.$/i,'').replace(/^by year$/,'Change is by year.').replace(/^by (week|month)$/,'');
     const from=xlPlain(x.source)||(x.fromFile?'your KPI file':x.typed?'Typed in':'');
     return [team,type,xlPlain(x.name),value,before,change,unit,says,amount,kind,'Yes',from.replace(/^y/,'Y'),value?note:note||'No data yet.'];
@@ -3027,22 +3109,18 @@ function xlKpis(i,items){
 }
 const XL_ABOUT={KPIs:'Every KPI, metric and guardrail on this tab.',Sales:'Yearly sales numbers next to last year.','Sales funnel':'Visits at each step, from visit to purchase.',Returns:'Returns grouped by the reason given.',Searches:'Top search terms that return nothing.','Customer voice':'Comments, reviews and questions.',Topics:'What people talk about, with mood and change.','Mood by source':'Mood split for each source.',Questions:'The questions most people are waiting on.','Phone and computer':'Share of visits and buy rate by device.','Page speed':'Load time on phones by page type.','Landing pages':'Visits and buy rate for the pages people land on.','Visit sources':'Where visits come from, and how often each buys.',Quotes:'Examples of what customers said.'};
 function xlParts(i){
-  const items=anItems(i), demo=S.mode==='demo', board=i<0?S.north?.board:S.teams[i]?.board, sales=may('sales');
+  const sample=anSample(i), items=anItems(i), demo=S.mode==='demo', board=sample?{charts:sample.charts}:i<0?S.north?.board:S.teams[i]?.board, sales=may('sales');
   const charts=(board?.charts||[]).filter(c=>sales||!JSON.stringify(c.rows).includes('$'));
   const voice=i>=0&&isMarketing(S.teams[i])&&may('comments'), year=(S.north?.board?.period?.text||'2026').match(/\d{4}/)?.[0]||'';
   const range=xlRange()[0];
   const fromChart=c=>({short:(XL_SHORT.find(x=>x[0].test(c.title))||[0,c.title])[1],title:c.title,source:String(c.source||'').replace(/\. [A-Z][a-z]{2} \d.*$/,''),...xlChart(c,year)});
   const list=items.length?[xlKpis(i,items)]:[];
-  if(charts.length) charts.forEach(c=>{const s=fromChart(c);if(typeof s.short==='function')s.short=s.short(c.title);list.push(s)});
+  if(charts.length){charts.forEach(c=>{const s=fromChart(c);if(typeof s.short==='function')s.short=s.short(c.title);list.push(s)});if(sample&&voice)list.push(...xlVoice())}
   else{
     items.filter(x=>x.series?.length>1&&!x.hide).forEach(x=>{const money=String(x.value).includes('$'),pct=String(x.value).includes('%'),goal=anNum(x.target);
       const weekly=x.note==='by week';
       list.push({short:xlPlain(x.name).replace(/^online revenue per visit$/i,'Revenue').replace(/ conversion rate| rate/i,'')+' '+x.note,title:xlPlain(x.name)+' '+x.note,source:xlPlain(x.source),head:[weekly?'Week starting':'Period',xlPlain(x.name),...goal!==null?['Goal']:[]],notes:[],
         rows:x.series.map((v,k)=>[String(x.labels[k])+(weekly?', '+(year||'2026'):''),...[v,...goal!==null?[goal]:[]].map(n=>xlNum(money?'$'+n.toFixed(2):pct?n.toFixed(2)+'%':String(n)))])})});
-    if(demo) AN_PANELS.filter(p=>!(p[1]==='Customer voice'&&voice)&&items.some(x=>p[0].test(x.name)&&!x.hide)).forEach(p=>{const [,source,...extra]=p[2].match(/^(?:Tableau · )?()(.*)$/)||[];const read=xlFromPage(p[1],p[3]()), of=/^of /.test(extra[0]||'');
-      if(p[1]==='Customer voice'){read.style='strip';read.rows=read.rows.filter(r=>r.l!=='head').map(r=>({l:r.l,c:r.c}))}
-      if(of) read.rows.push({l:'foot',c:'Out of '+extra[0].slice(3)+'.'});
-      list.push(fromChart({...read,source:of?'':p[2]}))});
     if(voice) list.push(...xlVoice());
   }
   if(i<0){const s=xlSales();if(s)list.push(s)}
@@ -3052,7 +3130,7 @@ function xlParts(i){
 function xlRange(){
   const p=S.north?.board?.period;
   if(p) return [p.text,p.compare||''];
-  if(S.mode==='demo') return ['Sep 23 to Dec 21, 2026','Jun 24 to Sep 22, 2026'];
+  if(S.mode==='demo') return ['Jan 1 to Dec 21, 2026',AN_WAS];
   const months=Object.keys(S.findings?.performance?.months||{}).sort(), n=+(S.anRange||3), say=l=>l.length?[l[0],l.at(-1)].map(m=>MONTHS[+m.slice(5)-1]+' '+m.slice(0,4)).join(' to '):'';
   return [say(months.slice(-n))||'All the data added so far',months.length>=2*n?say(months.slice(-2*n,-n)):''];
 }
@@ -4159,7 +4237,7 @@ root.addEventListener('change',e=>{const c=e.target.dataset.change;if(c==='role'
   else if(c==='goalFiles'){goalFiles(e.target.files)}
   else if(c==='kpiImport'){const file=e.target.files[0], here=+e.target.dataset.team;if(file){if(file.size>200000)toast('That file is too large for a KPI list');else file.text().then(t=>importKpis(t,here))}e.target.value=''}
   else if(c==='vSet'){const t=e.target,k=t.dataset.key,f=vf();
-    if(k==='range')f.range=+t.value;else if(k==='q')f.q=t.value;else f[k]=t.checked?[...f[k],t.value]:f[k].filter(x=>x!==t.value);render()}
+    if(k==='range')f.range=+t.value||t.value;else if(k==='q')f.q=t.value;else f[k]=t.checked?[...f[k],t.value]:f[k].filter(x=>x!==t.value);render()}
   else if(c==='anRange'){S.anRange=+e.target.value;render()}});
 root.addEventListener('input',e=>{const id=e.target.dataset.note;if(!id)return;S.notes[id]=e.target.value;const t=S.tasks.find(x=>x.pid===id);if(t)t.note=e.target.value;save()});
 // set-up flow fields: keep answers while typing, without redrawing
