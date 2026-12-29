@@ -1801,7 +1801,7 @@ function savedToast(name,pid){
 }
 // Save to workspace starts here: the test setup is read over, then the workspace is picked
 function reviewBox(){
-  const p=P(S.studio), old=reviewOf(p), t=testOf(p,old), list=variantsOf(p), arms=list.length, d=defaultTest(p,arms), name='Variant '+(Math.min(dsState().v,arms-1)+1);
+  const p=P(S.studio), old=reviewOf(p), list=variantsOf(p), arms=list.length, cur=list[Math.min(dsState().v,arms-1)], t=testOf(p,old,cur.id), d=defaultTest(p,arms,cur), name='Variant '+(Math.min(dsState().v,arms-1)+1);
   const n=sampleSize(t), ctl=num(t.control)>0&&num(t.control)<100?Math.round(num(t.control)):Math.ceil(100/(arms+1)), each=Math.floor((100-ctl)/arms);
   const src=(k,from)=>tsChip(JSON.stringify(t[k])!==JSON.stringify(d[k])?'you':tsSrc(from),true);
   const rel=num(t.mde)&&num(t.baseline)?` (${t.down?'−':'+'}${Math.round(num(t.mde)/num(t.baseline)*100)}% relative)`:'';
@@ -1820,21 +1820,23 @@ function reviewBox(){
       ${row('Test dates',datesText(t),tsChip('calc',true))}
       ${row('Success criteria',t.criteria,src('criteria','ai'))}
       ${row('Owner and reviewers',who(owner).name+'. Reviewers: '+(others.join(', ')||'none yet'),tsChip('set',true))}</div></div>
-    <footer class="row between wrap">${canDesign()&&can('studio')?'<button type="button" class="btn alt rv-edit" data-act="rvEdit">✎ Edit test setup</button>':'<span></span>'}<button type="button" class="btn" id="rv-ok" data-act="rvOk">Looks right, continue</button></footer></div></div>`;
+    <footer class="row between wrap">${canTest(old,cur)?'<button type="button" class="btn alt rv-edit" data-act="rvEdit">✎ Edit test setup</button>':'<span></span>'}<button type="button" class="btn" id="rv-ok" data-act="rvOk">Looks right, continue</button></footer></div></div>`;
 }
 async function saveDesign(gid){
   const p=P(S.studio), g=(S.groups||[]).find(x=>x.id===gid); if(!p||!g||!canDesign()) return;
   const from=keyOf(p), old=reviewOf(p), variants=JSON.parse(JSON.stringify(variantsOf(p))), approvals={};
   Object.entries(old?.approvals||{}).forEach(([k,ids])=>approvals[k]=ids.filter(id=>JSON.stringify(old.variants.find(v=>v.id===id)?.style)===JSON.stringify(variants.find(v=>v.id===id)?.style)));
   const gift=isGift(p.t), decisions=old?.decisions||{who:p.users||(gift&&!shared()?'Gift giver · Like Linda, 52, a teacher':''),for:p.kpi,run:'',keep:p.goal?p.kpi+' reaches '+p.goal:'',stop:''};
-  const extra={test:testOf(p,old),group:gid,sev:p.sev||'',where:gift?'Gift shopping › Gifts page and Gift guide':DESIGN[p.id]?.screen||''};
+  const mine=variants.filter(v=>v.by===meId()||(S.tests||{})[testKey(p,v.id)]&&canTest(old,v));
+  const tests=Object.fromEntries(mine.map(v=>[v.id,testOf(p,old,v.id)]));
+  const extra={tests,group:gid,sev:p.sev||'',where:gift?'Gift shopping › Gifts page and Gift guide':DESIGN[p.id]?.screen||''};
   if(shared()){
     // the draft is only let go once the server has it
-    try{const v=await call('/api/workspace',{op:'review',pid:from||p.id,title:p.t,variants,decisions,...extra});delete (S.drafts||{})[p.id+p.t];delete (S.tests||{})[p.id+p.t];modal=null;apply(v,true)}
+    try{const v=await call('/api/workspace',{op:'review',pid:from||p.id,title:p.t,variants,decisions,...extra});delete (S.drafts||{})[p.id+p.t];dropTests(p);modal=null;apply(v,true)}
     catch(e){return toast(e.message)}
   }else{
-    (S.reviews=S.reviews||{})[from||p.id]={title:p.t,creator:old?.creator||meId(),at:Date.now(),...extra,variants,approvals,decisions,comments:old?.comments||[],final:(old?.final||[]).every(x=>JSON.stringify(old.variants.find(v=>v.id===x)?.style)===JSON.stringify(variants.find(v=>v.id===x)?.style))?old?.final:undefined};
-    delete (S.drafts||{})[p.id+p.t];
+    (S.reviews=S.reviews||{})[from||p.id]={title:p.t,creator:old?.creator||meId(),at:Date.now(),...extra,test:old?.test,tests:{...old?.tests,...tests},variants,approvals,decisions,comments:old?.comments||[],final:(old?.final||[]).every(x=>JSON.stringify(old.variants.find(v=>v.id===x)?.style)===JSON.stringify(variants.find(v=>v.id===x)?.style))?old?.final:undefined};
+    delete (S.drafts||{})[p.id+p.t];dropTests(p);
   }
   modal=null;render();savedToast(g.name,gid);
 }
@@ -1848,7 +1850,7 @@ const codeOf=(pid,r,at)=>{
 };
 // ready to paste into Jira or Confluence
 const ticketOf=(pid,r)=>{
-  const p=P(probOf(pid)), ids=finalOf(r), t=testOf(p||{id:probOf(pid),t:r.title},r), d=r.decisions||{};
+  const p=P(probOf(pid)), ids=finalOf(r), t=testOf(p||{id:probOf(pid),t:r.title},r,ids[0]), d=r.decisions||{};
   const build=ids.map(x=>{const k=numOf(r,x)-1, v=r.variants[k], st=v.style, what=changeOf(pid,r,v);
     return `Variant ${k+1}${what?': '+what:''}\n- Style: ${dsPick('btn',st.btn)[1].toLowerCase()} buttons, ${dsPick('card',st.card)[1].toLowerCase()} cards, ${st.corners} corners, ${st.spacing} spacing, ${dsPick('font',st.font)[1]}.${isGift(r.title)?'\n- Includes gift finder, '+(st.chips?'budget chips, ':'')+'gift wrap, delivery date and a gift guide page.':''}${st.rows?'\n'+st.rows.map(x=>'- '+x[0]+': '+x[1]).join('\n'):''}`}).join('\n\n');
   return `Title: ${r.title}\n${r.sev?'Priority: '+r.sev+'\n':''}${r.where?'Where: '+r.where+'\n':''}\nProblem\n${p?.sum||r.title}\n\nWhat to build\n${build}\n\nAcceptance criteria\n- ${ids.length>1?'Each finalized variant matches its design':'The page matches the finalized design'} on phone and desktop.\n- Checkout logic is unchanged.\n- The change sits behind an A/B test flag.\n- A tracking event records the result${t.metric?' for '+t.metric:''}.\n\nMeasurement\nFor: ${d.who||'not decided'}\nKPI: ${d.for||t.metric||'not decided'}\nKeep it if: ${d.keep||'not decided'}\nA/B test split: ${splitText(t,ids.length,ids.map(x=>numOf(r,x)))}.`;
@@ -1858,10 +1860,10 @@ const promptCards=(pid,r,name)=>{const ids=finalOf(r);if(!ids.length||!(isCreato
   const card=(label,act,text)=>`<details class="card ds-ticket"><summary><b>${esc(label)}${name?' · '+esc(name):''}</b><button type="button" class="btn alt sm" data-act="${act}" data-arg="${esc(pid)}" aria-label="Copy ${esc(label)}">Copy</button></summary><pre class="box">${esc(text)}</pre></details>`;
   return card('Jira / Confluence ticket','wsCopy',ticketOf(pid,r))+card('Code prompt for '+namesOf(r,ids),'finCopy',finalCode(pid,r))};
 function iteration(pid,r){
-  const a=approvers(r), c=approvalCount(r), kind=isGift(r.title)?'gift':'rows', done=finalOf(r).length;
+  const a=approvers(r), c=approvalCount(r), kind=isGift(r.title)?'gift':'rows', done=finalOf(r).length, run=r.tests?.[finalOf(r)[0]||r.variants[0].id]||r.test;
   return `<a class="ds-iter" href="#workspace/${esc(pid)}">${thumb(kind,pid,r.variants[0].style)}<div class="col grow" style="gap:8px"><div class="row">${r.sev?pill(esc(r.sev),r.sev==='High'?'#e5484d':''):''}<span class="an-chip ${done?'good':''}">${done?'Finalized':'Voting open'}</span></div>
     <div><h3>${esc(r.title)}</h3><p class="small soft">${r.variants.length>1?r.variants.length+' variants':'Variant 1'} · ${changeCount(kind,pid,r.variants[0].style)}</p></div>
-    <div class="ds-facts">${[['Who it is for',r.decisions.who],['Location',r.where],['KPI',r.decisions.for],['Run',r.test?.start?dayText(r.test.start)+' to '+dayText(plusDays(r.test.start,7*(+r.test.weeks||4)-1),true):r.decisions.run]].map(x=>`<div><span class="small soft">${x[0]}</span><br><span class="small">${esc(x[1]||'Not decided yet')}</span></div>`).join('')}</div>
+    <div class="ds-facts">${[['Who it is for',r.decisions.who],['Location',r.where],['KPI',r.decisions.for],['Run',run?.start?dayText(run.start)+' to '+dayText(plusDays(run.start,7*(+run.weeks||4)-1),true):r.decisions.run]].map(x=>`<div><span class="small soft">${x[0]}</span><br><span class="small">${esc(x[1]||'Not decided yet')}</span></div>`).join('')}</div>
     <div class="row between wrap"><span class="row">${faces(a.others)}<span class="small soft">${c.done} of ${c.of} voted</span></span><span class="small soft">${esc(who(r.creator).name)}${r.at?' · '+new Date(+r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}</span></div></div></a>`;
 }
 const THUMB='<svg class="thumb-up" viewBox="145 107 176 166" aria-hidden="true"><path fill="#f2b445" d="M153 171h33v87h-33z"/><path fill="#f7cd63" d="M198 171l31-57c11 0 19 8 19 19v38h49c11 0 18 9 16 19l-12 61c-2 9-8 15-17 15h-86z"/></svg>';
@@ -1874,8 +1876,8 @@ const numOf=(r,vid)=>r.variants.findIndex(v=>v.id===vid)+1;
 const namesOf=(r,ids)=>ids.map(x=>'Variant '+numOf(r,x)).join(' and ');
 const isCreator=r=>r.creator===meId()&&!!groupOf(r)?.members.includes(meId());
 const picksOf=(pid,r)=>r.variants.filter(v=>(S.pick?.[pid]||[]).includes(v.id)).map(v=>v.id).slice(0,2);
-const finalCode=(pid,r)=>{const ids=finalOf(r), t=testOf(P(probOf(pid))||{id:probOf(pid),t:r.title},r);
-  return ids.map(x=>codeOf(pid,r,numOf(r,x)-1)).join('\n\n')+'\n\n'+testText(r,t,ids)};
+const finalCode=(pid,r)=>{const ids=finalOf(r), p=P(probOf(pid))||{id:probOf(pid),t:r.title};
+  return ids.map(x=>codeOf(pid,r,numOf(r,x)-1)).join('\n\n')+'\n\n'+ids.map(x=>testText(r,testOf(p,r,x),ids).replace('A/B TEST SETUP','A/B TEST SETUP'+(ids.length>1?' · Variant '+numOf(r,x):''))).join('\n\n')};
 // the whole test setup, so the experiment can be built along with the change
 const testText=(r,t,ids)=>{const n=sampleSize(t), pts=/%/.test(t.baseline)?' pts':'', list=a=>(a||[]).filter(Boolean).join(', ')||'none';
   const end=t.start?plusDays(t.start,7*(+t.weeks||4)-1):'', decide=t.decide||(end?plusDays(end,4):'');
@@ -1914,8 +1916,8 @@ const num=v=>{const m=String(v??'').match(/-?\d+(\.\d+)?/);return m?+m[0]:NaN};
 const isoDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dayText=(v,year)=>v?new Date(v+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',...(year?{year:'numeric'}:{})}):'';
 const plusDays=(v,n)=>{const d=new Date(v+'T12:00');d.setDate(d.getDate()+n);return isoDay(d)};
-function defaultTest(p,arms){
-  const sol=solsOf(p.id)[Number(solKey(p.id).split(',')[0])]||solsOf(p.id)[0]||{t:'this change'};
+function defaultTest(p,arms,v){
+  const own=v?.style?.opt, sol=(own!==undefined&&own!==''&&own!=='all'?solsOf(p.id)[+own]:null)||solsOf(p.id)[Number(solKey(p.id).split(',')[0])]||solsOf(p.id)[0]||{t:'this change'};
   const start=new Date();start.setDate(start.getDate()+7);while(start.getDay()!==1)start.setDate(start.getDate()+1);
   const pct=v=>/%/.test(String(v||'')), mde=pct(p.now)&&pct(p.goal)?String(Math.round(Math.abs(num(p.goal)-num(p.now))*100)/100):'';
   const metric=shortName(p.kpi)||'', down=mde!==''&&num(p.goal)<num(p.now);
@@ -1925,7 +1927,16 @@ function defaultTest(p,arms){
     start:isoDay(start),weeks:String(Math.max(4,2*(arms+1))),minDays:'14',criteria:`Ship the winner if ${shortName(p.kpi)||'the primary metric'} beats control at the chosen confidence and no guardrail metric is breached.`,
     stopGuard:true,stopEarly:true,stopDate:false,decide:'',extra:[],risks:['Novelty effect in week 1','Overlap with other tests'],rationale:''};
 }
-const testOf=(p,r)=>({...defaultTest(p,(r?.variants.length)||variantsOf(p).length),...((S.tests||{})[p.id+p.t]||r?.test||{})});
+// each variant has its own setup. A design saved before that keeps its one shared setup until a variant's own is saved
+const testKey=(p,vid)=>p.id+p.t+'|'+vid;
+const testVariant=(p,r,vid)=>{const list=r?.variants||variantsOf(p);return list.find(x=>x.id===vid)||variantsOf(p).find(x=>x.id===vid)||list[0]};
+const testOf=(p,r,vid)=>{const v=testVariant(p,r,vid);
+  return {...defaultTest(p,(r?.variants.length)||variantsOf(p).length,v),...((S.tests||{})[testKey(p,v?.id)]||r?.tests?.[v?.id]||(r?.test?.by?r.test:null)||{})}};
+// a variant's setup is changed by whoever made the variant, an admin or a product manager
+const canTest=(r,v)=>{const role=myRole();if(!v) return false;
+  if(role!=='Admin'&&r&&!groupOf(r)?.members.includes(meId())) return false;
+  return v.by===meId()||role==='Admin'||role==='Product manager'};
+const dropTests=(p,vid)=>Object.keys(S.tests||{}).forEach(k=>{if(vid?k===testKey(p,vid):k.startsWith(p.id+p.t+'|'))delete S.tests[k]});
 function sampleSize(t){
   const p1=num(t.baseline)/100, d=num(t.mde)/100;
   const p2=t.down?p1-d:p1+d;
@@ -1937,13 +1948,16 @@ const splitText=(t,arms,nums)=>{const c=num(t.control)>0&&num(t.control)<100?Mat
   return ['Control '+c+'%',...Array.from({length:arms},(_,i)=>'Variant '+(nums?nums[i]:i+1)+' '+each+'%')].join(' / ')};
 const datesText=t=>t.start?`${dayText(t.start)} to ${dayText(plusDays(t.start,7*(+t.weeks||4)-1),true)} (${+t.weeks||4} weeks)`:'Not decided yet';
 function testCard(p,r,pid){
-  const t=testOf(p,r), fin=r?finalOf(r):[], arms=fin.length||(r?r.variants.length:variantsOf(p).length), n=sampleSize(t), by=(S.tests||{})[p.id+p.t]?.by||r?.test?.by;
+  const studio=/^#\/?studio/.test(location.hash), list=studio||!r?variantsOf(p):r.variants;
+  const at=Math.max(0,Math.min(studio?dsState().v:(S.tsTab||{})[pid]||0,list.length-1)), v=list[at];
+  const t=testOf(p,r,v.id), fin=r?finalOf(r):[], arms=fin.length||list.length, n=sampleSize(t), by=(S.tests||{})[testKey(p,v.id)]?.by||r?.tests?.[v.id]?.by||r?.test?.by;
+  const tabs=list.length>1?`<div class="vchips" role="group" aria-label="Test setup for each variant">${list.map((x,k)=>`<button type="button" class="v ${k===at?'on':''}" aria-pressed="${k===at}" data-act="${studio?'dsVar':'tsTab'}" data-arg="${studio?k:esc(pid)+'|'+k}">Variant ${k+1}</button>`).join('')}</div>`:'';
   const lift=num(t.mde)&&num(t.baseline)?` (${t.down?'−':'+'}${Math.round(num(t.mde)/num(t.baseline)*100)}% relative)`:'';
   const row=(k,v)=>`<div><span class="k">${k}</span><span class="t">${esc(v||'Not decided yet')}</span></div>`;
-  return `<div class="card ts"><div class="row between"><h2>Test setup</h2>${by?`<span class="ts-src">✎ Saved by ${esc(who(by).name.split(' ')[0])}</span>`:tsChip('ai',true)}</div>
+  return `<div class="card ts"><div class="row between"><h2>Test setup</h2>${by?`<span class="ts-src">✎ Saved by ${esc(who(by).name.split(' ')[0])}</span>`:tsChip('ai',true)}</div>${tabs}
     ${row('Hypothesis',t.hypothesis)}${row('Primary metric',t.metric&&t.metric+(t.baseline?'. Baseline '+t.baseline+'.':''))}${row('Minimum detectable effect',t.mde&&(t.down?'−':'+')+t.mde+(/%/.test(t.baseline)?' pts':'')+lift)}
     ${row('Variants and traffic split',splitText(t,arms,fin.length?fin.map(x=>numOf(r,x)):null))}${row('Sample size',n?n.toLocaleString('en-US')+' visitors per variant':'')}${row('Test dates',datesText(t))}${r&&t.rationale?row('Rationale',t.rationale):''}
-    <div><button type="button" class="link" data-act="tsOpen" data-arg="${esc(pid)}">${r&&(fin.length||!can('studio'))?'View full test setup':'View and edit test setup'} →</button></div></div>`;
+    <div><button type="button" class="link" data-act="tsOpen" data-arg="${esc(pid)}|${esc(v.id)}">${canTest(r,v)&&!fin.length?'View and edit test setup':'View full test setup'} →</button></div></div>`;
 }
 const TS_SRC={ai:['✦','Suggested by kae.do'],data:['▤','From your data'],ga:['▥','Google Analytics'],goals:['◎','From Goals'],doc:['▤','Company doc'],set:['⚇','Settings'],calc:['fx','Calculated by kae.do'],you:['✎','Edited by you']};
 // only the demo has Google Analytics, Goals and a company document to point to
@@ -1951,7 +1965,7 @@ const tsSrc=k=>shared()&&['ga','goals','doc'].includes(k)?'data':k;
 const tsChip=(k,short)=>{const [i,l]=TS_SRC[k];return `<span class="ts-chip ${k}" title="${l}"><i aria-hidden="true">${i}</i>${short?`<span class="sr">${l}</span>`:l}</span>`};
 const TS_AUDIENCE=['All visitors to this page','New visitors','Returning visitors','Phone visitors','Signed-in customers'];
 function testBox(){
-  const {p,key,t,edit,d}=S.ts, r=(S.reviews||{})[key], full=P(p.id)||p, n=sampleSize(t), arms=r?r.variants.length:variantsOf(p).length, off=edit?'':'disabled';
+  const {p,key,vid,t,edit,d}=S.ts, r=(S.reviews||{})[key], at=(r?.variants.some(x=>x.id===vid)?r.variants:variantsOf(p)).findIndex(x=>x.id===vid), full=P(p.id)||p, n=sampleSize(t), arms=r?r.variants.length:variantsOf(p).length, off=edit?'':'disabled';
   const changed=k=>JSON.stringify(t[k])!==JSON.stringify(d[k]);
   const tag=(k,src,short)=>src?tsChip(changed(k)?'you':tsSrc(src),short||(!changed(k)&&(src==='ai'||src==='calc'))):'';
   const field=(k,label,src,body,hint,short)=>`<div class="ts-f"><div class="ts-l"><label for="ts-${k}">${label}</label>${tag(k,src,short)}</div>${body}${hint?`<p class="ts-hint">${esc(hint)}</p>`:''}</div>`;
@@ -1972,7 +1986,7 @@ function testBox(){
   const people=(label,list,none)=>`<div class="ts-f"><div class="ts-l"><span>${label}</span>${tsChip('set')}</div><div class="ts-chips">${list.length?list.map(person).join(''):`<em>${none}</em>`}</div></div>`;
   const used=['ai',tsSrc('ga'),tsSrc('goals'),tsSrc('doc'),'set','calc','you'];
   return `<div class="overlay drawer"><form class="card modal ts-panel" role="dialog" aria-modal="true" aria-label="Test setup" data-form="tsSave" novalidate>
-    <div class="ts-body"><header class="ts-head"><div class="ts-title"><h2>Test setup</h2>${t.by?`<span class="ts-chip ai"><i aria-hidden="true">✦</i>Saved by ${esc(who(t.by).name.split(' ')[0])}</span>`:tsChip('ai',true)}<button type="button" class="ts-close" data-act="close" aria-label="Close">✕</button></div>
+    <div class="ts-body"><header class="ts-head"><div class="ts-title"><h2>Test setup · Variant ${at+1}</h2>${t.by?`<span class="ts-chip ai"><i aria-hidden="true">✦</i>Saved by ${esc(who(t.by).name.split(' ')[0])}</span>`:tsChip('ai',true)}<button type="button" class="ts-close" data-act="close" aria-label="Close">✕</button></div>
       <p class="ts-sub">${esc(shortName(full.t))}. ${arms===1?'Variant 1 is':arms+' variants are'} tested against the current page (control).</p>
       <p class="ts-hint" style="font-weight:600">Where each field comes from</p><div class="ts-legend">${[...new Set(used)].map(k=>tsChip(k)).join('')}</div></header>
     ${section('1. Hypothesis',area('hypothesis','Hypothesis','ai')+`<div class="ts-f"><div class="ts-l"><span>Problem statement</span>${tsChip(tsSrc('doc'))}</div><div class="ts-box">${esc(full.sum||full.t)}</div><p class="ts-hint">Taken from the problem you opened.</p></div>`)}
@@ -3689,13 +3703,14 @@ const ACT={
   dsOpen:a=>{const [pid,k]=a.split('|'),p=P(probOf(pid));if(p)showVariant(p,+k);dsState().after=true;(S.dsFrom=S.dsFrom||{})[probOf(pid)]=pid;go('studio/'+probOf(pid));window.scrollTo(0,0)},
   wsAdd:pid=>{const id=probOf(pid);(S.dsFrom=S.dsFrom||{})[id]=pid;S.studio=id;dsState().after=true;dsEdit(null,true);go('studio/'+id);window.scrollTo(0,0)},
   dsSave:()=>{if(!P(S.studio)||!canDesign()||!may('send'))return;S.tsBack=false;rePop(reviewBox)},
-  rvEdit:()=>{S.tsBack=true;ACT.tsOpen(keyOf(P(S.studio))||S.studio)},
+  rvEdit:()=>{S.tsBack=true;const list=variantsOf(P(S.studio));ACT.tsOpen((keyOf(P(S.studio))||S.studio)+'|'+list[Math.min(dsState().v,list.length-1)].id)},
   rvOk:()=>{S.wsm={sel:reviewOf(P(S.studio))?.group};rePop(saveBox)},
   wsNew:back=>{const mine=activePeople().find(p=>idOf(p)===meId());S.wsm={...S.wsm,back,teams:mine?[mine.team]:[],gone:[],title:'',bio:''};rePop(createBox)},
   wsDrop:id=>{S.wsm.gone.push(id);rePop(createBox)},
   wsPeek:a=>{const [pid,k]=a.split('|'),r=S.reviews[pid];pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Design"><div class="row between"><h2>Variant ${+k+1}</h2><button type="button" class="link" data-act="close" aria-label="Close">✕</button></div>${dsBoard(isGift(r.title)?'gift':'rows',probOf(pid),r.variants[+k].style,{after:true,vid:r.variants[+k].id,phone:true})}</div></div>`)},
-  tsOpen:key=>{const p=P(probOf(key));if(!p)return;const r=(S.reviews||{})[key]||null;
-    S.ts={p:{id:p.id,t:p.t},key,t:JSON.parse(JSON.stringify(testOf(p,r))),d:defaultTest(p,r?r.variants.length:variantsOf(p).length),edit:canDesign()&&can('studio')};
+  tsTab:a=>{const [pid,k]=a.split('|');(S.tsTab=S.tsTab||{})[pid]=+k;render()},
+  tsOpen:a=>{const [key,id]=a.split('|'),p=P(probOf(key));if(!p)return;const r=(S.reviews||{})[key]||null, v=testVariant(p,r,id);
+    S.ts={p:{id:p.id,t:p.t},key,vid:v.id,t:JSON.parse(JSON.stringify(testOf(p,r,v.id))),d:defaultTest(p,r?r.variants.length:variantsOf(p).length,v),edit:canTest(r,v)};
     modal={type:'set',body:testBox()};render()},
   tsSet:a=>{const [k,v]=a.split('|'),t=S.ts.t;t[k]=v==='custom'?(t.control&&!['70','90'].includes(t.control)?t.control:'60'):v;tsRedraw()},
   tsStep:a=>{const [k,by]=a.split('|'),t=S.ts.t,lim={mde:[.1,50],minDays:[7,56],weeks:[1,26]}[k];
@@ -3704,7 +3719,7 @@ const ACT={
   tsDrop:a=>{const [k,i]=a.split('|');S.ts.t[k]=S.ts.t[k].filter((x,n)=>n!==+i);tsRedraw()},
   tabClose:id=>{const p=P(id);if(!p)return;if(!unsent(p))return ACT.tabGone(id);
     const n=S.dsTabs.indexOf(id)+1;pop(`<div class="overlay"><div class="card modal col" role="dialog" aria-modal="true" aria-label="Close tab ${n}?"><h2>Close tab ${n}?</h2><p class="mid">${tabName(p)} has changes that are not saved to a workspace. If you close this tab, they are lost.</p><div class="row" style="justify-content:flex-end"><button type="button" class="btn alt" data-act="close">Keep open</button><button type="button" class="btn" style="background:var(--danger-solid);border-color:var(--danger-solid)" data-act="tabGone" data-arg="${id}">Close tab</button></div></div></div>`)},
-  tabGone:id=>{const p=P(id);if(p){delete (S.drafts||{})[p.id+p.t];delete (S.tests||{})[p.id+p.t]}
+  tabGone:id=>{const p=P(id);if(p){delete (S.drafts||{})[p.id+p.t];dropTests(p)}
     S.dsTabs=(S.dsTabs||[]).filter(x=>x!==id);modal=null;
     if(S.studio===id){S.studio=S.dsTabs[0]||null;go(S.studio?'studio/'+S.studio:'problems')}else render()},
   wsCode:pid=>{if(!may('tickets'))return;navigator.clipboard?.writeText(codeOf(pid,S.reviews[pid])).then(()=>toast('Code prompt copied'),()=>toast('Copy is blocked in this browser'))},
@@ -3804,19 +3819,19 @@ const SETFORMS={
   myname:d=>{const name=String(d.name||'').trim();if(!name)return toast('Enter your name');modal=null;render();send({op:'myname',text:name})},
   wsSave:()=>saveDesign(S.wsm.sel),
   wsDrop:()=>{const [pid,vid]=String(S.wsm?.drop||'').split('|'),r=(S.reviews||{})[pid];if(!r)return;const title=r.title;
-    r.variants=r.variants.filter(x=>x.id!==vid);Object.keys(r.approvals).forEach(k=>r.approvals[k]=r.approvals[k].filter(x=>x!==vid));
+    r.variants=r.variants.filter(x=>x.id!==vid);Object.keys(r.approvals).forEach(k=>r.approvals[k]=r.approvals[k].filter(x=>x!==vid));delete r.tests?.[vid];
     modal=null;if(!r.variants.length){delete S.reviews[pid];go('workspace')}else render();toast('Variant deleted');if(shared())send({op:'unvariant',pid,title,variant:vid})},
-  tsSave:()=>{const {p,key,t,edit}=S.ts, r=(S.reviews||{})[key];if(!edit)return;
+  tsSave:()=>{const {p,key,vid,t,edit}=S.ts, r=(S.reviews||{})[key];if(!edit)return;
     const test={...t,by:meId()};
-    if(r){r.test=test;delete (S.tests||{})[p.id+p.t];if(shared())send({op:'test',pid:key,test})}
-    else (S.tests=S.tests||{})[p.id+p.t]=test;
+    if(r?.variants.some(x=>x.id===vid)){(r.tests=r.tests||{})[vid]=test;dropTests(p,vid);if(shared())send({op:'test',pid:key,variant:vid,test})}
+    else (S.tests=S.tests||{})[testKey(p,vid)]=test;
     modal=null;if(S.tsBack){S.tsBack=false;rePop(reviewBox)}else render();toast('Test setup saved')},
   teamsabout:d=>{S.teams.forEach((t,i)=>t.about=String(d['t'+i]||'').trim());modal=null;render();toast('Saved')},
   dsDel:()=>{const p=P(S.studio), vid=S.wsm?.delV;if(!p||!vid||!canDesign())return;
     const me=meId(), list=variantsOf(p), key=keyOf(p), r=reviewOf(p), shown=r?.variants.some(x=>x.id===vid&&x.by===me), rest=list.filter(x=>x.by===me&&x.id!==vid);
     if((S.drafts||{})[p.id+p.t]){if(rest.length)S.drafts[p.id+p.t]=rest;else delete S.drafts[p.id+p.t]}
     if(shown){
-      r.variants=r.variants.filter(x=>x.id!==vid);
+      r.variants=r.variants.filter(x=>x.id!==vid);delete r.tests?.[vid];dropTests(p,vid);
       Object.keys(r.approvals).forEach(k=>r.approvals[k]=r.approvals[k].filter(x=>x!==vid));
       if(!r.variants.length) delete S.reviews[key];
     }
@@ -4076,7 +4091,7 @@ const EDITS={
   roles:'roleEdit roleaccess createRole newrole teamRoleNew teamrole teamRoleDel toggle scope',
   connect:'openConn conn unconn unsocial social analyze runAgain runNow rmOwn trimOwn own files delrec gaOn gaOff gaprop gaAccess countNow',
   problems:'pick assign',
-  studio:'siteRedo dsAdd dsDelAsk dsDel dsFont dsIdea dsSave dsSet dsTie dsChat useAI rvEdit rvOk tsSave tsAdd tsDrop tsExtra tsF tsTick tsField tsSet',
+  studio:'siteRedo dsAdd dsDelAsk dsDel dsFont dsIdea dsSave dsSet dsTie dsChat useAI rvEdit rvOk',
   workspace:'dsApprove dsComment dsUncomment finPick finDo finUndo finClear wsNew wsCreate wsSave wsAdd wsArch wsDelAsk wsDelete wsDrop wsDropAsk',
   tasks:'move',
   company:'company logo logoRemove'};

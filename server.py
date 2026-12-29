@@ -275,6 +275,11 @@ def can_design(db, user):
     return isinstance(n, int) and 0 <= n < len(teams) and "marketing" in str(teams[n].get("name", "")).lower()
 
 
+def may_test(user, variant):
+    """A variant's test setup is changed by whoever made the variant, an admin or a product manager."""
+    return user["role"] in ("Admin", "Product manager") or variant["by"] == user["email"]
+
+
 def clean_test(new, old, me):
     """The test setup saved with a design: short texts, short lists and ticks. Whoever changed it is recorded."""
     if not isinstance(new, dict) or len(json.dumps(new)) > 8000:
@@ -293,7 +298,7 @@ def clean_test(new, old, me):
 # which page a change belongs to. Someone who can only view that page cannot make it
 NEEDS = {"choose": ("problems",), "note": ("studio", "tasks", "problems"), "status": ("tasks",), "group": ("workspace",),
          "ungroup": ("workspace",), "archive": ("workspace",), "review": ("workspace",), "unvariant": ("workspace", "studio"),
-         "test": ("studio", "workspace"), "decide": ("workspace",), "approve": ("workspace",), "comment": ("workspace",), "uncomment": ("workspace",),
+         "decide": ("workspace",), "approve": ("workspace",), "comment": ("workspace",), "uncomment": ("workspace",),
          "finalise": ("workspace",), "renameTeam": ("teams",)}
 
 
@@ -386,6 +391,7 @@ def change(db, user, body):
             pid, r = key, reviews.get(key)
             old = r if r and r["title"] == title else None
             variants = [dict(v) for v in old["variants"]] if old else []
+            saved_as = {}  # the id a variant was sent with, and the one it is kept under
             for v in body.get("variants")[:12] if isinstance(body.get("variants"), list) else []:
                 if not (isinstance(v, dict) and isinstance(v.get("style"), dict) and re.fullmatch(r"v\d{1,3}", str(v.get("id")))):
                     continue
@@ -400,27 +406,40 @@ def change(db, user, body):
                 found = next((o for o in variants if o["id"] == v["id"]), None)
                 if found and found["by"] == me:
                     found["style"] = style
+                    saved_as[v["id"]] = v["id"]
                 elif len(variants) < 12:
                     new_id = v["id"] if not found else "v%d" % (1 + max(int(o["id"][1:]) for o in variants))
                     variants.append({"id": new_id, "by": me, "style": style})
+                    saved_as[v["id"]] = new_id
             if not variants:
                 return "There is no design to save."
             before = {v["id"]: v["style"] for v in old["variants"]} if old else {}
             same = {v["id"] for v in variants if before.get(v["id"]) == v["style"]}  # a changed design needs approving again
             decisions = old["decisions"] if old else {str(k)[:8]: str(x)[:200] for k, x in list((body.get("decisions") or {}).items())[:8]}
             test = clean_test(body.get("test"), old.get("test") if old else None, me)
-            reviews[pid] = {"test": test, "title": title, "creator": old["creator"] if old else me, "variants": variants,
+            tests = dict(old.get("tests") or {}) if old else {}  # one setup for each variant
+            sent = body.get("tests") if isinstance(body.get("tests"), dict) else {}
+            for given, value in list(sent.items())[:12]:
+                v = next((o for o in variants if o["id"] == saved_as.get(given, given)), None)
+                if v and may_test(user, v):
+                    cleaned = clean_test(value, tests.get(v["id"]), me)
+                    if cleaned:
+                        tests[v["id"]] = cleaned
+            reviews[pid] = {"tests": tests, "test": test, "title": title, "creator": old["creator"] if old else me, "variants": variants,
                             "group": gid, "at": int(time.time() * 1000),
                             "sev": str(body.get("sev", ""))[:20], "where": str(body.get("where", ""))[:120],
                             "approvals": {k: [i for i in ids if i in same] for k, ids in old["approvals"].items()} if old else {},
                             "decisions": decisions, "comments": old["comments"] if old else []}
             if old and old.get("final") and all(i in same for i in old["final"]):
                 reviews[pid]["final"] = old["final"]  # changing a finalized variant takes that back
-        elif op == "test" and r and can_design(db, user) and isinstance(body.get("test"), dict):
-            r["test"] = clean_test(body["test"], None, me)
+        elif op == "test" and r and isinstance(body.get("test"), dict) \
+                and any(v["id"] == body.get("variant") and may_test(user, v) for v in r["variants"]):
+            tests = r.setdefault("tests", {})
+            tests[body["variant"]] = clean_test(body["test"], tests.get(body["variant"]), me)
         elif op == "unvariant" and r and can_design(db, user) and r["title"] == str(body.get("title", ""))[:200] \
                 and any(v["id"] == body.get("variant") and v["by"] == me for v in r["variants"]):
             r["variants"] = [v for v in r["variants"] if v["id"] != body["variant"]]  # only the person who made it
+            r.get("tests", {}).pop(body["variant"], None)
             r["approvals"] = {k: [i for i in ids if i != body["variant"]] for k, ids in r["approvals"].items()}
             r["final"] = [i for i in r.get("final", []) if i != body["variant"]]
             if not r["variants"]:
