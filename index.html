@@ -306,8 +306,8 @@ table.goal-tree{border-collapse:separate;border-spacing:0}.goal-tree tr.gap td{h
 @keyframes scan{to{top:calc(100% + 140px)}}@keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.scan i{display:none}.scan-spin{animation-duration:2.4s}}
 .pin{position:absolute;z-index:3}.pin:hover,.pin:focus-within{z-index:4}
-.pin>button,.pin-n{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--blue);color:var(--white);font:700 13px/28px inherit;text-align:center;flex:none}
-.pin>button{display:block;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.3)}
+.pin>button,.pin-n{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--blue);color:var(--white);display:inline-grid;place-items:center;font-family:inherit;font-size:13px;font-weight:700;line-height:1;font-style:normal;flex:none}
+.pin>button{display:grid;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.3)}
 .pin-card{display:none;position:absolute;top:28px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 14px 34px rgba(15,23,42,.2);text-align:left}
 .pin:hover .pin-card,.pin:focus-within .pin-card{display:block}.pin-card>div{display:flex;gap:10px;align-items:center;font-size:15px}
 .pin-card small{display:block;margin-top:10px;color:var(--gray);font-weight:600}.pin-card p{margin:2px 0 0;font-size:14px;line-height:1.4}
